@@ -1,0 +1,327 @@
+/* Flappo Iwened : interface claire et simple, par-dessus le jeu */
+:root {
+  --ink: #2d2a3e;
+  --paper: #fffbef;
+  --line: #ece4d0;
+  --accent: #4cc9f0;
+  --muted: #7a7689;
+  --font: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #d9f6ff;
+  font-family: var(--font);
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hidden { display: none !important; }
+
+/* Le jeu occupe toute la fenêtre */
+#game {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: block;
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* Les écrans sont posés sur le jeu, sans voile sombre : seul le panneau reçoit les clics */
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.panel {
+  pointer-events: auto;
+  width: min(92vw, 380px);
+  max-height: 94vh;
+  overflow: auto;
+  padding: 22px;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 26px;
+  box-shadow: 0 12px 30px rgba(45, 42, 62, 0.18);
+  text-align: center;
+}
+.panel.small { width: min(92vw, 340px); }
+.panel.wide { width: min(92vw, 640px); }
+
+/* Accueil */
+.logo {
+  display: block;
+  width: min(250px, 70%);
+  height: auto;
+  margin: 0 auto 16px;
+}
+
+.play {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  font: 900 26px var(--font);
+  color: var(--ink);
+  background: #ff9f1c;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  cursor: pointer;
+}
+.play:hover { filter: brightness(1.05); }
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.tile {
+  font-family: var(--font);
+  color: var(--ink);
+  background: #ffffff;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 6px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.tile:hover { border-color: var(--accent); }
+.tile .ico { font-size: 28px; line-height: 1; }
+.tile .name { font-size: 13px; font-weight: 900; }
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+
+.link {
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Bouton retour, pendant une partie */
+.gohome {
+  position: fixed;
+  left: 14px;
+  top: 14px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  font-size: 22px;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  cursor: pointer;
+  z-index: 5;
+}
+
+/* Fenêtres : calculatrice, atelier */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.head h2 {
+  margin: 0;
+  flex: 1;
+  font-size: 22px;
+  font-weight: 900;
+  text-align: left;
+}
+
+.close {
+  width: 40px;
+  height: 40px;
+  font: 900 16px var(--font);
+  color: var(--ink);
+  background: #ffffff;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.muted { color: var(--muted); font-weight: 700; font-size: 14px; }
+
+/* Calculatrice */
+.calc-display {
+  min-height: 92px;
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  background: #ffffff;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.expr {
+  min-height: 18px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.out {
+  font-size: 40px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calc-keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.key {
+  font-family: var(--font);
+  height: 58px;
+  padding: 0;
+  font-size: 21px;
+  font-weight: 900;
+  color: var(--ink);
+  background: #ffffff;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.key:hover { border-color: var(--accent); }
+.key.op { background: #fff4d1; }
+.key.fn { background: #ffe3e3; }
+.key.eq {
+  grid-row: span 2;
+  height: auto;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.key.wide { grid-column: span 2; }
+
+/* Atelier */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.tab {
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--ink);
+  background: #ffffff;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.tab.on { background: var(--accent); border-color: var(--accent); }
+
+.atelier-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.card {
+  font-family: var(--font);
+  color: var(--ink);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  background: #ffffff;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  cursor: pointer;
+}
+.card:hover { border-color: var(--accent); }
+.card.sel { background: #eefbff; border-color: var(--accent); }
+.card.locked { opacity: 0.55; }
+.card canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 4px;
+  background: #ffffff;
+  border-radius: 10px;
+}
+.card.locked canvas { filter: grayscale(1); }
+.card b { font-size: 15px; font-weight: 900; }
+.card small { font-size: 12px; font-weight: 700; color: var(--muted); }
+
+/* Message en bas */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+  padding: 12px 18px;
+  font-size: 16px;
+  font-weight: 900;
+  text-align: center;
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  z-index: 20;
+  animation: pop 0.3s ease;
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* Petit écran : les boutons de jeux passent sur deux colonnes */
+@media (max-width: 420px) {
+  .tiles { grid-template-columns: repeat(2, 1fr); }
+  .key { height: 52px; font-size: 19px; }
+}

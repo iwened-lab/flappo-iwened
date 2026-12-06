@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Flappo Iwened</title>
+  <meta name="description" content="Flappo Iwened : un Flappy Bird en dessin animé créé par IWENED, avec des petits jeux et une calculatrice secrète.">
+  <meta name="author" content="IWENED">
+  <meta name="google-site-verification" content="gWzFuglv36-kMpw0SbNe5a-_KhyAsqQfj-im-qHPQ10" />
+  <link rel="canonical" href="https://iwened-lab.github.io/flappo-iwened/">
+  <meta property="og:title" content="Flappo Iwened">
+  <meta property="og:description" content="Un Flappy Bird en dessin animé créé par IWENED, avec des petits jeux et une calculatrice secrète.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://iwened-lab.github.io/flappo-iwened/">
+  <meta name="theme-color" content="#4cc9f0">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Flappo Iwened",
+    "url": "https://iwened-lab.github.io/flappo-iwened/",
+    "description": "Flappy Bird en dessin animé créé par IWENED, avec des petits jeux et une calculatrice secrète.",
+    "inLanguage": "fr",
+    "author": { "@type": "Person", "name": "IWENED" }
+  }
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <canvas id="game" aria-label="Jeu Flappo Iwened"></canvas>
+
+  <!-- Accueil : un logo, un gros bouton, les autres jeux -->
+  <div id="home" class="screen">
+    <section class="panel" aria-label="Accueil">
+      <img class="logo" src="assets/logo.svg" alt="Flappo Iwened">
+      <button id="btnPlay" class="play" type="button">JOUER</button>
+      <div id="tiles" class="tiles"></div>
+      <div class="foot">
+        <label class="check"><input type="checkbox" id="lowPower"> Mode léger</label>
+        <button id="btnFull" class="link" type="button">Plein écran</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Pendant une partie : un seul bouton, pour revenir à l'accueil -->
+  <button id="btnHome" class="gohome hidden" type="button" aria-label="Accueil" title="Accueil">🏠</button>
+
+  <!-- Calculatrice -->
+  <div id="calc" class="screen hidden">
+    <section class="panel small" role="dialog" aria-label="Calculatrice">
+      <div class="head">
+        <h2>Calculatrice</h2>
+        <button class="close" type="button" data-close aria-label="Fermer">✕</button>
+      </div>
+      <div class="calc-display">
+        <div id="calcExpr" class="expr"></div>
+        <div id="calcOut" class="out">0</div>
+      </div>
+      <div class="calc-keys" id="calcKeys"></div>
+    </section>
+  </div>
+
+  <!-- Atelier (ouvert par le code secret ou depuis l'accueil) -->
+  <div id="atelier" class="screen hidden">
+    <section class="panel wide" role="dialog" aria-label="Atelier">
+      <div class="head">
+        <h2>Atelier</h2>
+        <span id="atelierBest" class="muted"></span>
+        <button class="close" type="button" data-close aria-label="Fermer">✕</button>
+      </div>
+      <div class="tabs" id="atelierTabs"></div>
+      <div class="atelier-grid" id="atelierGrid"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/calculator.js"></script>
+  <script src="js/atelier.js"></script>
+  <script src="js/flappo.js"></script>
+  <script src="js/tower.js"></script>
+  <script src="js/bubbles.js"></script>
+  <script src="js/slice.js"></script>
+  <script src="js/snake.js"></script>
+  <script src="js/breakout.js"></script>
+  <script src="js/morpion.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
