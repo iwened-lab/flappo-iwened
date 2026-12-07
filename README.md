@@ -5,4 +5,3 @@ Un Flappy Bird en dessin animé créé par IWENED, avec des petits jeux (Tour pa
 Jouer : https://iwened-lab.github.io/flappo-iwened/
 
 Le code secret de la calculatrice ouvre l'Atelier, où l'on personnalise l'oiseau, le décor et les tuyaux.
-

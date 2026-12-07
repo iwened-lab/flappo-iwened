@@ -33,6 +33,13 @@
 
   <canvas id="game" aria-label="Jeu Flappo Iwened"></canvas>
 
+  <!-- Solde en Flappo Money et boost : visibles dans tous les jeux -->
+  <div id="moneyPill" class="money-pill" aria-live="polite">
+    <span id="pillCoin" class="pill-coin"></span>
+    <b id="pillAmount">0</b>
+    <span id="pillBoost" class="pill-boost hidden"></span>
+  </div>
+
   <!-- Accueil : un logo, un gros bouton, les autres jeux -->
   <div id="home" class="screen">
     <section class="panel" aria-label="Accueil">
@@ -47,6 +54,7 @@
       <p class="muted" style="margin: 14px 0 0; line-height: 1.5">Flappo Iwened est un Flappy Bird en dessin animé créé par <a href="https://www.youtube.com/@IWENED" target="_blank" rel="noopener">IWENED</a>, avec des petits jeux (Tour parfaite, Bulles, Trancher, Snake, Casse-briques, Morpion) et une calculatrice secrète. Il se joue directement dans le navigateur, sans installation.</p>
       <div class="foot">
         <label class="check"><input type="checkbox" id="lowPower"> Mode léger</label>
+        <label class="check"><input type="checkbox" id="soundOn"> Son</label>
         <button id="btnFull" class="link" type="button">Plein écran</button>
       </div>
     </section>
@@ -76,6 +84,7 @@
       <div class="head">
         <h2>Atelier</h2>
         <span id="atelierBest" class="muted"></span>
+        <span id="atelierMoney" class="money"></span>
         <button class="close" type="button" data-close aria-label="Fermer">✕</button>
       </div>
       <div class="tabs" id="atelierTabs"></div>
@@ -96,25 +105,87 @@
     </section>
   </div>
 
-  <!-- Panneau admin : pas de bouton, il s'ouvre avec le code 222922 × 0 de la calculatrice -->
+  <!-- Roue : 100 Flappo Money par tour, avec les chances exactes affichées -->
+  <div id="wheel" class="screen hidden">
+    <section class="panel wide" role="dialog" aria-label="Roue">
+      <div class="head">
+        <h2>Roue</h2>
+        <span id="wheelMoney" class="money"></span>
+        <button class="close" type="button" data-close aria-label="Fermer">✕</button>
+      </div>
+      <p class="wheel-intro">Un tour coûte 100 FM. FM = Flappo Money, la monnaie du jeu que tu gagnes en jouant. Chaque case montre ce qu'elle peut donner.</p>
+      <div class="wheel-wrap">
+        <canvas id="wheelCanvas" class="wheel-canvas" aria-label="Roue de cosmétiques"></canvas>
+        <div id="wheelPointer" class="wheel-pointer"></div>
+        <canvas id="wheelFx" class="wheel-fx" aria-hidden="true" width="600" height="600"></canvas>
+      </div>
+      <p id="wheelResult" class="wheel-result"></p>
+      <div id="wheelPreview" class="wheel-preview"></div>
+      <button id="wheelSpin" class="play wheel-spin" type="button">TOURNER</button>
+      <h3 class="odds-title">Ce que tu peux gagner, et les chances exactes</h3>
+      <ul id="wheelOdds" class="odds"></ul>
+      <p class="muted" style="margin: 10px 0 0; font-size: 12px; line-height: 1.4">Les parts de la roue ont toutes la même taille pour la lisibilité : seules les chances du tableau comptent.</p>
+    </section>
+  </div>
+
+  <!-- Panneau admin : pas de bouton visible, il s'ouvre par un code de la calculatrice -->
   <div id="admin" class="screen hidden">
-    <section class="panel small" role="dialog" aria-label="Panneau admin">
+    <section class="panel wide adm" role="dialog" aria-label="Panneau admin">
       <div class="head">
         <h2>Admin</h2>
         <button class="close" type="button" data-close aria-label="Fermer">✕</button>
       </div>
       <p id="admStatus" class="muted"></p>
-      <div class="adm-row">
-        <button class="adm-btn" type="button" data-add="100">+100</button>
-        <button class="adm-btn" type="button" data-add="1000">+1 000</button>
-        <button class="adm-btn" type="button" data-add="10000">+10 000</button>
+
+      <div class="adm-grid">
+        <section class="adm-box">
+          <h3>Argent</h3>
+          <div class="adm-row">
+            <button class="adm-btn" type="button" data-add="100">+100</button>
+            <button class="adm-btn" type="button" data-add="1000">+1 000</button>
+            <button class="adm-btn" type="button" data-add="10000">+10 000</button>
+            <button class="adm-btn" type="button" data-add="100000">+100 000</button>
+          </div>
+          <label class="adm-field">Fixer le solde
+            <input id="admMoney" type="number" min="0" step="1" value="0">
+          </label>
+          <button id="admSetMoney" class="adm-btn wide" type="button">Appliquer ce solde</button>
+        </section>
+
+        <section class="adm-box">
+          <h3>Record et boost</h3>
+          <label class="adm-field">Meilleur score (Flappo)
+            <input id="admBest" type="number" min="0" value="1000">
+          </label>
+          <button id="admSetBest" class="adm-btn wide" type="button">Appliquer ce meilleur score</button>
+          <div class="adm-row">
+            <button id="admBoost" class="adm-btn" type="button">×2 pendant 5 min</button>
+            <button id="admNoBoost" class="adm-btn" type="button">Arrêter le ×2</button>
+          </div>
+        </section>
+
+        <section class="adm-box adm-wide">
+          <h3>Cosmétiques</h3>
+          <label class="adm-field">Choisir un cosmétique (✓ = déjà possédé)
+            <select id="admItem"></select>
+          </label>
+          <div class="adm-row">
+            <button id="admGive" class="adm-btn" type="button">Donner</button>
+            <button id="admTake" class="adm-btn danger" type="button">Retirer</button>
+          </div>
+          <div class="adm-row">
+            <button id="admAll" class="adm-btn" type="button">Tout débloquer</button>
+            <button id="admLock" class="adm-btn" type="button">Remettre les verrous</button>
+          </div>
+        </section>
+
+        <section class="adm-box adm-wide">
+          <h3>Fusions</h3>
+          <p id="admFusions" class="muted"></p>
+          <button id="admNoFusion" class="adm-btn wide danger" type="button">Supprimer toutes les fusions</button>
+        </section>
       </div>
-      <label class="adm-field">Meilleur score (runs)
-        <input id="admBest" type="number" min="0" value="1000">
-      </label>
-      <button id="admSetBest" class="adm-btn wide" type="button">Appliquer ce meilleur score</button>
-      <button id="admAll" class="adm-btn wide" type="button">Tout débloquer</button>
-      <button id="admLock" class="adm-btn wide" type="button">Remettre les verrous</button>
+
       <button id="admReset" class="adm-btn wide danger" type="button">Tout remettre à zéro</button>
     </section>
   </div>
@@ -122,9 +193,11 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="js/core.js"></script>
+  <script src="js/sound.js"></script>
   <script src="js/calculator.js"></script>
   <script src="js/atelier.js"></script>
   <script src="js/shop.js"></script>
+  <script src="js/roue.js"></script>
   <script src="js/flappo.js"></script>
   <script src="js/tower.js"></script>
   <script src="js/bubbles.js"></script>

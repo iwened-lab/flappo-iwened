@@ -188,14 +188,20 @@
       particles = particles.filter((q) => q.life > 0);
     }
 
-    function drawPipes(g, ch, low) {
+    function drawPipes(g, ch, low, time) {
       const gy = groundY(), p = ch.pipe;
+      const shiny = !low && (p.r === 'superrare' || p.r === 'ultra');
       for (const q of pipes) {
         const x = q.x, top = q.gy, bot = q.gy + cfg.gap;
         U.drawTube(g, x, 0, PIPE_W, top - CAP_H, p, low);
         U.drawCap(g, x - CAP_E, top - CAP_H, PIPE_W + CAP_E * 2, CAP_H, p, low);
         U.drawCap(g, x - CAP_E, bot, PIPE_W + CAP_E * 2, CAP_H, p, low);
         U.drawTube(g, x, bot + CAP_H, PIPE_W, gy - (bot + CAP_H), p, low);
+        // les tuyaux superrare et ultra ont un reflet qui glisse
+        if (shiny) {
+          U.shine(g, x, 0, PIPE_W, top - CAP_H, time);
+          U.shine(g, x, bot + CAP_H, PIPE_W, gy - (bot + CAP_H), time);
+        }
       }
     }
 
@@ -227,7 +233,7 @@
       U.drawLayer(g, L.far, 0, 0);
       if (!low && ch.bg.clouds !== false) tile(g, L.clouds, scrollC, 0);
       tile(g, L.hills, scrollH, gy - 220);
-      drawPipes(g, ch, low);
+      drawPipes(g, ch, low, time);
       drawGround(g, L);
 
       // Le pigeon
@@ -240,7 +246,8 @@
         bird: ch.bird,
         acc: ch.acc.id,
         flap: dead ? 0 : Math.sin(time * 24),
-        dead: dead
+        dead: dead,
+        t: low ? 0 : time          // le temps fait tourner les étincelles des raretés
       });
       drawParticles(g);
       g.restore();
@@ -249,9 +256,7 @@
     }
 
     function drawUI(g, time, W, H) {
-      // Solde en Flappo Money, en haut à droite
-      U.drawCoin(g, W - 40, 42, 18);
-      U.label(g, String(api.money()), W - 68, 42, 28, '#ffffff', 'right');
+      // Le solde et le boost ×2 sont dans la pastille du haut, commune à tous les jeux (app.js)
 
       if (state === PLAY) {
         const k = 1 + pop * 0.22;

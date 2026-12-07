@@ -1,4 +1,4 @@
-/* Socle commun : registre des jeux, thèmes (oiseaux, accessoires, tuyaux, décors) et dessins partagés */
+/* Socle commun : registre des jeux, raretés, cosmétiques (oiseaux, accessoires, tuyaux, décors) et dessins partagés */
 (function () {
   'use strict';
 
@@ -6,53 +6,122 @@
   const LW = 3;                           // épaisseur des contours (unités de jeu)
   const FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
 
-  // need = meilleur score requis ; 'secret' = code 1264 × 0 ; 'secret2' = code 310113 × 0 (cosmétiques secrets)
+  // Raretés, de la plus courante à la plus rare. dup = Flappo Money donnés si on tombe sur un cosmétique déjà possédé.
+  const RARITY = {
+    commun: { id: 'commun', name: 'Commun', color: '#9aa3b2', dup: 20 },
+    rare: { id: 'rare', name: 'Rare', color: '#3b82f6', dup: 60 },
+    epique: { id: 'epique', name: 'Épique', color: '#a855f7', dup: 150 },
+    atypique: { id: 'atypique', name: 'Atypique', color: '#10b981', dup: 300 },
+    superrare: { id: 'superrare', name: 'Super rare', color: '#ec4899', dup: 800 },
+    ultra: { id: 'ultra', name: 'Ultra rare', color: '#fbbf24', dup: 2500 }
+  };
+
+  // Chaque cosmétique porte : r = rareté, need = meilleur score requis (ou 'secret', 'secret2' pour les codes,
+  // 'none' pour boutique ou roue seulement), price = prix à la Boutique (0 = pas en vente).
   const BIRDS = [
-    { id: 'jaune', name: 'Jaune', need: 0, body: '#ffd43b', belly: '#fff3b0', wing: '#ffffff', tail: '#f08c00' },
-    { id: 'bleu', name: 'Bleu ciel', need: 5, body: '#4cc9f0', belly: '#e6f9ff', wing: '#ffffff', tail: '#2a8fc4' },
-    { id: 'rouge', name: 'Rouge feu', need: 10, body: '#ff5d5d', belly: '#ffe0dc', wing: '#ffd166', tail: '#c92a2a' },
-    { id: 'vert', name: 'Vert menthe', need: 15, body: '#6ddc8a', belly: '#e6ffee', wing: '#ffffff', tail: '#2b9e5e' },
-    { id: 'rose', name: 'Rose bonbon', need: 25, body: '#ff8fd0', belly: '#ffe6f6', wing: '#ffffff', tail: '#d6479a' },
-    { id: 'violet', name: 'Violet néon', need: 40, body: '#b388ff', belly: '#f1e8ff', wing: '#ffffff', tail: '#6a3fd1' },
-    { id: 'galaxie', name: 'Galaxie', need: 80, body: '#2e2a7a', belly: '#6f63ff', wing: '#8f85ff', tail: '#15133f', stars: true },
-    { id: 'or', name: 'Or royal', need: 'secret', body: '#f2a900', belly: '#fff6c9', wing: '#fff1a8', tail: '#b07800', metal: true },
-    { id: 'furry', name: 'Furry', need: 'secret2', body: '#ff8a3d', belly: '#ffb374', wing: '#ff7a1a', tail: '#d9531e', look: 'furry' },
-    { id: 'asterion', name: 'Asterion', need: 'secret2', body: '#f2c9a0', belly: '#f2c9a0', wing: '#e9b98f', tail: '#2a1d15', look: 'asterion', beak: '#e3a27c' }
+    { id: 'jaune', name: 'Jaune', r: 'commun', need: 0, price: 0, body: '#ffd43b', belly: '#fff3b0', wing: '#ffffff', tail: '#f08c00' },
+    { id: 'bleu', name: 'Bleu ciel', r: 'commun', need: 5, price: 60, body: '#4cc9f0', belly: '#e6f9ff', wing: '#ffffff', tail: '#2a8fc4' },
+    { id: 'rouge', name: 'Rouge feu', r: 'rare', need: 10, price: 150, body: '#ff5d5d', belly: '#ffe0dc', wing: '#ffd166', tail: '#c92a2a' },
+    { id: 'vert', name: 'Vert menthe', r: 'rare', need: 15, price: 300, body: '#6ddc8a', belly: '#e6ffee', wing: '#ffffff', tail: '#2b9e5e' },
+    { id: 'rose', name: 'Rose bonbon', r: 'rare', need: 25, price: 600, body: '#ff8fd0', belly: '#ffe6f6', wing: '#ffffff', tail: '#d6479a' },
+    { id: 'violet', name: 'Violet néon', r: 'epique', need: 40, price: 1200, body: '#b388ff', belly: '#f1e8ff', wing: '#ffffff', tail: '#6a3fd1' },
+    { id: 'galaxie', name: 'Galaxie', r: 'superrare', need: 80, price: 5000, body: '#2e2a7a', belly: '#6f63ff', wing: '#8f85ff', tail: '#15133f', stars: true },
+    { id: 'or', name: 'Or royal', r: 'ultra', need: 'secret', price: 0, body: '#f2a900', belly: '#fff6c9', wing: '#fff1a8', tail: '#b07800', metal: true },
+    { id: 'furry', name: 'Furry', r: 'superrare', need: 'secret2', price: 0, body: '#ff8a3d', belly: '#ffb374', wing: '#ff7a1a', tail: '#d9531e', look: 'furry' },
+    { id: 'asterion', name: 'Asterion', r: 'ultra', need: 'secret2', price: 0, body: '#f2c9a0', belly: '#f2c9a0', wing: '#e9b98f', tail: '#2a1d15', look: 'asterion', beak: '#e3a27c' },
+    // Nouveaux oiseaux : motifs (pattern) et couleur du motif (dot)
+    { id: 'corail', name: 'Corail', r: 'commun', need: 3, price: 60, body: '#ff7f73', belly: '#ffe3dd', wing: '#ffffff', tail: '#c2453a', pattern: 'spots', dot: '#ffb3a8' },
+    { id: 'lilas', name: 'Lilas', r: 'commun', need: 8, price: 90, body: '#c9a7ff', belly: '#f3ebff', wing: '#ffffff', tail: '#7b56c7', pattern: 'stripes', dot: '#ffffff' },
+    { id: 'turquoise', name: 'Turquoise', r: 'commun', need: 12, price: 120, body: '#2ec4b6', belly: '#d9fff9', wing: '#ffffff', tail: '#17807a', pattern: 'spots', dot: '#9ff0e8' },
+    { id: 'sable', name: 'Sable', r: 'rare', need: 18, price: 250, body: '#e0b97a', belly: '#fff0d1', wing: '#fff7e6', tail: '#9a6b2f', pattern: 'stripes', dot: '#c08a3e' },
+    { id: 'pompier', name: 'Pompier', r: 'rare', need: 22, price: 300, body: '#ff7a1a', belly: '#ffd6a0', wing: '#ffffff', tail: '#c2410c', pattern: 'gradient', dot: '#ffd23f' },
+    { id: 'nuage', name: 'Nuage', r: 'rare', need: 28, price: 350, body: '#9fd8ff', belly: '#ffffff', wing: '#ffffff', tail: '#4a90c2', pattern: 'spots', dot: '#ffffff' },
+    { id: 'chocolat', name: 'Chocolat', r: 'rare', need: 33, price: 400, body: '#7b4a2b', belly: '#c99a6b', wing: '#e7c9a4', tail: '#4a2a16', pattern: 'spots', dot: '#4a2a16' },
+    { id: 'arcenciel', name: 'Arc-en-ciel', r: 'epique', need: 45, price: 900, body: '#ffffff', belly: '#fff8e8', wing: '#ffffff', tail: '#888888', pattern: 'rainbow' },
+    { id: 'neon', name: 'Vert néon', r: 'epique', need: 50, price: 1000, body: '#39ff14', belly: '#d9ffd0', wing: '#ffffff', tail: '#0f9d0a', pattern: 'glow', dot: '#7dff5a' },
+    { id: 'cristal', name: 'Cristal', r: 'atypique', need: 75, price: 2000, body: '#bfefff', belly: '#ffffff', wing: '#e1f7ff', tail: '#58b6d8', pattern: 'crystal', dot: '#ffffff' },
+    { id: 'magma', name: 'Magma', r: 'atypique', need: 90, price: 2500, body: '#5b1a12', belly: '#ff7a3d', wing: '#ff4a1c', tail: '#ff4a1c', pattern: 'spots', dot: '#ffb020' },
+    { id: 'zebre', name: 'Zèbre', r: 'superrare', need: 'none', price: 5000, body: '#f5f5f5', belly: '#ffffff', wing: '#ffffff', tail: '#222222', pattern: 'stripes', dot: '#222222' },
+    { id: 'soleil', name: 'Soleil', r: 'ultra', need: 'none', price: 10000, body: '#fff27a', belly: '#fffbd1', wing: '#ffe066', tail: '#f59e0b', pattern: 'glow', dot: '#fff7a8' }
   ];
 
   const ACCESSORIES = [
-    { id: 'aucun', name: 'Nu', need: 0 },
-    { id: 'casquette', name: 'Casquette', need: 3 },
-    { id: 'lunettes', name: 'Lunettes', need: 12 },
-    { id: 'couronne', name: 'Couronne', need: 30 },
-    { id: 'halo', name: 'Auréole', need: 60 },
-    { id: 'chapeau', name: 'Chapeau Israël', need: 'secret2' },
-    { id: 'coupe', name: 'Coupe de cheveux', need: 'secret2' }
+    { id: 'aucun', name: 'Nu', r: 'commun', need: 0, price: 0 },
+    { id: 'casquette', name: 'Casquette', r: 'commun', need: 3, price: 50 },
+    { id: 'fleur', name: 'Fleur', r: 'commun', need: 4, price: 70 },
+    { id: 'bandana', name: 'Bandana', r: 'commun', need: 6, price: 90 },
+    { id: 'noeud', name: 'Nœud papillon', r: 'commun', need: 9, price: 90 },
+    { id: 'bonnet', name: 'Bonnet', r: 'commun', need: 11, price: 110 },
+    { id: 'lunettes', name: 'Lunettes', r: 'rare', need: 12, price: 200 },
+    { id: 'hautdeforme', name: 'Haut-de-forme', r: 'rare', need: 18, price: 350 },
+    { id: 'diademe', name: 'Diadème', r: 'rare', need: 20, price: 320 },
+    { id: 'cornes', name: 'Cornes de diable', r: 'rare', need: 24, price: 360 },
+    { id: 'monocle', name: 'Monocle', r: 'rare', need: 26, price: 380 },
+    { id: 'couronne', name: 'Couronne', r: 'epique', need: 30, price: 700 },
+    { id: 'solaires', name: 'Lunettes de soleil', r: 'rare', need: 34, price: 420 },
+    { id: 'sombrero', name: 'Sombrero', r: 'epique', need: 42, price: 900 },
+    { id: 'pirate', name: 'Tricorne pirate', r: 'epique', need: 48, price: 1000 },
+    { id: 'ecouteurs', name: 'Casque audio', r: 'epique', need: 55, price: 1100 },
+    { id: 'halo', name: 'Auréole', r: 'atypique', need: 60, price: 1500 },
+    { id: 'coeur', name: 'Lunettes cœur', r: 'atypique', need: 66, price: 1600 },
+    { id: 'flamme', name: 'Flamme', r: 'atypique', need: 80, price: 2000 },
+    { id: 'viking', name: 'Casque viking', r: 'atypique', need: 88, price: 2200 },
+    { id: 'couronne_cristal', name: 'Couronne de cristal', r: 'superrare', need: 'none', price: 5000 },
+    { id: 'chapeau', name: 'Chapeau Israël', r: 'superrare', need: 'secret2', price: 0 },
+    { id: 'coupe', name: 'Coupe de cheveux', r: 'ultra', need: 'secret2', price: 0 }
   ];
 
   const PIPES = [
-    { id: 'vert', name: 'Vert', need: 0, main: '#63c93e', light: '#b8f08a', dark: '#2f7d1c' },
-    { id: 'glace', name: 'Glace', need: 10, main: '#4fb3ff', light: '#c4ecff', dark: '#1d5fb0' },
-    { id: 'lave', name: 'Lave', need: 20, main: '#ff6f3c', light: '#ffc2a3', dark: '#a8321a' },
-    { id: 'or', name: 'Or', need: 'secret', main: '#e89b00', light: '#ffe27a', dark: '#8a5a00' }
+    { id: 'vert', name: 'Vert', r: 'commun', need: 0, price: 0, main: '#63c93e', light: '#b8f08a', dark: '#2f7d1c' },
+    { id: 'rose', name: 'Bonbon', r: 'commun', need: 5, price: 100, main: '#ff8fd0', light: '#ffe0f5', dark: '#c2407f' },
+    { id: 'chocolat', name: 'Chocolat', r: 'commun', need: 8, price: 110, main: '#6f4e37', light: '#c8a27a', dark: '#3e2a1c' },
+    { id: 'glace', name: 'Glace', r: 'rare', need: 10, price: 150, main: '#4fb3ff', light: '#c4ecff', dark: '#1d5fb0' },
+    { id: 'violet', name: 'Violet', r: 'rare', need: 14, price: 180, main: '#a855f7', light: '#e9d5ff', dark: '#6b21a8' },
+    { id: 'cuivre', name: 'Cuivre', r: 'rare', need: 28, price: 350, main: '#b87333', light: '#f2c7a0', dark: '#6b3e1e' },
+    { id: 'lave', name: 'Lave', r: 'epique', need: 20, price: 400, main: '#ff6f3c', light: '#ffc2a3', dark: '#a8321a' },
+    { id: 'nuit', name: 'Nuit', r: 'epique', need: 52, price: 1000, main: '#312e81', light: '#818cf8', dark: '#1e1b4b' },
+    { id: 'neon', name: 'Néon', r: 'atypique', need: 70, price: 2000, main: '#39ff14', light: '#d9ffcc', dark: '#0f7a06' },
+    { id: 'diamant', name: 'Diamant', r: 'superrare', need: 'none', price: 5000, main: '#e0f7ff', light: '#ffffff', dark: '#7dd3fc' },
+    { id: 'or', name: 'Or', r: 'ultra', need: 'secret', price: 0, main: '#e89b00', light: '#ffe27a', dark: '#8a5a00' }
   ];
 
   const BACKGROUNDS = [
-    { id: 'jour', name: 'Jour', need: 0, top: '#4cc9f0', bottom: '#d9f6ff', hill: '#8ee36b', hill2: '#5cc24a',
+    { id: 'jour', name: 'Jour', r: 'commun', need: 0, price: 0, top: '#4cc9f0', bottom: '#d9f6ff', hill: '#8ee36b', hill2: '#5cc24a',
       cloud: '#ffffff', ground: '#8be04e', groundDark: '#6cc13a', dirt: '#f3d27e', dirtDark: '#e0b35a', ui: '#4cc9f0', sun: '#ffe066' },
-    { id: 'coucher', name: 'Coucher', need: 8, top: '#ff7a59', bottom: '#ffd29a', hill: '#f08a5d', hill2: '#c8553d',
+    { id: 'coucher', name: 'Coucher', r: 'commun', need: 8, price: 120, top: '#ff7a59', bottom: '#ffd29a', hill: '#f08a5d', hill2: '#c8553d',
       cloud: '#ffe9d6', ground: '#f4a259', groundDark: '#e08a3e', dirt: '#e9c46a', dirtDark: '#d4a84b', ui: '#ff7a59', sun: '#ffd166' },
-    { id: 'nuit', name: 'Nuit', need: 20, top: '#1b1a4a', bottom: '#4b3d8f', hill: '#2d2b6b', hill2: '#211f55',
+    { id: 'desert', name: 'Désert', r: 'commun', need: 6, price: 110, theme: 'desert', top: '#ffb86b', bottom: '#fde68a', hill: '#e0a458', hill2: '#c98432',
+      cloud: '#fff7e0', ground: '#e6b96a', groundDark: '#c99a4f', dirt: '#d4a25a', dirtDark: '#b8843d', ui: '#f59e0b', sun: '#fff3b0' },
+    { id: 'neige', name: 'Neige', r: 'commun', need: 10, price: 140, theme: 'snow', top: '#a5d8ff', bottom: '#f1faff', hill: '#ffffff', hill2: '#dbeafe',
+      cloud: '#ffffff', ground: '#e0f2fe', groundDark: '#bae6fd', dirt: '#cbd5e1', dirtDark: '#94a3b8', ui: '#60a5fa' },
+    { id: 'nuit', name: 'Nuit', r: 'rare', need: 20, price: 400, top: '#1b1a4a', bottom: '#4b3d8f', hill: '#2d2b6b', hill2: '#211f55',
       cloud: '#7e78c9', ground: '#3e8e6a', groundDark: '#2f7356', dirt: '#5b4a7a', dirtDark: '#48396a', ui: '#a78bfa', moon: true, stars: true },
-    { id: 'or', name: 'Or', need: 'secret', top: '#ffd84d', bottom: '#fff4c2', hill: '#f7c04a', hill2: '#e6a222',
-      cloud: '#fffbe6', ground: '#ffc93c', groundDark: '#f0b020', dirt: '#f9dc7a', dirtDark: '#e9c25a', ui: '#f59e0b', sun: '#fff7d1' },
-    // Décors secrets (code 310113 × 0) : un dessin propre à chacun (theme)
-    { id: 'israel', name: 'Israël', need: 'secret2', theme: 'israel', top: '#1e90d6', bottom: '#eaf6ff', hill: '#bfe3f7', hill2: '#8fcbef',
+    { id: 'aurore', name: 'Aurore', r: 'rare', need: 16, price: 250, theme: 'aurora', stars: true, top: '#0b1d3a', bottom: '#1f4e5f', hill: '#1b6b6b', hill2: '#134e4a',
+      cloud: '#2dd4bf', ground: '#134e4a', groundDark: '#0f3d3a', dirt: '#0b2b2b', dirtDark: '#082020', ui: '#2dd4bf' },
+    { id: 'ocean', name: 'Océan', r: 'rare', need: 24, price: 300, theme: 'ocean', top: '#0077b6', bottom: '#90e0ef', hill: '#48cae4', hill2: '#0096c7',
+      cloud: '#caf0f8', ground: '#f4e3b5', groundDark: '#e0c98a', dirt: '#d9b875', dirtDark: '#c49e55', ui: '#0096c7' },
+    { id: 'foret', name: 'Forêt', r: 'rare', need: 30, price: 380, theme: 'forest', top: '#8fd3a8', bottom: '#e9ffe9', hill: '#3f9e5c', hill2: '#2b7a44',
+      cloud: '#ffffff', ground: '#5bb85d', groundDark: '#3e8e41', dirt: '#8b5a2b', dirtDark: '#6b4220', ui: '#2b7a44' },
+    { id: 'espace', name: 'Espace', r: 'epique', need: 50, price: 1100, theme: 'space', stars: true, top: '#05010f', bottom: '#2a1b5c', hill: '#2c2368', hill2: '#1d1748',
+      cloud: '#3b2f7a', ground: '#6d5bd0', groundDark: '#4f3fb0', dirt: '#3d2f7a', dirtDark: '#2e2360', ui: '#a78bfa' },
+    { id: 'braise', name: 'Braise', r: 'epique', need: 56, price: 1000, theme: 'embers', top: '#2a0a05', bottom: '#ff6a3d', hill: '#7a1f10', hill2: '#4a0f08',
+      cloud: '#ff8c5a', ground: '#8a2e18', groundDark: '#5e1d0e', dirt: '#3a0f08', dirtDark: '#2a0a05', ui: '#ff6a3d' },
+    { id: 'ville', name: 'Ville', r: 'atypique', need: 72, price: 2200, theme: 'city', stars: true, top: '#0f172a', bottom: '#334155', hill: '#1e293b', hill2: '#111827',
+      cloud: '#64748b', ground: '#374151', groundDark: '#1f2937', dirt: '#4b5563', dirtDark: '#374151', ui: '#facc15' },
+    { id: 'sakura', name: 'Cerisier', r: 'atypique', need: 85, price: 2600, theme: 'sakura', top: '#ffc8dd', bottom: '#fff0f6', hill: '#ffb3c6', hill2: '#ff8fab',
+      cloud: '#ffffff', ground: '#b5e48c', groundDark: '#8ec65a', dirt: '#c9a27a', dirtDark: '#a98260', ui: '#ff8fab' },
+    { id: 'israel', name: 'Israël', r: 'superrare', need: 'secret2', price: 0, theme: 'israel', top: '#1e90d6', bottom: '#eaf6ff', hill: '#bfe3f7', hill2: '#8fcbef',
       cloud: '#ffffff', ground: '#f2e2b0', groundDark: '#dcc88f', dirt: '#e8cf8f', dirtDark: '#d4b874', ui: '#1e90d6' },
-    { id: 'asterion', name: 'Astérion', need: 'secret2', theme: 'asterion', clouds: false, top: '#241812', bottom: '#5a2c22', hill: '#6b2e26', hill2: '#44201a',
+    { id: 'asterion', name: 'Astérion', r: 'ultra', need: 'secret2', price: 0, theme: 'asterion', clouds: false, top: '#241812', bottom: '#5a2c22', hill: '#6b2e26', hill2: '#44201a',
       cloud: '#4a2a22', ground: '#8a5a3b', groundDark: '#6d4128', dirt: '#4a2c1a', dirtDark: '#3a2014', ui: '#e63946' },
-    { id: 'furry', name: 'Furry', need: 'secret2', theme: 'furry', top: '#b5246b', bottom: '#ff9a5c', hill: '#ff8a3d', hill2: '#d9531e',
-      cloud: '#ffd7b0', ground: '#ff9f3d', groundDark: '#e27320', dirt: '#7a3a1a', dirtDark: '#5e2a10', ui: '#ff5a1f' }
+    { id: 'furry', name: 'Furry', r: 'superrare', need: 'secret2', price: 0, theme: 'furry', top: '#b5246b', bottom: '#ff9a5c', hill: '#ff8a3d', hill2: '#d9531e',
+      cloud: '#ffd7b0', ground: '#ff9f3d', groundDark: '#e27320', dirt: '#7a3a1a', dirtDark: '#5e2a10', ui: '#ff5a1f' },
+    { id: 'or', name: 'Or', r: 'ultra', need: 'secret', price: 0, top: '#ffd84d', bottom: '#fff4c2', hill: '#f7c04a', hill2: '#e6a222',
+      cloud: '#fffbe6', ground: '#ffc93c', groundDark: '#f0b020', dirt: '#f9dc7a', dirtDark: '#e9c25a', ui: '#f59e0b', sun: '#fff7d1' },
+    { id: 'retro', name: 'Rétro', r: 'superrare', need: 'none', price: 5000, theme: 'retro', top: '#2d0a4e', bottom: '#ff5fa2', hill: '#2a1a5e', hill2: '#1b0f3d',
+      cloud: '#ff8fb8', ground: '#ff3d8b', groundDark: '#c71f6a', dirt: '#4a1a5a', dirtDark: '#321040', ui: '#ff3d8b' },
+    { id: 'arcenciel', name: 'Arc-en-ciel', r: 'ultra', need: 'none', price: 10000, theme: 'rainbow', top: '#dff6ff', bottom: '#ffffff', hill: '#bde0fe', hill2: '#a2d2ff',
+      cloud: '#ffffff', ground: '#b8f2a1', groundDark: '#8fe27a', dirt: '#f2d18a', dirtDark: '#d9b66a', ui: '#4cc9f0' }
   ];
 
   const U = {};
@@ -83,11 +152,114 @@
     g.closePath();
   };
 
-  // need 'secret' = premier code ; 'secret2' = second code ; sinon le meilleur score
+  // need 'secret' = premier code ; 'secret2' = second code ; 'none' = jamais par le score ; sinon le meilleur score
   U.unlocked = function (item, best, secret, secret2) {
+    if (item.need === 'none') return false;
     if (item.need === 'secret') return !!secret;
     if (item.need === 'secret2') return !!secret2;
     return best >= item.need;
+  };
+
+  // La rareté d'un cosmétique (Commun si rien n'est indiqué)
+  U.rarityOf = function (item) {
+    return RARITY[item.r] || RARITY.commun;
+  };
+
+  // ---------- Effets des raretés : auras, étincelles, reflets ----------
+  // Épique et plus : étincelles qui tournent ; plus la rareté monte, plus il y a d'étincelles et de halo.
+  // U.motion = false (mode léger) : les effets restent visibles mais ne bougent plus.
+  const AURA_LEVEL = { epique: 1, atypique: 2, superrare: 3, ultra: 4 };
+  U.motion = true;
+  // Dessins à rafraîchir en continu (aperçus de l'Atelier, de la Boutique et de la Roue)
+  U.live = [];
+
+  // Étoile à quatre branches
+  U.star4 = function (g, x, y, s, color) {
+    g.beginPath();
+    g.moveTo(x, y - s);
+    g.quadraticCurveTo(x, y, x + s, y);
+    g.quadraticCurveTo(x, y, x, y + s);
+    g.quadraticCurveTo(x, y, x - s, y);
+    g.quadraticCurveTo(x, y, x, y - s);
+    g.fillStyle = color;
+    g.fill();
+  };
+
+  // Aura derrière le pigeon, selon sa rareté (t = temps en secondes)
+  U.aura = function (g, r, rid, t) {
+    const lvl = AURA_LEVEL[rid];
+    if (!lvl) return;
+    const col = RARITY[rid].color;
+    const pulse = 0.5 + 0.5 * Math.sin(t * (lvl >= 3 ? 4 : 2.2));
+    g.save();
+    const halo = g.createRadialGradient(0, 0, r * 0.7, 0, 0, r * 2);
+    halo.addColorStop(0, col);
+    halo.addColorStop(1, 'rgba(255,255,255,0)');
+    g.globalAlpha = [0, 0.2, 0.28, 0.36, 0.44][lvl] * (0.75 + 0.25 * pulse);
+    g.fillStyle = halo;
+    g.beginPath();
+    g.arc(0, 0, r * 2, 0, Math.PI * 2);
+    g.fill();
+    // ultra : anneau arc-en-ciel qui tourne
+    if (lvl === 4 && g.createConicGradient) {
+      const ring = g.createConicGradient(t * 1.4, 0, 0);
+      ring.addColorStop(0, '#ff6b6b');
+      ring.addColorStop(0.2, '#ffd43b');
+      ring.addColorStop(0.4, '#6ddc8a');
+      ring.addColorStop(0.6, '#4cc9f0');
+      ring.addColorStop(0.8, '#b388ff');
+      ring.addColorStop(1, '#ff6b6b');
+      g.globalAlpha = 0.9;
+      g.strokeStyle = ring;
+      g.lineWidth = r * 0.12;
+      g.beginPath();
+      g.arc(0, 0, r * 1.5, 0, Math.PI * 2);
+      g.stroke();
+    }
+    // étincelles en orbite autour de l'oiseau
+    const n = lvl + 1;
+    for (let i = 0; i < n; i++) {
+      const a = t * (0.8 + 0.12 * i) + (i * Math.PI * 2) / n;
+      const d = r * (1.5 + 0.1 * Math.sin(t * 1.7 + i * 2));
+      const tw = 0.5 + 0.5 * Math.sin(t * 5 + i * 1.3);
+      g.globalAlpha = 0.45 + 0.55 * tw;
+      U.star4(g, Math.cos(a) * d, Math.sin(a) * d * 0.85, r * (0.1 + 0.06 * tw), i % 2 ? '#ffffff' : col);
+    }
+    g.restore();
+  };
+
+  // Étincelles qui scintillent sur l'accessoire porté (épique et plus)
+  U.accGlow = function (g, r, accId, t) {
+    const it = ACCESSORIES.find((a) => a.id === accId);
+    const lvl = it ? AURA_LEVEL[it.r] : 0;
+    if (!lvl) return;
+    const col = RARITY[it.r].color;
+    const spots = [[0.95, -1.15], [-0.95, -0.85], [0.2, -1.6], [-0.3, -1.35]];
+    const n = Math.min(4, lvl + 1);
+    g.save();
+    for (let i = 0; i < n; i++) {
+      const tw = 0.5 + 0.5 * Math.sin(t * (3 + i * 0.7) + i * 2.1);
+      g.globalAlpha = 0.35 + 0.65 * tw;
+      U.star4(g, spots[i][0] * r, spots[i][1] * r, r * (0.1 + 0.09 * tw), i % 2 ? '#ffffff' : col);
+    }
+    g.restore();
+  };
+
+  // Reflet qui glisse sur un tuyau (tuyaux superrare et ultra)
+  U.shine = function (g, x, y, w, h, t) {
+    g.save();
+    g.beginPath();
+    g.rect(x, y, w, h);
+    g.clip();
+    const p = ((t * 0.5) % 1.8) - 0.4;
+    const cx = x + w * p;
+    const gr = g.createLinearGradient(cx - w * 0.5, 0, cx + w * 0.5, 0);
+    gr.addColorStop(0, 'rgba(255,255,255,0)');
+    gr.addColorStop(0.5, 'rgba(255,255,255,0.5)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(x, y, w, h);
+    g.restore();
   };
 
   // Titre avec contour
@@ -155,13 +327,15 @@
   };
 
   // ---------- L'oiseau ----------
-  // Les deux skins secrets reprennent les dessins de l'utilisateur : Furry (chat orange en colère)
+  // Les skins secrets reprennent les dessins de l'utilisateur : Furry (chat orange en colère)
   // et Asterion (visage en dessin simplifié : cheveux bruns en bataille, barbe, yeux bruns, sweat rouge).
+  // Motifs (pattern) : spots (taches), stripes (rayures), gradient, rainbow, glow (halo), crystal (facettes).
   U.drawBird = function (g, o) {
     const r = o.r, b = o.bird;
     const lw = Math.max(2, r * 0.15);
     const flap = o.flap || 0;
     const look = b.look || '';
+    const pat = b.pattern || '';
     const BROWN = '#2a1d15';
 
     g.save();
@@ -171,6 +345,9 @@
     g.lineCap = 'round';
     g.lineWidth = lw;
     g.strokeStyle = INK;
+
+    // auras et étincelles de la rareté (derrière l'oiseau)
+    U.aura(g, r, b.r, o.t || 0);
 
     // queue
     g.fillStyle = b.tail;
@@ -200,12 +377,36 @@
       }
     }
 
-    // corps
+    // halo doux derrière le corps (skins « glow »)
+    if (pat === 'glow') {
+      g.save();
+      g.globalAlpha = 0.4;
+      g.fillStyle = b.dot;
+      g.beginPath();
+      g.arc(0, 0, r * 1.42, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+
+    // corps : métal, dégradé, arc-en-ciel ou couleur unie
     if (b.metal) {
       const gr = g.createLinearGradient(0, -r, 0, r);
       gr.addColorStop(0, '#fffbe0');
       gr.addColorStop(0.45, b.body);
       gr.addColorStop(1, '#b57a00');
+      g.fillStyle = gr;
+    } else if (pat === 'gradient') {
+      const gr = g.createLinearGradient(0, -r, 0, r);
+      gr.addColorStop(0, b.dot);
+      gr.addColorStop(1, b.body);
+      g.fillStyle = gr;
+    } else if (pat === 'rainbow') {
+      const gr = g.createLinearGradient(-r, 0, r, 0);
+      gr.addColorStop(0, '#ff6b6b');
+      gr.addColorStop(0.25, '#ffd43b');
+      gr.addColorStop(0.5, '#6ddc8a');
+      gr.addColorStop(0.75, '#4cc9f0');
+      gr.addColorStop(1, '#b388ff');
       g.fillStyle = gr;
     } else {
       g.fillStyle = b.body;
@@ -214,6 +415,49 @@
     g.ellipse(0, 0, r * 1.04, r * 0.92, 0, 0, Math.PI * 2);
     g.fill();
     g.stroke();
+
+    // motifs du corps (taches, rayures, facettes), découpés dans le corps
+    if (pat === 'spots' || pat === 'stripes' || pat === 'crystal') {
+      g.save();
+      g.beginPath();
+      g.ellipse(0, 0, r * 1.04, r * 0.92, 0, 0, Math.PI * 2);
+      g.clip();
+      if (pat === 'spots') {
+        g.fillStyle = b.dot;
+        for (const p of [[-0.55, -0.3], [-0.15, -0.6], [0.3, -0.45], [0.62, -0.02], [-0.45, 0.14], [0.02, 0.08], [0.36, 0.3], [-0.2, 0.5]]) {
+          g.beginPath();
+          g.arc(p[0] * r, p[1] * r, r * 0.11, 0, Math.PI * 2);
+          g.fill();
+        }
+      } else if (pat === 'stripes') {
+        g.strokeStyle = b.dot;
+        g.lineWidth = r * 0.2;
+        for (const k of [-0.9, -0.3, 0.3, 0.9]) {
+          g.beginPath();
+          g.moveTo(k * r - r, -r);
+          g.lineTo(k * r + r, r);
+          g.stroke();
+        }
+      } else {
+        g.strokeStyle = b.dot;
+        g.lineWidth = lw * 0.7;
+        g.beginPath();
+        g.moveTo(-r * 0.8, -r * 0.5);
+        g.lineTo(r * 0.1, -r * 0.1);
+        g.lineTo(-r * 0.2, r * 0.7);
+        g.moveTo(r * 0.5, -r * 0.8);
+        g.lineTo(r * 0.3, -r * 0.1);
+        g.lineTo(r * 0.9, r * 0.2);
+        g.stroke();
+      }
+      g.restore();
+      // le contour repasse par-dessus les motifs
+      g.strokeStyle = INK;
+      g.lineWidth = lw;
+      g.beginPath();
+      g.ellipse(0, 0, r * 1.04, r * 0.92, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
 
     if (b.stars) {
       g.fillStyle = '#ffffff';
@@ -540,7 +784,279 @@
       g.quadraticCurveTo(r * 0.4, -r * 1.1, r * 0.8, -r * 0.78);
       g.stroke();
       g.lineWidth = lw;
+    } else if (acc === 'fleur') {
+      // fleur rose à cinq pétales, posée sur le haut de la tête
+      const fx = -r * 0.5, fy = -r * 0.98, pr = r * 0.2;
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + i * Math.PI * 2 / 5;
+        g.fillStyle = '#ff8fd0';
+        g.beginPath();
+        g.arc(fx + Math.cos(a) * pr, fy + Math.sin(a) * pr, pr * 0.62, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+      }
+      g.fillStyle = '#ffd43b';
+      g.beginPath();
+      g.arc(fx, fy, pr * 0.5, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    } else if (acc === 'bandana') {
+      // bandana rouge sur le front, avec un pan qui flotte derrière
+      g.save();
+      g.lineWidth = lw * 0.5;   // bande étroite : contour plus fin pour qu'elle reste rouge
+      g.fillStyle = '#e63946';
+      g.beginPath();
+      g.moveTo(-r * 0.9, -r * 0.8);
+      g.quadraticCurveTo(0, -r * 0.98, r * 0.88, -r * 0.78);
+      g.lineTo(r * 0.86, -r * 0.6);
+      g.quadraticCurveTo(0, -r * 0.8, -r * 0.92, -r * 0.6);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.moveTo(-r * 0.9, -r * 0.74);
+      g.lineTo(-r * 1.36, -r * 0.9);
+      g.lineTo(-r * 1.22, -r * 0.66);
+      g.lineTo(-r * 1.38, -r * 0.5);
+      g.lineTo(-r * 0.92, -r * 0.6);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.restore();
+    } else if (acc === 'noeud') {
+      // nœud papillon sous le bec
+      g.save();
+      g.lineWidth = lw * 0.5;   // petit nœud : contour plus fin
+      g.fillStyle = '#e63946';
+      g.beginPath();
+      g.moveTo(r * 0.05, r * 0.7);
+      g.lineTo(-r * 0.36, r * 0.5);
+      g.lineTo(-r * 0.36, r * 0.9);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.moveTo(r * 0.05, r * 0.7);
+      g.lineTo(r * 0.46, r * 0.5);
+      g.lineTo(r * 0.46, r * 0.9);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#b52a35';
+      g.beginPath();
+      g.arc(r * 0.05, r * 0.7, r * 0.1, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.restore();
+    } else if (acc === 'bonnet') {
+      // bonnet en laine bleue, rebord blanc et pompon
+      g.fillStyle = '#3b82f6';
+      g.beginPath();
+      g.moveTo(-r * 0.84, -r * 0.72);
+      g.bezierCurveTo(-r * 0.9, -r * 1.45, r * 0.9, -r * 1.45, r * 0.84, -r * 0.72);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#ffffff';
+      U.rr(g, -r * 0.92, -r * 0.9, r * 1.84, r * 0.2, r * 0.1);
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.arc(0, -r * 1.5, r * 0.16, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    } else if (acc === 'hautdeforme') {
+      // haut-de-forme noir avec un ruban rouge
+      g.fillStyle = '#1f2937';
+      U.rr(g, -r * 0.5, -r * 1.5, r * 1.0, r * 0.9, r * 0.1);
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#e63946';
+      g.fillRect(-r * 0.5, -r * 0.86, r * 1.0, r * 0.14);
+      g.fillStyle = '#1f2937';
+      U.rr(g, -r * 0.86, -r * 0.72, r * 1.72, r * 0.16, r * 0.08);
+      g.fill();
+      g.stroke();
+    } else if (acc === 'diademe') {
+      // fin diadème doré avec une gemme bleue
+      g.strokeStyle = '#ffd43b';
+      g.lineWidth = lw * 1.3;
+      g.beginPath();
+      g.moveTo(-r * 0.8, -r * 0.7);
+      g.quadraticCurveTo(0, -r * 0.92, r * 0.8, -r * 0.7);
+      g.stroke();
+      g.strokeStyle = INK;
+      g.lineWidth = lw;
+      g.fillStyle = '#4cc9f0';
+      g.beginPath();
+      g.arc(0, -r * 0.81, r * 0.1, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    } else if (acc === 'cornes') {
+      // deux cornes rouges de diable
+      g.save();
+      g.lineWidth = lw * 0.5;   // cornes fines : contour plus fin
+      g.fillStyle = '#e63946';
+      for (const sx of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(sx * r * 0.1, -r * 0.8);
+        g.quadraticCurveTo(sx * r * 0.6, -r * 0.8, sx * r * 0.66, -r * 1.5);
+        g.quadraticCurveTo(sx * r * 0.34, -r * 1.05, sx * r * 0.1, -r * 0.8);
+        g.closePath();
+        g.fill();
+        g.stroke();
+      }
+      g.restore();
+    } else if (acc === 'monocle') {
+      // un seul verre cerclé d'or, sur l'œil
+      g.fillStyle = 'rgba(190, 240, 255, 0.35)';
+      g.beginPath();
+      g.arc(ex, ey, er * 1.25, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = '#ffd43b';
+      g.lineWidth = lw * 1.4;
+      g.stroke();
+      g.strokeStyle = INK;
+      g.lineWidth = lw;
+    } else if (acc === 'solaires') {
+      // lunettes de soleil : verre noir, reflet blanc
+      g.fillStyle = '#1f2937';
+      g.beginPath();
+      g.arc(ex, ey, er * 1.2, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.moveTo(ex - er * 1.2, ey);
+      g.lineTo(-r * 0.9, ey - r * 0.12);
+      g.stroke();
+      g.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      g.beginPath();
+      g.ellipse(ex - er * 0.4, ey - er * 0.4, er * 0.25, er * 0.12, -0.5, 0, Math.PI * 2);
+      g.fill();
+    } else if (acc === 'sombrero') {
+      // sombrero jaune-brun à grand bord, ruban rouge
+      g.fillStyle = '#d99a3e';
+      g.beginPath();
+      g.ellipse(0, -r * 0.72, r * 1.1, r * 0.2, 0, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.moveTo(-r * 0.5, -r * 0.72);
+      g.quadraticCurveTo(-r * 0.52, -r * 1.36, 0, -r * 1.36);
+      g.quadraticCurveTo(r * 0.52, -r * 1.36, r * 0.5, -r * 0.72);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#e63946';
+      g.fillRect(-r * 0.5, -r * 0.84, r * 1.0, r * 0.12);
+    } else if (acc === 'pirate') {
+      // tricorne noir avec une tête de mort
+      g.fillStyle = '#1f2937';
+      g.beginPath();
+      g.moveTo(-r * 0.95, -r * 0.6);
+      g.quadraticCurveTo(0, -r * 0.8, r * 0.95, -r * 0.6);
+      g.quadraticCurveTo(r * 0.5, -r * 1.2, 0, -r * 1.32);
+      g.quadraticCurveTo(-r * 0.5, -r * 1.2, -r * 0.95, -r * 0.6);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#ffffff';
+      g.beginPath();
+      g.arc(0, -r * 0.9, r * 0.13, 0, Math.PI * 2);
+      g.fill();
+    } else if (acc === 'ecouteurs') {
+      // casque audio violet : arceau et deux écouteurs
+      g.strokeStyle = '#7c3aed';
+      g.lineWidth = lw * 2.2;
+      g.beginPath();
+      g.arc(0, 0, r * 0.92, Math.PI * 0.8, Math.PI * 2.2);
+      g.stroke();
+      g.strokeStyle = INK;
+      g.lineWidth = lw;
+      for (const sx of [-1, 1]) {
+        g.fillStyle = '#7c3aed';
+        g.beginPath();
+        g.ellipse(sx * r * 0.8, r * 0.55, r * 0.2, r * 0.26, 0, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+      }
+    } else if (acc === 'coeur') {
+      // lunettes en forme de cœur, teintées de rose
+      const hs = er * 1.2;
+      g.fillStyle = 'rgba(255, 111, 165, 0.6)';
+      g.beginPath();
+      g.moveTo(ex, ey + hs * 0.9);
+      g.bezierCurveTo(ex - hs * 1.5, ey + hs * 0.1, ex - hs * 1.1, ey - hs * 1.2, ex, ey - hs * 0.5);
+      g.bezierCurveTo(ex + hs * 1.1, ey - hs * 1.2, ex + hs * 1.5, ey + hs * 0.1, ex, ey + hs * 0.9);
+      g.closePath();
+      g.fill();
+      g.stroke();
+    } else if (acc === 'flamme') {
+      // flammes orange et jaune sur le sommet de la tête
+      for (const f of [[-0.42, 0.26, -1.22], [0, 0.3, -1.55], [0.42, 0.26, -1.22]]) {
+        const fx = f[0], w = f[1], ty = f[2];
+        g.fillStyle = '#ff7a1a';
+        g.beginPath();
+        g.moveTo(fx * r - w * r, -r * 0.8);
+        g.quadraticCurveTo(fx * r - w * r * 0.4, -r * 1.1, fx * r, ty * r);
+        g.quadraticCurveTo(fx * r + w * r * 0.4, -r * 1.1, fx * r + w * r, -r * 0.8);
+        g.closePath();
+        g.fill();
+        g.stroke();
+      }
+      g.fillStyle = '#ffd43b';
+      g.beginPath();
+      g.moveTo(-r * 0.2, -r * 0.8);
+      g.quadraticCurveTo(0, -r * 1.05, 0, -r * 1.3);
+      g.quadraticCurveTo(r * 0.2, -r * 1.05, r * 0.2, -r * 0.8);
+      g.closePath();
+      g.fill();
+    } else if (acc === 'viking') {
+      // casque gris, rebord métallique et deux cornes blanches
+      g.fillStyle = '#9aa3b2';
+      g.beginPath();
+      g.moveTo(-r * 0.82, -r * 0.6);
+      g.bezierCurveTo(-r * 0.9, -r * 1.3, r * 0.9, -r * 1.3, r * 0.82, -r * 0.6);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      for (const sx of [-1, 1]) {
+        g.fillStyle = '#fff8e1';
+        g.beginPath();
+        g.moveTo(sx * r * 0.7, -r * 0.92);
+        g.quadraticCurveTo(sx * r * 1.22, -r * 1.02, sx * r * 1.1, -r * 1.55);
+        g.quadraticCurveTo(sx * r * 1.0, -r * 1.12, sx * r * 0.5, -r * 0.7);
+        g.closePath();
+        g.fill();
+        g.stroke();
+      }
+      g.fillStyle = '#6b7280';
+      U.rr(g, -r * 0.86, -r * 0.7, r * 1.72, r * 0.14, r * 0.06);
+      g.fill();
+      g.stroke();
+    } else if (acc === 'couronne_cristal') {
+      // couronne bleu cristal, avec trois gemmes blanches
+      g.fillStyle = '#7dd3fc';
+      g.beginPath();
+      g.moveTo(-r * 0.55, -r * 0.8);
+      g.lineTo(-r * 0.62, -r * 1.36);
+      g.lineTo(-r * 0.25, -r * 1.02);
+      g.lineTo(0, -r * 1.46);
+      g.lineTo(r * 0.25, -r * 1.02);
+      g.lineTo(r * 0.62, -r * 1.36);
+      g.lineTo(r * 0.55, -r * 0.8);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#ffffff';
+      for (const p of [[-0.62, -1.36], [0, -1.46], [0.62, -1.36]]) {
+        g.beginPath();
+        g.arc(p[0] * r, p[1] * r, r * 0.07, 0, Math.PI * 2);
+        g.fill();
+      }
     }
+    // étincelles de l'accessoire porté, selon sa rareté
+    U.accGlow(g, r, acc, o.t || 0);
     g.restore();
   };
 
@@ -667,12 +1183,239 @@
     g.fillRect(0, 0, W, H * 0.6);
   }
 
-  // Dessin du thème d'un décor, sur le ciel (R = taille du soleil)
+  // Arc-en-ciel large, dans le ciel
+  function rainbowArc(g, W, H) {
+    const cols = ['#ff5d5d', '#ff9f1c', '#ffd43b', '#6ddc8a', '#4cc9f0', '#b388ff'];
+    const band = H * 0.032, cx = W * 0.5, cy = H * 0.7;
+    cols.forEach((c, i) => {
+      g.beginPath();
+      g.arc(cx, cy, H * 0.5 - i * band, Math.PI, 0);
+      g.lineWidth = band;
+      g.strokeStyle = c;
+      g.stroke();
+    });
+    g.strokeStyle = INK;
+  }
+
+  // Voiles d'aurore boréale, en bandes ondulées
+  function aurora(g, W, H) {
+    const bands = [['rgba(45, 212, 191, 0.5)', 0.1, 2], ['rgba(167, 139, 250, 0.45)', 0.2, 3], ['rgba(74, 222, 128, 0.4)', 0.3, 2.5]];
+    for (const b of bands) {
+      const y0 = H * b[1], f = b[2], amp = H * 0.035, th = H * 0.08;
+      g.beginPath();
+      for (let x = 0; x <= W + 8; x += 8) {
+        const y = y0 + Math.sin((x / W) * Math.PI * f) * amp;
+        if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      for (let x = W + 8; x >= 0; x -= 8) {
+        g.lineTo(x, y0 + th + Math.sin((x / W) * Math.PI * f + 0.9) * amp);
+      }
+      g.closePath();
+      g.fillStyle = b[0];
+      g.fill();
+    }
+  }
+
+  // Flocons qui tombent
+  function snow(g, W, H) {
+    const rand = U.rng(91);
+    g.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    for (let i = 0; i < 70; i++) {
+      const x = rand() * W, y = rand() * H * 0.75, r = 1.5 + rand() * 3.2;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+
+  // Cactus vert à bras arrondis
+  function cactus(g, x, base, s) {
+    g.fillStyle = '#4a9d5b';
+    g.strokeStyle = INK;
+    g.lineWidth = LW;
+    for (const p of [[-7, -70, 14, 70], [-21, -42, 14, 26], [7, -54, 14, 30]]) {
+      U.rr(g, x + p[0] * s, base + p[1] * s, p[2] * s, p[3] * s, 7 * s);
+      g.fill();
+      g.stroke();
+    }
+  }
+
+  function desertCacti(g, W, H, R) {
+    const sc = R / 46, base = H * 0.58;
+    cactus(g, W * 0.16, base, sc);
+    cactus(g, W * 0.36, base, sc * 0.8);
+  }
+
+  // Sapin à deux étages
+  function pine(g, x, base, h) {
+    const w = h * 0.32;
+    g.fillStyle = '#2f7d4a';
+    g.strokeStyle = INK;
+    g.lineWidth = LW;
+    g.beginPath();
+    g.moveTo(x, base - h * 0.75);
+    g.lineTo(x + w, base - h * 0.15);
+    g.lineTo(x - w, base - h * 0.15);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.beginPath();
+    g.moveTo(x, base - h);
+    g.lineTo(x + w * 0.7, base - h * 0.45);
+    g.lineTo(x - w * 0.7, base - h * 0.45);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+
+  function forest(g, W, H) {
+    const rand = U.rng(12);
+    for (let i = 0; i < 9; i++) {
+      const x = W * (0.02 + i * 0.12) + (rand() - 0.5) * W * 0.03;
+      pine(g, x, H * 0.6, H * (0.22 + rand() * 0.12));
+    }
+  }
+
+  // Bulles qui montent
+  function ocean(g, W, H, R) {
+    const rand = U.rng(19), sc = R / 46;
+    g.lineWidth = 2.2;
+    g.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    for (let i = 0; i < 26; i++) {
+      const x = rand() * W, y = rand() * H * 0.7, r = (3 + rand() * 9) * sc;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.strokeStyle = INK;
+  }
+
+  // Deux planètes, dont une à anneau
+  function space(g, W, H, R) {
+    const sc = R / 46, px = W * 0.22, py = H * 0.26, pr = 30 * sc;
+    g.strokeStyle = INK;
+    g.lineWidth = LW * 0.8;
+    g.beginPath();
+    g.ellipse(px, py, pr * 1.9, pr * 0.5, -0.3, 0, Math.PI * 2);
+    g.fillStyle = '#ffd6a5';
+    g.fill();
+    g.stroke();
+    g.beginPath();
+    g.arc(px, py, pr, 0, Math.PI * 2);
+    g.fillStyle = '#f4a261';
+    g.fill();
+    g.lineWidth = LW;
+    g.stroke();
+    g.beginPath();
+    g.arc(W * 0.45, H * 0.09, 12 * sc, 0, Math.PI * 2);
+    g.fillStyle = '#7dd3fc';
+    g.fill();
+    g.lineWidth = LW * 0.8;
+    g.stroke();
+  }
+
+  // Braise : lueur en bas, étincelles qui montent
+  function embers(g, W, H) {
+    const rand = U.rng(77);
+    const glow = g.createRadialGradient(W * 0.5, H * 0.9, 0, W * 0.5, H * 0.9, H * 0.7);
+    glow.addColorStop(0, 'rgba(255, 150, 60, 0.6)');
+    glow.addColorStop(1, 'rgba(255, 150, 60, 0)');
+    g.fillStyle = glow;
+    g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 55; i++) {
+      const x = rand() * W, y = rand() * H * 0.8, r = 1 + rand() * 2.6;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fillStyle = rand() < 0.5 ? '#ffd166' : '#ff8a3d';
+      g.fill();
+    }
+  }
+
+  // Skyline de nuit : immeubles avec des fenêtres allumées
+  function city(g, W, H) {
+    const rand = U.rng(23), base = H * 0.6;
+    let x = -4;
+    while (x < W) {
+      const w = H * (0.07 + rand() * 0.05), h = H * (0.14 + rand() * 0.26);
+      g.fillStyle = '#1e293b';
+      g.fillRect(x, base - h, w, H);
+      g.strokeStyle = INK;
+      g.lineWidth = LW * 0.8;
+      g.strokeRect(x, base - h, w, h);
+      for (let wy = base - h + H * 0.03; wy < base - H * 0.03; wy += H * 0.045) {
+        for (let wx = x + w * 0.18; wx < x + w * 0.7; wx += w * 0.3) {
+          if (rand() < 0.45) {
+            g.fillStyle = '#fde68a';
+            g.fillRect(wx, wy, w * 0.14, H * 0.02);
+          }
+        }
+      }
+      x += w + 2;
+    }
+  }
+
+  // Pétales de cerisier, éparpillés
+  function sakura(g, W, H, R) {
+    const rand = U.rng(45), sc = R / 46;
+    for (let i = 0; i < 36; i++) {
+      const x = rand() * W, y = rand() * H * 0.75, s = (4 + rand() * 5) * sc;
+      g.save();
+      g.translate(x, y);
+      g.rotate(rand() * Math.PI);
+      g.beginPath();
+      g.ellipse(0, 0, s * 1.4, s * 0.8, 0, 0, Math.PI * 2);
+      g.fillStyle = rand() < 0.5 ? '#ffffff' : '#ffb3c6';
+      g.fill();
+      g.restore();
+    }
+  }
+
+  // Rétro : soleil dégradé coupé de bandes, couleur du ciel
+  function retro(g, bg, W, H, R) {
+    const x = W * 0.8, y = H * 0.16, r = R;
+    const gr = g.createLinearGradient(0, y - r, 0, y + r);
+    gr.addColorStop(0, '#ffd166');
+    gr.addColorStop(1, '#ff3d8b');
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fillStyle = gr;
+    g.fill();
+    g.save();
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.clip();
+    g.fillStyle = bg.top;
+    for (let i = 0; i < 4; i++) g.fillRect(x - r, y + r * (0.1 + i * 0.22), r * 2, r * 0.08);
+    g.restore();
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.lineWidth = LW;
+    g.strokeStyle = INK;
+    g.stroke();
+  }
+
+  // Chaque thème : une fonction (g, bg, W, H, R) qui dessine sur le ciel
+  const THEMES = {
+    israel: function (g, bg, W, H, R) { starOfDavid(g, W * 0.8, H * 0.16, R); },
+    furry: function (g, bg, W, H, R) { furryFace(g, W * 0.8, H * 0.16, R); },
+    asterion: function (g, bg, W, H) { shelves(g, W, H); },
+    rainbow: function (g, bg, W, H) { rainbowArc(g, W, H); },
+    aurora: function (g, bg, W, H) { aurora(g, W, H); },
+    snow: function (g, bg, W, H) { snow(g, W, H); },
+    desert: function (g, bg, W, H, R) { desertCacti(g, W, H, R); },
+    forest: function (g, bg, W, H) { forest(g, W, H); },
+    ocean: function (g, bg, W, H, R) { ocean(g, W, H, R); },
+    space: function (g, bg, W, H, R) { space(g, W, H, R); },
+    embers: function (g, bg, W, H) { embers(g, W, H); },
+    city: function (g, bg, W, H) { city(g, W, H); },
+    sakura: function (g, bg, W, H, R) { sakura(g, W, H, R); },
+    retro: function (g, bg, W, H, R) { retro(g, bg, W, H, R); }
+  };
+
+  // Dessin du thème d'un décor, sur le ciel (R = taille de référence du soleil, 46 en plein écran)
   U.paintTheme = function (g, bg, W, H, R) {
-    const x = W * 0.8, y = H * 0.16;
-    if (bg.theme === 'israel') starOfDavid(g, x, y, R);
-    else if (bg.theme === 'furry') furryFace(g, x, y, R);
-    else if (bg.theme === 'asterion') shelves(g, W, H);
+    const f = bg.theme && THEMES[bg.theme];
+    if (f) f(g, bg, W, H, R);
   };
 
   function buildFar(W, H, bg, S) {
@@ -896,15 +1639,74 @@
     return c;
   };
 
+  // ---------- Fusion de deux oiseaux ----------
+  // Pas de dessin à la main ni d'IA : le nouvel oiseau est calculé à partir de ses deux parents.
+  // Pour une paire donnée, le résultat est toujours le même, et l'ordre des deux oiseaux ne compte pas.
+  // Les deux parents peuvent être eux-mêmes des fusions : on peut donc refaire des fusions à l'infini.
+  const RANKS = ['commun', 'rare', 'epique', 'atypique', 'superrare', 'ultra'];
+
+  // Empreinte d'un texte, en nombre entier non nul (graine du tirage)
+  U.hash = function (s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return ((h >>> 0) % 2147483646) + 1;
+  };
+
+  const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const toHex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+  // Mélange deux couleurs : t = 0 donne la première, t = 1 la seconde
+  const mixHex = (p, q, t) => {
+    const a = toRgb(p), b = toRgb(q);
+    return toHex(a.map((v, i) => v + (b[i] - v) * t));
+  };
+
+  // Le nouvel oiseau : couleurs mélangées, et au hasard (mais toujours pareil) motif, ventre, queue, traits
+  U.fuse = function (a, b) {
+    if (!a || !b || a.id === b.id) return null;
+    const x = a.id < b.id ? a : b, y = a.id < b.id ? b : a;      // ordre fixe
+    const rnd = U.rng(U.hash(x.id + '|' + y.id));
+    const pick = (p, q) => (rnd() < 0.5 ? p : q);
+    const ra = RANKS.indexOf(x.r), rb = RANKS.indexOf(y.r);
+    // deux raretés identiques montent d'un cran, sans dépasser Ultra rare
+    const rank = Math.min(RANKS.length - 1, Math.max(ra, rb) + (ra === rb ? 1 : 0));
+    const looks = [x.look, y.look].filter(Boolean);
+    const bird = {
+      id: 'fus:' + x.id + '+' + y.id,
+      name: x.name + ' × ' + y.name,
+      r: RANKS[rank],
+      need: 'none',
+      price: 0,
+      fused: true,
+      body: mixHex(x.body, y.body, 0.35 + rnd() * 0.3),
+      belly: pick(x.belly, y.belly),
+      wing: mixHex(x.wing, y.wing, 0.5),
+      tail: pick(x.tail, y.tail),
+      dot: pick(x.dot, y.dot) || mixHex(x.body, y.body, 0.5)
+    };
+    const pattern = pick(x.pattern, y.pattern);
+    if (pattern) bird.pattern = pattern;
+    if (pick(x.stars, y.stars)) bird.stars = true;
+    if (pick(x.metal, y.metal)) bird.metal = true;
+    if (looks.length && rnd() < 0.5) bird.look = looks[Math.floor(rnd() * looks.length)];
+    const beak = pick(x.beak, y.beak);
+    if (beak) bird.beak = beak;
+    return bird;
+  };
+
   window.ARCADE = {
     INK: INK,
     LW: LW,
     FONT: FONT,
+    RARITY: RARITY,
     BIRDS: BIRDS,
     ACCESSORIES: ACCESSORIES,
     PIPES: PIPES,
     BACKGROUNDS: BACKGROUNDS,
     unlocked: U.unlocked,
+    fuse: U.fuse,
     util: U,
     games: [],
     register: function (game) { this.games.push(game); }

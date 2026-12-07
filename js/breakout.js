@@ -70,6 +70,7 @@
           best = score;
           api.setBest('breakout', best);
         }
+        api.reward(Math.floor(score / 20));   // Flappo Money selon le score
       } else {
         serve();
       }

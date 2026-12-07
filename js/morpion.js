@@ -83,6 +83,9 @@
       state = 'over';
       overT = 0;
       result = r;
+      // 3 Flappo Money pour une victoire, 1 pour un match nul
+      if (r === 'draw') api.reward(1);
+      else if (r.p === 'X') api.reward(3);
     }
 
     function place(i, who) {
