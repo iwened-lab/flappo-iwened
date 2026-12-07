@@ -12,8 +12,13 @@
   const PIPE_W = 76;
   const CAP_H = 32;          // hauteur du bouchon
   const CAP_E = 9;           // débord du bouchon
-  const GAP = 186;           // ouverture entre les deux tuyaux
-  const SPACING = 350;       // distance entre deux tuyaux
+  // Niveaux de difficulté (jauge de l'accueil) : ouverture, distance entre les tuyaux, vitesse
+  const LEVELS = [
+    { id: 'facile', name: 'Facile', gap: 240, spacing: 420, base: 130, ramp: 2 },
+    { id: 'moyen', name: 'Moyen', gap: 210, spacing: 380, base: 160, ramp: 2.5 },
+    { id: 'dur', name: 'Dur', gap: 186, spacing: 350, base: 180, ramp: 3 },
+    { id: 'extreme', name: 'Extrêmement dur', gap: 166, spacing: 330, base: 200, ramp: 3.5 }
+  ];
   const GROUND_H = 96;
   const READY = 0, PLAY = 1, DEAD = 2;
 
@@ -35,12 +40,14 @@
   function create(api) {
     let state, bird, pipes, score, best, dist, particles, shake, pop, deadT, t, sparkT, newRecord;
     let scrollC, scrollH, scrollG;
+    let cfg = LEVELS[2];                                  // réglages du niveau choisi (Dur par défaut)
 
     const birdX = () => Math.max(96, api.W * 0.22);
     const groundY = () => api.H - GROUND_H;
-    const speed = () => 180 + Math.min(score, 40) * 3;   // un peu plus rapide à mesure du score
+    const speed = () => cfg.base + Math.min(score, 40) * cfg.ramp;   // un peu plus rapide à mesure du score
 
     function reset() {
+      cfg = LEVELS[api.difficulty()] || LEVELS[2];
       state = READY;
       bird = { y: api.H * 0.42, vy: 0 };
       pipes = [];
@@ -68,7 +75,7 @@
     }
 
     function spawn() {
-      const minTop = 100, maxTop = groundY() - GAP - 100;
+      const minTop = 100, maxTop = groundY() - cfg.gap - 100;
       pipes.push({ x: api.W + 40, gy: minTop + Math.random() * (maxTop - minTop), passed: false });
     }
 
@@ -91,7 +98,7 @@
       const bx = birdX(), gy = groundY();
       const x0 = p.x, x1 = p.x + PIPE_W;
       const c0 = p.x - CAP_E, c1 = p.x + PIPE_W + CAP_E;
-      const top = p.gy, bot = p.gy + GAP;
+      const top = p.gy, bot = p.gy + cfg.gap;
       return rectHit(bx, bird.y, HIT_R, x0, 0, x1, top - CAP_H) ||
              rectHit(bx, bird.y, HIT_R, c0, top - CAP_H, c1, top) ||
              rectHit(bx, bird.y, HIT_R, c0, bot, c1, bot + CAP_H) ||
@@ -133,7 +140,7 @@
         if (bird.y < BODY_R) { bird.y = BODY_R; if (bird.vy < 0) bird.vy = 0; }
 
         dist += v * dt;
-        if (dist >= SPACING) { dist -= SPACING; spawn(); }
+        if (dist >= cfg.spacing) { dist -= cfg.spacing; spawn(); }
 
         const bx = birdX();
         for (const p of pipes) {
@@ -183,7 +190,7 @@
     function drawPipes(g, ch, low) {
       const gy = groundY(), p = ch.pipe;
       for (const q of pipes) {
-        const x = q.x, top = q.gy, bot = q.gy + GAP;
+        const x = q.x, top = q.gy, bot = q.gy + cfg.gap;
         U.drawTube(g, x, 0, PIPE_W, top - CAP_H, p, low);
         U.drawCap(g, x - CAP_E, top - CAP_H, PIPE_W + CAP_E * 2, CAP_H, p, low);
         U.drawCap(g, x - CAP_E, bot, PIPE_W + CAP_E * 2, CAP_H, p, low);
@@ -217,7 +224,7 @@
         g.translate((Math.random() - 0.5) * k, (Math.random() - 0.5) * k);
       }
       U.drawLayer(g, L.far, 0, 0);
-      if (!low) tile(g, L.clouds, scrollC, 0);
+      if (!low && ch.bg.clouds !== false) tile(g, L.clouds, scrollC, 0);
       tile(g, L.hills, scrollH, gy - 220);
       drawPipes(g, ch, low);
       drawGround(g, L);
@@ -289,6 +296,9 @@
 
     return { reset: reset, update: update, draw: draw, onDown: onDown, onKey: onKey };
   }
+
+  // Les niveaux de difficulté, lus par l'accueil (jauge)
+  A.difficulties = LEVELS;
 
   A.register({
     id: 'flappo',

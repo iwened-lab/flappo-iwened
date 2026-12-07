@@ -36,6 +36,10 @@
     lowPower: !!store.get('flappo.lowPower', false),
     // « flappo.gold » : ancienne version du secret, on le garde valide
     secret: !!(store.get('flappo.secret', false) || store.get('flappo.gold', false)),
+    // le second code (310113 × 0) débloque les cosmétiques secrets
+    secret2: !!store.get('flappo.secret2', false),
+    // niveau de Flappo : 0 facile, 1 moyen, 2 dur (par défaut), 3 extrêmement dur
+    difficulty: Math.min(3, Math.max(0, Number(store.get('flappo.difficulty', 2)) || 0)),
     choice: store.get('flappo.choice', {}) || {}
   };
 
@@ -50,7 +54,7 @@
     store.set('best.' + id, value);
   }
 
-  const isUnlocked = (item) => A.unlocked(item, bestOf('flappo'), prefs.secret);
+  const isUnlocked = (item) => A.unlocked(item, bestOf('flappo'), prefs.secret, prefs.secret2);
 
   // Ce qui est réellement équipé (on revient au modèle de base si un choix n'est pas débloqué)
   function currentChoice() {
@@ -94,6 +98,7 @@
     get W() { return size.W; },
     get H() { return size.H; },
     lowPower: () => prefs.lowPower,
+    difficulty: () => prefs.difficulty,
     choice: currentChoice,
     getBest: bestOf,
     setBest: setBest,
@@ -184,7 +189,7 @@
     }
     el.tiles.appendChild(tile('🧮', 'Calculatrice', () => openSheet('calc')));
     atelierTile = tile('🎨', 'Atelier', () => openSheet('atelier'));
-    atelierTile.classList.toggle('hidden', !prefs.secret);
+    atelierTile.classList.toggle('hidden', !(prefs.secret || prefs.secret2));
     el.tiles.appendChild(atelierTile);
   }
 
@@ -198,6 +203,18 @@
     toast(first
       ? '🔓 Secret trouvé ! Le pigeon doré, les tuyaux dorés et le décor Or sont débloqués.'
       : '🔓 Atelier ouvert', 4200);
+    openSheet('atelier');
+  }
+
+  // Le second code (310113 × 0) : ouvre l'Atelier avec les cosmétiques secrets
+  function unlockSecret2() {
+    const first = !prefs.secret2;
+    prefs.secret2 = true;
+    store.set('flappo.secret2', true);
+    atelierTile.classList.remove('hidden');
+    toast(first
+      ? '✨ Cosmétiques secrets débloqués : oiseaux, chapeau, coupe et 3 décors'
+      : '✨ Cosmétiques secrets : Atelier ouvert', 4800);
     openSheet('atelier');
   }
 
@@ -305,6 +322,19 @@
   // ---------- Démarrage ----------
   buildTiles();
   el.lowPower.checked = prefs.lowPower;
+
+  // Jauge de difficulté, sur l'accueil : 4 crans (facile, moyen, dur, extrêmement dur)
+  const diffRange = $('diffRange'), diffName = $('diffName');
+  function showDiff() {
+    diffName.textContent = A.difficulties[prefs.difficulty].name;
+    diffRange.value = String(prefs.difficulty);
+  }
+  diffRange.addEventListener('input', () => {
+    prefs.difficulty = Number(diffRange.value);
+    store.set('flappo.difficulty', prefs.difficulty);
+    showDiff();
+  });
+  showDiff();
   applyTheme();
   layout();
 
@@ -312,7 +342,8 @@
     expr: el.calcExpr,
     out: el.calcOut,
     keys: el.calcKeys,
-    onSecret: unlockSecret
+    onSecret: unlockSecret,
+    onSecret2: unlockSecret2
   });
   window.Atelier.init({
     tabs: $('atelierTabs'),

@@ -16,6 +16,9 @@
   let host = null;
   let tab = 'bird';
 
+  // Débloqué par l'un des deux codes de la calculatrice (et non par un score)
+  const isCode = (item) => item.need === 'secret' || item.need === 'secret2';
+
   // Petit aperçu dessiné pour chaque carte
   function preview(kind, item, cur) {
     const W = 160, H = 120;
@@ -30,6 +33,7 @@
     g.fillRect(0, 0, W, H);
 
     if (kind === 'bg') {
+      if (bg.theme) U.paintTheme(g, bg, W, H, 16);
       if (bg.sun) {
         g.beginPath();
         g.arc(122, 30, 16, 0, Math.PI * 2);
@@ -68,9 +72,9 @@
       g.lineTo(W, 94);
       g.stroke();
     } else if (kind === 'bird') {
-      U.drawBird(g, { x: 80, y: 62, r: 24, bird: item, acc: cur.acc.id, flap: 0.3 });
+      U.drawBird(g, { x: 80, y: 66, r: 27, bird: item, acc: cur.acc.id, flap: 0.3 });
     } else if (kind === 'acc') {
-      U.drawBird(g, { x: 80, y: 66, r: 24, bird: cur.bird, acc: item.id, flap: 0.3 });
+      U.drawBird(g, { x: 80, y: 70, r: 27, bird: cur.bird, acc: item.id, flap: 0.3 });
     } else if (kind === 'pipe') {
       U.drawTube(g, 52, 0, 56, 120, item, false);
       U.drawCap(g, 44, 52, 72, 26, item, false);
@@ -107,12 +111,12 @@
       name.textContent = item.name;
       const state = document.createElement('small');
       if (ok) state.textContent = isSel ? '✓ Équipé' : 'Disponible';
-      else state.textContent = item.need === 'secret' ? '🔒 Code secret' : '🔒 Score ' + item.need;
+      else state.textContent = isCode(item) ? '🔒 Code secret' : '🔒 Score ' + item.need;
       card.append(name, state);
 
       card.addEventListener('click', () => {
         if (!ok) {
-          host.toast(item.need === 'secret'
+          host.toast(isCode(item)
             ? 'Trouve le code secret dans la calculatrice'
             : 'Atteins ' + item.need + ' au meilleur score de Flappo');
           return;

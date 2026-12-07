@@ -86,6 +86,33 @@ body {
 }
 .play:hover { filter: brightness(1.05); }
 
+/* Difficulté : une jauge à 4 crans, sous le bouton JOUER */
+.diff { margin-top: 14px; }
+.diff-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.diff-head b { font-weight: 900; }
+.diff input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.diff-marks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

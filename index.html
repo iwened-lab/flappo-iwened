@@ -8,6 +8,7 @@
   <meta name="author" content="IWENED">
   <meta name="google-site-verification" content="gWzFuglv36-kMpw0SbNe5a-_KhyAsqQfj-im-qHPQ10" />
   <link rel="canonical" href="https://iwened-lab.github.io/flappo-iwened/">
+  <link rel="me" href="https://www.youtube.com/@IWENED">
   <meta property="og:title" content="Flappo Iwened">
   <meta property="og:description" content="Un Flappy Bird en dessin animé créé par IWENED, avec des petits jeux et une calculatrice secrète.">
   <meta property="og:type" content="website">
@@ -22,7 +23,8 @@
     "url": "https://iwened-lab.github.io/flappo-iwened/",
     "description": "Flappy Bird en dessin animé créé par IWENED, avec des petits jeux et une calculatrice secrète.",
     "inLanguage": "fr",
-    "author": { "@type": "Person", "name": "IWENED" }
+    "author": { "@type": "Person", "name": "IWENED", "url": "https://www.youtube.com/@IWENED", "sameAs": ["https://www.youtube.com/@IWENED"] },
+    "creator": { "@type": "Person", "name": "IWENED", "url": "https://www.youtube.com/@IWENED", "sameAs": ["https://www.youtube.com/@IWENED"] }
   }
   </script>
   <link rel="stylesheet" href="css/style.css">
@@ -36,8 +38,13 @@
     <section class="panel" aria-label="Accueil">
       <img class="logo" src="assets/logo.svg" alt="Flappo Iwened">
       <button id="btnPlay" class="play" type="button">JOUER</button>
+      <div class="diff">
+        <div class="diff-head"><span>Difficulté de Flappo</span><b id="diffName">Dur</b></div>
+        <input id="diffRange" type="range" min="0" max="3" step="1" value="2" aria-label="Difficulté de Flappo">
+        <div class="diff-marks"><span>Facile</span><span>Moyen</span><span>Dur</span><span>Extrême</span></div>
+      </div>
       <div id="tiles" class="tiles"></div>
-      <p class="muted" style="margin: 14px 0 0; line-height: 1.5">Flappo Iwened est un Flappy Bird en dessin animé créé par IWENED, avec des petits jeux (Tour parfaite, Bulles, Trancher, Snake, Casse-briques, Morpion) et une calculatrice secrète. Il se joue directement dans le navigateur, sans installation.</p>
+      <p class="muted" style="margin: 14px 0 0; line-height: 1.5">Flappo Iwened est un Flappy Bird en dessin animé créé par <a href="https://www.youtube.com/@IWENED" target="_blank" rel="noopener">IWENED</a>, avec des petits jeux (Tour parfaite, Bulles, Trancher, Snake, Casse-briques, Morpion) et une calculatrice secrète. Il se joue directement dans le navigateur, sans installation.</p>
       <div class="foot">
         <label class="check"><input type="checkbox" id="lowPower"> Mode léger</label>
         <button id="btnFull" class="link" type="button">Plein écran</button>

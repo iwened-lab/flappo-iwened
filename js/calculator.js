@@ -1,4 +1,4 @@
-/* Calculatrice. Easter egg : taper 1264 × 0 = */
+/* Calculatrice. Easters eggs : taper 1264 × 0 = (Atelier) et 310113 × 0 = (cosmétiques secrets) */
 (function () {
   'use strict';
 
@@ -11,9 +11,11 @@
   ];
   const OPS = ['+', '−', '×', '÷'];
   const SECRET = ['1', '2', '6', '4', '×', '0', '='];
+  const SECRET2 = ['3', '1', '0', '1', '1', '3', '×', '0', '='];
 
   let el = null;
   let onSecret = null;
+  let onSecret2 = null;
   let acc = null;      // premier nombre
   let op = null;       // opération en attente
   let cur = '0';       // nombre affiché (avec un point)
@@ -112,6 +114,10 @@
         log = [];
         if (onSecret) onSecret();
       }
+      if (log.length >= SECRET2.length && log.slice(-SECRET2.length).join('') === SECRET2.join('')) {
+        log = [];
+        if (onSecret2) onSecret2();
+      }
     }
   }
 
@@ -158,6 +164,7 @@
   function init(opts) {
     el = { expr: opts.expr, out: opts.out, keys: opts.keys };
     onSecret = opts.onSecret;
+    onSecret2 = opts.onSecret2;
     buildKeys();
     render();
   }
