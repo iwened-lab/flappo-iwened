@@ -83,11 +83,48 @@
     </section>
   </div>
 
+  <!-- Boutique : on dépense la Flappo Money gagnée en jouant à Flappo -->
+  <div id="shop" class="screen hidden">
+    <section class="panel wide" role="dialog" aria-label="Boutique">
+      <div class="head">
+        <h2>Boutique</h2>
+        <span id="shopMoney" class="money"></span>
+        <button class="close" type="button" data-close aria-label="Fermer">✕</button>
+      </div>
+      <div class="tabs" id="shopTabs"></div>
+      <div class="atelier-grid" id="shopGrid"></div>
+    </section>
+  </div>
+
+  <!-- Panneau admin : pas de bouton, il s'ouvre avec le code 222922 × 0 de la calculatrice -->
+  <div id="admin" class="screen hidden">
+    <section class="panel small" role="dialog" aria-label="Panneau admin">
+      <div class="head">
+        <h2>Admin</h2>
+        <button class="close" type="button" data-close aria-label="Fermer">✕</button>
+      </div>
+      <p id="admStatus" class="muted"></p>
+      <div class="adm-row">
+        <button class="adm-btn" type="button" data-add="100">+100</button>
+        <button class="adm-btn" type="button" data-add="1000">+1 000</button>
+        <button class="adm-btn" type="button" data-add="10000">+10 000</button>
+      </div>
+      <label class="adm-field">Meilleur score (runs)
+        <input id="admBest" type="number" min="0" value="1000">
+      </label>
+      <button id="admSetBest" class="adm-btn wide" type="button">Appliquer ce meilleur score</button>
+      <button id="admAll" class="adm-btn wide" type="button">Tout débloquer</button>
+      <button id="admLock" class="adm-btn wide" type="button">Remettre les verrous</button>
+      <button id="admReset" class="adm-btn wide danger" type="button">Tout remettre à zéro</button>
+    </section>
+  </div>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="js/core.js"></script>
   <script src="js/calculator.js"></script>
   <script src="js/atelier.js"></script>
+  <script src="js/shop.js"></script>
   <script src="js/flappo.js"></script>
   <script src="js/tower.js"></script>
   <script src="js/bubbles.js"></script>

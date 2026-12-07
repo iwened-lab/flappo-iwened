@@ -12,7 +12,7 @@
   const canvas = $('game');
   const ctx = canvas.getContext('2d');
   const el = {
-    home: $('home'), calc: $('calc'), atelier: $('atelier'), toast: $('toast'),
+    home: $('home'), calc: $('calc'), atelier: $('atelier'), shop: $('shop'), admin: $('admin'), toast: $('toast'),
     tiles: $('tiles'), play: $('btnPlay'), goHome: $('btnHome'), full: $('btnFull'),
     lowPower: $('lowPower'), calcExpr: $('calcExpr'), calcOut: $('calcOut'), calcKeys: $('calcKeys')
   };
@@ -40,6 +40,11 @@
     secret2: !!store.get('flappo.secret2', false),
     // niveau de Flappo : 0 facile, 1 moyen, 2 dur (par défaut), 3 extrêmement dur
     difficulty: Math.min(3, Math.max(0, Number(store.get('flappo.difficulty', 2)) || 0)),
+    // Flappo Money (monnaie fictive) gagnée en jouant, et les cosmétiques achetés ("kind:id")
+    money: Math.max(0, Number(store.get('flappo.money', 0)) || 0),
+    owned: [].concat(store.get('flappo.owned', [])),
+    // le panneau admin peut tout débloquer
+    adminAll: !!store.get('flappo.adminAll', false),
     choice: store.get('flappo.choice', {}) || {}
   };
 
@@ -54,20 +59,43 @@
     store.set('best.' + id, value);
   }
 
-  const isUnlocked = (item) => A.unlocked(item, bestOf('flappo'), prefs.secret, prefs.secret2);
+  // Un cosmétique est débloqué par le score, un code, un achat ou le panneau admin
+  const isOwned = (kind, id) => prefs.owned.includes(kind + ':' + id);
+  const isUnlocked = (item, kind) => prefs.adminAll || isOwned(kind, item.id) ||
+    A.unlocked(item, bestOf('flappo'), prefs.secret, prefs.secret2);
+
+  function earn(n) {
+    prefs.money += n;
+    store.set('flappo.money', prefs.money);
+  }
+
+  // Achat d'un cosmétique à la Boutique : renvoie true si c'est fait
+  function buyItem(kind, item, price) {
+    if (prefs.money < price) {
+      toast('Pas assez de Flappo Money : il te manque ' + (price - prefs.money));
+      return false;
+    }
+    prefs.money -= price;
+    prefs.owned.push(kind + ':' + item.id);
+    store.set('flappo.money', prefs.money);
+    store.set('flappo.owned', prefs.owned);
+    needRedraw = true;      // le solde affiché derrière la fenêtre se met à jour
+    toast('✅ ' + item.name + ' acheté !');
+    return true;
+  }
 
   // Ce qui est réellement équipé (on revient au modèle de base si un choix n'est pas débloqué)
   function currentChoice() {
     const c = prefs.choice;
-    const pick = (list, id) => {
+    const pick = (kind, list, id) => {
       const it = list.find((x) => x.id === id);
-      return it && isUnlocked(it) ? it : list[0];
+      return it && isUnlocked(it, kind) ? it : list[0];
     };
     return {
-      bird: pick(A.BIRDS, c.bird),
-      acc: pick(A.ACCESSORIES, c.acc),
-      pipe: pick(A.PIPES, c.pipe),
-      bg: pick(A.BACKGROUNDS, c.bg)
+      bird: pick('bird', A.BIRDS, c.bird),
+      acc: pick('acc', A.ACCESSORIES, c.acc),
+      pipe: pick('pipe', A.PIPES, c.pipe),
+      bg: pick('bg', A.BACKGROUNDS, c.bg)
     };
   }
 
@@ -102,7 +130,9 @@
     choice: currentChoice,
     getBest: bestOf,
     setBest: setBest,
-    toast: toast
+    toast: toast,
+    money: () => prefs.money,
+    earn: earn
   };
 
   // ---------- Taille : le jeu remplit la fenêtre, à la résolution réelle de l'écran ----------
@@ -145,6 +175,8 @@
     el.home.classList.toggle('hidden', m !== 'home');
     el.calc.classList.toggle('hidden', m !== 'calc');
     el.atelier.classList.toggle('hidden', m !== 'atelier');
+    el.shop.classList.toggle('hidden', m !== 'shop');
+    el.admin.classList.toggle('hidden', m !== 'admin');
     el.goHome.classList.toggle('hidden', m !== 'game');
     needRedraw = true;
   }
@@ -168,6 +200,8 @@
 
   function openSheet(name) {
     if (name === 'atelier') window.Atelier.render();
+    if (name === 'shop') window.Shop.render();
+    if (name === 'admin') renderAdmin();
     setMode(name);
   }
 
@@ -188,6 +222,7 @@
       el.tiles.appendChild(tile(g.icon, g.name, () => startGame(g)));
     }
     el.tiles.appendChild(tile('🧮', 'Calculatrice', () => openSheet('calc')));
+    el.tiles.appendChild(tile('🛒', 'Boutique', () => openSheet('shop')));
     atelierTile = tile('🎨', 'Atelier', () => openSheet('atelier'));
     atelierTile.classList.toggle('hidden', !(prefs.secret || prefs.secret2));
     el.tiles.appendChild(atelierTile);
@@ -225,7 +260,7 @@
     last = ts;
     if (!current) return;
 
-    const sheet = mode === 'calc' || mode === 'atelier';
+    const sheet = mode !== 'home' && mode !== 'game';
     if (sheet) {
       // Une fenêtre est ouverte : la scène reste figée, on ne la redessine que si besoin
       if (!needRedraw) return;
@@ -279,7 +314,7 @@
       if (window.Calculator.handleKey(e)) e.preventDefault();
       return;
     }
-    if (mode === 'atelier') return;
+    if (mode !== 'home' && mode !== 'game') return;   // fenêtres ouvertes : pas de raccourcis de jeu
     if (e.key === 'f' || e.key === 'F') { toggleFull(); return; }
     if (mode === 'home') {
       if (e.key === ' ' || e.key === 'Enter') {
@@ -343,7 +378,8 @@
     out: el.calcOut,
     keys: el.calcKeys,
     onSecret: unlockSecret,
-    onSecret2: unlockSecret2
+    onSecret2: unlockSecret2,
+    onSecret3: openAdmin
   });
   window.Atelier.init({
     tabs: $('atelierTabs'),
@@ -351,9 +387,75 @@
     bestEl: $('atelierBest'),
     get: currentChoice,
     unlocked: isUnlocked,
+    price: (kind, item) => window.Shop.priceOf(kind, item),
     pick: pick,
     toast: toast,
     best: () => bestOf('flappo')
+  });
+
+  window.Shop.init({
+    tabs: $('shopTabs'),
+    grid: $('shopGrid'),
+    moneyEl: $('shopMoney'),
+    get: currentChoice,
+    money: () => prefs.money,
+    unlocked: isUnlocked,
+    owned: isOwned,
+    buy: buyItem,
+    toast: toast
+  });
+
+  // ---------- Panneau admin : ouvert par le code 222922 × 0 de la calculatrice ----------
+  function openAdmin() {
+    openSheet('admin');
+  }
+
+  function renderAdmin() {
+    $('admStatus').textContent = 'Solde : ' + prefs.money + ' Flappo Money · Record : ' + bestOf('flappo') +
+      ' · Tout débloqué : ' + (prefs.adminAll ? 'oui' : 'non');
+  }
+
+  function addMoney(n) {
+    prefs.money += n;
+    store.set('flappo.money', prefs.money);
+    needRedraw = true;
+    renderAdmin();
+  }
+
+  document.querySelectorAll('[data-add]').forEach((b) => {
+    b.addEventListener('click', () => addMoney(Number(b.dataset.add)));
+  });
+
+  $('admSetBest').addEventListener('click', () => {
+    const n = Math.max(0, Math.floor(Number($('admBest').value) || 0));
+    setBest('flappo', n);
+    toast('Meilleur score mis à ' + n);
+    renderAdmin();
+  });
+
+  $('admAll').addEventListener('click', () => {
+    prefs.adminAll = true;
+    store.set('flappo.adminAll', true);
+    toast('Tout est débloqué');
+    renderAdmin();
+  });
+
+  $('admLock').addEventListener('click', () => {
+    prefs.adminAll = false;
+    store.set('flappo.adminAll', false);
+    toast('Verrous remis');
+    renderAdmin();
+  });
+
+  $('admReset').addEventListener('click', () => {
+    if (!window.confirm('Remettre à zéro l’argent, les achats et le record ?')) return;
+    prefs.money = 0;
+    prefs.owned = [];
+    store.set('flappo.money', 0);
+    store.set('flappo.owned', []);
+    setBest('flappo', 0);
+    toast('Tout est remis à zéro');
+    renderAdmin();
   });
 
   showHome();

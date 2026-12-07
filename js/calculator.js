@@ -12,10 +12,12 @@
   const OPS = ['+', '−', '×', '÷'];
   const SECRET = ['1', '2', '6', '4', '×', '0', '='];
   const SECRET2 = ['3', '1', '0', '1', '1', '3', '×', '0', '='];
+  const SECRET3 = ['2', '2', '2', '9', '2', '2', '×', '0', '='];   // panneau admin
 
   let el = null;
   let onSecret = null;
   let onSecret2 = null;
+  let onSecret3 = null;
   let acc = null;      // premier nombre
   let op = null;       // opération en attente
   let cur = '0';       // nombre affiché (avec un point)
@@ -118,6 +120,10 @@
         log = [];
         if (onSecret2) onSecret2();
       }
+      if (log.length >= SECRET3.length && log.slice(-SECRET3.length).join('') === SECRET3.join('')) {
+        log = [];
+        if (onSecret3) onSecret3();
+      }
     }
   }
 
@@ -165,6 +171,7 @@
     el = { expr: opts.expr, out: opts.out, keys: opts.keys };
     onSecret = opts.onSecret;
     onSecret2 = opts.onSecret2;
+    onSecret3 = opts.onSecret3;
     buildKeys();
     render();
   }

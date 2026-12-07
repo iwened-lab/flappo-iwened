@@ -836,6 +836,66 @@
     g.stroke();
   };
 
+  // ---------- Pièce Flappo Money : disque doré, oiseau gravé dans le métal (creusé, pas posé dessus) ----------
+  U.drawCoin = function (g, x, y, r) {
+    g.save();
+    g.translate(x, y);
+    const gr = g.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
+    gr.addColorStop(0, '#fff6c2');
+    gr.addColorStop(0.5, '#ffc93c');
+    gr.addColorStop(1, '#b97a00');
+    g.beginPath();
+    g.arc(0, 0, r, 0, Math.PI * 2);
+    g.fillStyle = gr;
+    g.fill();
+    g.lineWidth = Math.max(1, r * 0.12);
+    g.strokeStyle = INK;
+    g.stroke();
+    // anneau en relief autour de l'oiseau
+    g.beginPath();
+    g.arc(0, 0, r * 0.8, 0, Math.PI * 2);
+    g.lineWidth = Math.max(1, r * 0.06);
+    g.strokeStyle = '#a86a00';
+    g.stroke();
+    // l'oiseau : un bord clair en bas à droite, puis le creux sombre de la gravure
+    const bird = (dx, dy, color) => {
+      g.fillStyle = color;
+      g.beginPath();
+      g.ellipse(dx - r * 0.04, dy + r * 0.05, r * 0.42, r * 0.28, 0, 0, Math.PI * 2);
+      g.moveTo(dx + r * 0.32, dy - r * 0.04);
+      g.lineTo(dx + r * 0.6, dy + r * 0.04);
+      g.lineTo(dx + r * 0.32, dy + r * 0.14);
+      g.closePath();
+      g.moveTo(dx - r * 0.36, dy + r * 0.02);
+      g.lineTo(dx - r * 0.66, dy - r * 0.16);
+      g.lineTo(dx - r * 0.62, dy + r * 0.2);
+      g.closePath();
+      g.fill();
+    };
+    bird(r * 0.025, r * 0.025, '#fff1a8');
+    bird(0, 0, '#9a6100');
+    g.fillStyle = '#fff1a8';
+    g.beginPath();
+    g.arc(r * 0.18, -r * 0.06, r * 0.05, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  };
+
+  // Une pièce sur un petit canevas, à côté d'un prix
+  U.coin = function (px) {
+    const c = U.canvasOf(px * 2, px * 2), g = c.getContext('2d');
+    g.scale(2, 2);
+    U.drawCoin(g, px / 2, px / 2, px / 2 - 1);
+    c.style.width = px + 'px';
+    c.style.height = px + 'px';
+    c.style.display = 'inline-block';
+    c.style.verticalAlign = 'middle';
+    c.style.margin = '0 3px 0 0';
+    c.style.background = 'none';
+    c.style.borderRadius = '0';
+    return c;
+  };
+
   window.ARCADE = {
     INK: INK,
     LW: LW,

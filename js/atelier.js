@@ -100,7 +100,8 @@
 
     host.grid.innerHTML = '';
     for (const item of spec.list) {
-      const ok = host.unlocked(item);
+      const ok = host.unlocked(item, tab);
+      const price = host.price(tab, item);
       const isSel = item.id === selected;
       const card = document.createElement('button');
       card.type = 'button';
@@ -111,14 +112,16 @@
       name.textContent = item.name;
       const state = document.createElement('small');
       if (ok) state.textContent = isSel ? '✓ Équipé' : 'Disponible';
-      else state.textContent = isCode(item) ? '🔒 Code secret' : '🔒 Score ' + item.need;
+      else state.textContent = isCode(item) ? '🔒 Code secret' : '🔒 Score ' + item.need + (price ? ' ou Boutique' : '');
       card.append(name, state);
 
       card.addEventListener('click', () => {
         if (!ok) {
           host.toast(isCode(item)
             ? 'Trouve le code secret dans la calculatrice'
-            : 'Atteins ' + item.need + ' au meilleur score de Flappo');
+            : price
+              ? 'Achète-le à la Boutique (' + price + ' Flappo Money) ou atteins ' + item.need + ' au record'
+              : 'Atteins ' + item.need + ' au meilleur score de Flappo');
           return;
         }
         host.pick(tab, item.id);
@@ -131,6 +134,7 @@
 
   window.Atelier = {
     init: function (opts) { host = opts; },
-    render: render
+    render: render,
+    preview: preview          // aussi utilisé par la Boutique
   };
 })();

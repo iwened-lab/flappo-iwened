@@ -322,6 +322,52 @@ body {
 .card b { font-size: 15px; font-weight: 900; }
 .card small { font-size: 12px; font-weight: 700; color: var(--muted); }
 
+/* Solde en Flappo Money (boutique) */
+.money {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 18px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.money canvas { display: inline-block; vertical-align: middle; }
+
+/* Panneau admin */
+.adm-row { display: flex; gap: 8px; margin: 14px 0 6px; }
+.adm-btn {
+  flex: 1;
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--ink);
+  background: #ffffff;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 8px;
+  cursor: pointer;
+}
+.adm-btn:hover { border-color: var(--accent); }
+.adm-btn.wide { display: block; width: 100%; margin-top: 8px; }
+.adm-btn.danger { background: #ffe3e3; }
+.adm-field {
+  display: block;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+}
+.adm-field input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 10px;
+  font: 900 16px var(--font);
+  color: var(--ink);
+  border: 2px solid var(--line);
+  border-radius: 10px;
+}
+
 /* Message en bas */
 .toast {
   position: fixed;

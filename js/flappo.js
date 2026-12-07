@@ -149,6 +149,7 @@
             p.passed = true;
             score++;
             pop = 1;
+            api.earn(1);          // 1 point = 1 Flappo Money
           }
         }
         while (pipes.length && pipes[0].x + PIPE_W + CAP_E < -4) pipes.shift();
@@ -248,6 +249,10 @@
     }
 
     function drawUI(g, time, W, H) {
+      // Solde en Flappo Money, en haut à droite
+      U.drawCoin(g, W - 40, 42, 18);
+      U.label(g, String(api.money()), W - 68, 42, 28, '#ffffff', 'right');
+
       if (state === PLAY) {
         const k = 1 + pop * 0.22;
         g.save();
