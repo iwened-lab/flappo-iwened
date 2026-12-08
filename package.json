@@ -1,0 +1,13 @@
+{
+  "name": "flappo-serveur",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Serveur des comptes Flappo Iwened (Cloudflare Worker + D1)",
+  "scripts": {
+    "test-local": "wrangler dev --local --port 8787 --var AUTORISER_LOCALHOST:1",
+    "schema-local": "wrangler d1 execute flappo --local --file schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

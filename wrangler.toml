@@ -1,0 +1,13 @@
+name = "flappo-api"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+
+# Sites autorisÃ©s Ã  appeler le serveur (le jeu, sur GitHub Pages)
+[vars]
+ORIGINES = "https://iwened-lab.github.io"
+
+# La base D1 : deploy.ps1 remplit database_id tout seul
+[[d1_databases]]
+binding = "DB"
+database_name = "flappo"
+database_id = "aa6c52ea-dba0-4284-9f36-1efba32fae7d"
