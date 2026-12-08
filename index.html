@@ -129,13 +129,22 @@
     </section>
   </div>
 
-  <!-- Panneau admin : pas de bouton visible, il s'ouvre par un code de la calculatrice -->
+  <!-- Panneau admin : un bouton « Admin » à l'accueil (seulement pour le compte admin), ou le code de la calculatrice -->
   <div id="admin" class="screen hidden">
-    <section class="panel wide adm" role="dialog" aria-label="Panneau admin">
+    <canvas id="admRain" class="adm-rain" aria-hidden="true"></canvas>
+    <section class="panel wide adm hk" role="dialog" aria-label="Panneau admin">
       <div class="head">
-        <h2>Admin</h2>
+        <h2 class="hk-title" data-text="ADMIN">ADMIN</h2>
         <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </div>
+      <pre id="admBoot" class="hk-boot" aria-hidden="true"></pre>
+      <div class="hk-tabs" role="tablist">
+        <button id="admTabLocal" class="hk-tab on" type="button" role="tab" data-admtab="local">Ce PC</button>
+        <button id="admTabServeur" class="hk-tab" type="button" role="tab" data-admtab="serveur">Tous les comptes</button>
+      </div>
+      <p id="admMsg" class="acc-status"></p>
+
+      <div id="admLocal">
       <p id="admStatus" class="muted"></p>
 
       <div class="adm-grid">
@@ -205,6 +214,9 @@
       </div>
 
       <button id="admReset" class="adm-btn wide danger" type="button">Tout remettre à zéro</button>
+      </div>
+
+      <div id="admServeur" class="hidden"></div>
     </section>
   </div>
 
@@ -237,6 +249,7 @@
   <script src="js/morpion.js"></script>
   <script src="js/config.js"></script>
   <script src="js/compte.js"></script>
+  <script src="js/admin-fx.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
