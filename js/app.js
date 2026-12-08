@@ -407,14 +407,22 @@
     // le casier (ce que tu as) est toujours là ; la boutique ne s'ouvre qu'avec le premier code
     el.tiles.appendChild(tile(U.icon('drawer'), 'Casier', () => openSheet('atelier')));
     shopTile = tile(U.icon('cart'), 'Boutique', () => openSheet('shop'));
-    shopTile.classList.toggle('hidden', !prefs.secret);
     el.tiles.appendChild(shopTile);
     el.tiles.appendChild(tile(U.icon('user'), 'Compte', () => openSheet('compte')));
     // le bouton Admin n'apparaît que pour le compte admin
     adminTile = tile(ICON_ADMIN, 'Admin', () => openSheet('admin'));
     el.tiles.appendChild(adminTile);
     refreshAdminTile();
+    refreshShopTile();
   }
+
+  // La Boutique : ouverte à tous les comptes connectés, et à ceux qui ont tapé le premier code (sans compte)
+  function refreshShopTile() {
+    if (!shopTile) return;
+    const estCompte = !!window.FlappoCompte && window.FlappoCompte.connecte();
+    shopTile.classList.toggle('hidden', !(prefs.secret || estCompte));
+  }
+  window.addEventListener('flappo-session', refreshShopTile);
 
   // Le bouton Admin : visible seulement si le compte connecté est admin (le serveur vérifie de toute façon)
   function refreshAdminTile() {
@@ -656,7 +664,9 @@
     ['bg', 'Décors', A.BACKGROUNDS]
   ];
 
+  // Le code de la calculatrice n'ouvre le panneau que pour le compte admin connecté sur ce PC
   function openAdmin() {
+    if (!window.FlappoCompte || window.FlappoCompte.role() !== 'admin') return;
     openSheet('admin');
   }
 

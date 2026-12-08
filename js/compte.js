@@ -673,5 +673,5 @@
   state.session = lireSession();
   verifier();
 
-  window.FlappoCompte = { render: render, touch: touch, role: roleActuel, panneauServeur: panneauServeur };
+  window.FlappoCompte = { render: render, touch: touch, role: roleActuel, connecte: () => !!state.session, panneauServeur: panneauServeur };
 })();
