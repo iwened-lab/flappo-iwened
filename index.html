@@ -61,14 +61,14 @@
   </div>
 
   <!-- Pendant une partie : un seul bouton, pour revenir à l'accueil -->
-  <button id="btnHome" class="gohome hidden" type="button" aria-label="Accueil" title="Accueil">🏠</button>
+  <button id="btnHome" class="gohome hidden" type="button" aria-label="Accueil" title="Accueil"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12.2 12 4l9 8.2Z" fill="#ff5d5d" stroke="#2d2a3e" stroke-width="1.6" stroke-linejoin="round"/><rect x="5.5" y="11" width="13" height="9.5" rx="1" fill="#fff7c2" stroke="#2d2a3e" stroke-width="1.6"/><rect x="10" y="14" width="4" height="6.5" rx="0.8" fill="#4cc9f0" stroke="#2d2a3e" stroke-width="1.4"/></svg></button>
 
   <!-- Calculatrice -->
   <div id="calc" class="screen hidden">
     <section class="panel small" role="dialog" aria-label="Calculatrice">
       <div class="head">
         <h2>Calculatrice</h2>
-        <button class="close" type="button" data-close aria-label="Fermer">✕</button>
+        <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </div>
       <div class="calc-display">
         <div id="calcExpr" class="expr"></div>
@@ -78,27 +78,27 @@
     </section>
   </div>
 
-  <!-- Atelier (ouvert par le code secret ou depuis l'accueil) -->
+  <!-- Casier : tout ce que tu as débloqué, à équiper (depuis l'accueil) -->
   <div id="atelier" class="screen hidden">
-    <section class="panel wide" role="dialog" aria-label="Atelier">
+    <section class="panel wide" role="dialog" aria-label="Casier">
       <div class="head">
-        <h2>Atelier</h2>
+        <h2>Casier</h2>
         <span id="atelierBest" class="muted"></span>
         <span id="atelierMoney" class="money"></span>
-        <button class="close" type="button" data-close aria-label="Fermer">✕</button>
+        <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </div>
       <div class="tabs" id="atelierTabs"></div>
       <div class="atelier-grid" id="atelierGrid"></div>
     </section>
   </div>
 
-  <!-- Boutique : on dépense la Flappo Money gagnée en jouant à Flappo -->
+  <!-- Boutique : ce qui n'est pas encore dans ton casier, et la fusion. S'ouvre avec le premier code de la calculatrice -->
   <div id="shop" class="screen hidden">
     <section class="panel wide" role="dialog" aria-label="Boutique">
       <div class="head">
         <h2>Boutique</h2>
         <span id="shopMoney" class="money"></span>
-        <button class="close" type="button" data-close aria-label="Fermer">✕</button>
+        <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </div>
       <div class="tabs" id="shopTabs"></div>
       <div class="atelier-grid" id="shopGrid"></div>
@@ -111,9 +111,10 @@
       <div class="head">
         <h2>Roue</h2>
         <span id="wheelMoney" class="money"></span>
-        <button class="close" type="button" data-close aria-label="Fermer">✕</button>
+        <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </div>
-      <p class="wheel-intro">Un tour coûte 100 FM. FM = Flappo Money, la monnaie du jeu que tu gagnes en jouant. Chaque case montre ce qu'elle peut donner.</p>
+      <p id="wheelIntro" class="wheel-intro"></p>
+      <div id="wheelPick" class="tabs wheel-pick"></div>
       <div class="wheel-wrap">
         <canvas id="wheelCanvas" class="wheel-canvas" aria-label="Roue de cosmétiques"></canvas>
         <div id="wheelPointer" class="wheel-pointer"></div>
@@ -133,7 +134,7 @@
     <section class="panel wide adm" role="dialog" aria-label="Panneau admin">
       <div class="head">
         <h2>Admin</h2>
-        <button class="close" type="button" data-close aria-label="Fermer">✕</button>
+        <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </div>
       <p id="admStatus" class="muted"></p>
 
@@ -146,8 +147,21 @@
             <button class="adm-btn" type="button" data-add="10000">+10 000</button>
             <button class="adm-btn" type="button" data-add="100000">+100 000</button>
           </div>
-          <label class="adm-field">Fixer le solde
-            <input id="admMoney" type="number" min="0" step="1" value="0">
+          <label class="adm-field">Ajouter un montant
+            <input id="admAdd" type="text" inputmode="numeric" value="5000" autocomplete="off">
+          </label>
+          <button id="admAddBtn" class="adm-btn wide" type="button">Ajouter ce montant</button>
+          <div class="adm-row">
+            <button class="adm-btn" type="button" data-mul="2">× 2</button>
+            <button class="adm-btn" type="button" data-mul="10">× 10</button>
+            <button class="adm-btn" type="button" data-mul="100">× 100</button>
+          </div>
+          <label class="adm-field">Multiplier le solde par
+            <input id="admMul" type="text" inputmode="decimal" value="1,5" autocomplete="off">
+          </label>
+          <button id="admMulBtn" class="adm-btn wide" type="button">Multiplier le solde</button>
+          <label class="adm-field">Fixer le solde (entier, sans e ni virgule)
+            <input id="admMoney" type="text" inputmode="numeric" value="0" autocomplete="off">
           </label>
           <button id="admSetMoney" class="adm-btn wide" type="button">Appliquer ce solde</button>
         </section>
@@ -155,18 +169,22 @@
         <section class="adm-box">
           <h3>Record et boost</h3>
           <label class="adm-field">Meilleur score (Flappo)
-            <input id="admBest" type="number" min="0" value="1000">
+            <input id="admBest" type="text" inputmode="numeric" value="1000" autocomplete="off">
           </label>
           <button id="admSetBest" class="adm-btn wide" type="button">Appliquer ce meilleur score</button>
           <div class="adm-row">
-            <button id="admBoost" class="adm-btn" type="button">×2 pendant 5 min</button>
+            <button id="admBoost" class="adm-btn" type="button">×2 gains, 5 min</button>
             <button id="admNoBoost" class="adm-btn" type="button">Arrêter le ×2</button>
+          </div>
+          <div class="adm-row">
+            <button id="admLuck" class="adm-btn" type="button">Chance roue ×2, 10 min</button>
+            <button id="admNoLuck" class="adm-btn" type="button">Arrêter la chance</button>
           </div>
         </section>
 
         <section class="adm-box adm-wide">
           <h3>Cosmétiques</h3>
-          <label class="adm-field">Choisir un cosmétique (✓ = déjà possédé)
+          <label class="adm-field">Choisir un cosmétique ([possédé] = déjà à toi)
             <select id="admItem"></select>
           </label>
           <div class="adm-row">
@@ -190,6 +208,18 @@
     </section>
   </div>
 
+  <!-- Compte : connexion, sauvegarde en ligne, profil public et modération (modos et admin) -->
+  <div id="compte" class="screen hidden">
+    <section class="panel wide adm" role="dialog" aria-label="Compte">
+      <div class="head">
+        <h2>Compte</h2>
+        <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
+      </div>
+      <p id="compteStatus" class="acc-status"></p>
+      <div id="compteBody"></div>
+    </section>
+  </div>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="js/core.js"></script>
@@ -205,6 +235,8 @@
   <script src="js/snake.js"></script>
   <script src="js/breakout.js"></script>
   <script src="js/morpion.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/compte.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

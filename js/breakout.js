@@ -237,7 +237,7 @@
   A.register({
     id: 'breakout',
     name: 'Casse-briques',
-    icon: '🧱',
+    icon: 'brick',
     desc: 'Détruis toutes les briques',
     hasBest: true,
     create: create

@@ -190,7 +190,7 @@
 
     function drawPipes(g, ch, low, time) {
       const gy = groundY(), p = ch.pipe;
-      const shiny = !low && (p.r === 'superrare' || p.r === 'ultra');
+      const shiny = !low && (p.r === 'superrare' || p.r === 'ultra' || p.r === 'intergalactique');
       for (const q of pipes) {
         const x = q.x, top = q.gy, bot = q.gy + cfg.gap;
         U.drawTube(g, x, 0, PIPE_W, top - CAP_H, p, low);
@@ -313,7 +313,7 @@
   A.register({
     id: 'flappo',
     name: 'Flappo',
-    icon: '🐦',
+    icon: 'bird',
     desc: 'Le jeu principal',
     hasBest: true,
     create: create

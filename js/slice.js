@@ -247,7 +247,7 @@
   A.register({
     id: 'trancher',
     name: 'Trancher',
-    icon: '🍊',
+    icon: 'orange',
     desc: 'Glisse pour couper les fruits',
     hasBest: true,
     create: create

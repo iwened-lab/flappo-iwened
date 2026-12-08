@@ -1,6 +1,7 @@
-/* Boutique : on achète les cosmétiques avec la Flappo Money, gagnée en jouant à Flappo et aux autres jeux.
- * Le prix vient de chaque cosmétique (champ price). Les cosmétiques à code secret ne sont pas en vente.
- * Toucher un cosmétique déjà débloqué l'équipe (comme dans l'Atelier).
+/* Boutique : tout ce qui n'est pas encore dans ton casier. On y achète avec la Flappo Money gagnée en jouant,
+ * on y achète des potions (chance à la roue), et on y fusionne deux oiseaux du casier (onglet Fusion).
+ * Elle s'ouvre avec le premier code de la calculatrice. Le prix vient de chaque cosmétique (champ price).
+ * Les cosmétiques à code secret ne sont pas en vente.
  */
 (function () {
   'use strict';
@@ -8,10 +9,12 @@
   const A = window.ARCADE, U = A.util;
 
   const TABS = [
-    { id: 'bird', label: '🐦 Oiseaux', list: A.BIRDS },
-    { id: 'acc', label: '🎩 Accessoires', list: A.ACCESSORIES },
-    { id: 'pipe', label: '🟢 Tuyaux', list: A.PIPES },
-    { id: 'bg', label: '🌅 Décor', list: A.BACKGROUNDS }
+    { id: 'bird', label: 'Oiseaux', icon: 'bird', list: A.BIRDS },
+    { id: 'acc', label: 'Accessoires', icon: 'hat', list: A.ACCESSORIES },
+    { id: 'pipe', label: 'Tuyaux', icon: 'pipe', list: A.PIPES },
+    { id: 'bg', label: 'Décor', icon: 'sunset', list: A.BACKGROUNDS },
+    { id: 'pot', label: 'Potions', icon: 'potion', list: null },
+    { id: 'fus', label: 'Fusion', icon: 'dna', list: null }
   ];
 
   let host = null;
@@ -23,18 +26,53 @@
     return item.price || 0;
   }
 
+  const clock = (ms) => {
+    const sec = Math.ceil(ms / 1000);
+    return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  };
+
+  // Les potions : une seule pour l'instant (chance à la roue, 10 minutes)
+  function renderPotions() {
+    const left = host.luckLeft();
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'card commun';
+    card.style.borderColor = '#67e8f9';
+
+    const ico = document.createElement('div');
+    ico.className = 'potion-ico';
+    ico.innerHTML = U.icon('potion');
+
+    const name = document.createElement('b');
+    name.textContent = 'Potion de chance';
+    const desc = document.createElement('small');
+    desc.textContent = '10 minutes : chances × 2 sur chaque case de la roue (le malus non)';
+    const state = document.createElement('small');
+    state.append('Acheter · ', U.coin(14), ' ' + host.potionPrice);
+    card.append(ico, name, desc, state);
+
+    card.addEventListener('click', () => { if (host.buyPotion()) render(); });
+    host.grid.appendChild(card);
+
+    const info = document.createElement('p');
+    info.className = 'muted casier-empty';
+    info.textContent = left > 0
+      ? 'Chance active encore ' + clock(left) + '. Elle se cumule si tu rachètes une potion.'
+      : 'Aucune potion active. Une potion dure 10 minutes et se voit en haut de l’écran.';
+    host.grid.appendChild(info);
+  }
+
   function render() {
     if (!host) return;
     U.live.length = 0;
     const cur = host.get();
-    const selected = { bird: cur.bird.id, acc: cur.acc.id, pipe: cur.pipe.id, bg: cur.bg.id }[tab];
 
     host.tabs.innerHTML = '';
     for (const t of TABS) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'tab' + (t.id === tab ? ' on' : '');
-      b.textContent = t.label;
+      b.innerHTML = U.icon(t.icon) + ' ' + t.label;
       b.addEventListener('click', () => { tab = t.id; render(); });
       host.tabs.appendChild(b);
     }
@@ -43,15 +81,26 @@
     host.moneyEl.append(U.coin(26), ' ' + host.money());
 
     host.grid.innerHTML = '';
+    if (tab === 'fus') {
+      window.Atelier.fusionView(host, cur, render);
+      return;
+    }
+    host.grid.classList.remove('fusion');
+    if (tab === 'pot') {
+      renderPotions();
+      return;
+    }
+
     const spec = TABS.find((t) => t.id === tab);
+    let shown = 0;
     for (const item of spec.list) {
-      const ok = host.unlocked(item, tab);
+      if (host.unlocked(item, tab)) continue;      // déjà dans ton casier
+      shown++;
       const price = priceOf(tab, item);
-      const isSel = item.id === selected;
       const rar = U.rarityOf(item);
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = 'card ' + rar.id + (isSel ? ' sel' : '') + (ok ? '' : ' locked');
+      card.className = 'card ' + rar.id + ' locked';
       card.style.borderColor = rar.color;
       card.appendChild(window.Atelier.preview(tab, item, cur));
 
@@ -62,27 +111,18 @@
       const name = document.createElement('b');
       name.textContent = item.name;
       const state = document.createElement('small');
-      if (ok) {
-        state.textContent = isSel ? '✓ Équipé' : 'Toucher pour équiper';
-      } else if (price) {
+      if (price) {
         state.append('Acheter · ', U.coin(14), ' ' + price);
       } else if (isCode(item)) {
-        state.textContent = '🔒 Code secret';
+        state.innerHTML = U.icon('lock') + ' Code secret';
       } else if (item.need === 'none') {
-        state.textContent = '🎰 Roue uniquement';
+        state.innerHTML = U.icon('wheel') + ' Roue uniquement';
       } else {
-        state.textContent = '🔒 Score ' + item.need;
+        state.innerHTML = U.icon('lock') + ' Score ' + item.need;
       }
       card.append(tag, name, state);
 
       card.addEventListener('click', () => {
-        if (ok) {
-          if (isSel) { host.toast('Déjà équipé'); return; }
-          host.pick(tab, item.id);
-          host.toast('✅ Équipé : ' + item.name);
-          render();
-          return;
-        }
         if (!price) {
           host.toast(isCode(item)
             ? 'Ce cosmétique se débloque avec un code secret'
@@ -94,6 +134,12 @@
         if (host.buy(tab, item, price)) render();
       });
       host.grid.appendChild(card);
+    }
+    if (!shown) {
+      const p = document.createElement('p');
+      p.className = 'muted casier-empty';
+      p.textContent = 'Tout est déjà dans ton casier dans cet onglet !';
+      host.grid.appendChild(p);
     }
   }
 

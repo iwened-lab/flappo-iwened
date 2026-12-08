@@ -197,7 +197,7 @@
   A.register({
     id: 'bulles',
     name: 'Bulles',
-    icon: '🔵',
+    icon: 'ball',
     desc: 'Éclate-les avant qu’elles s’échappent',
     hasBest: true,
     create: create

@@ -1,8 +1,7 @@
-/* Atelier : personnalise l'oiseau, son accessoire, les tuyaux et le décor.
- * Ouvert par le code secret de la calculatrice. Les cosmétiques se débloquent avec le meilleur score,
- * la Boutique ou la Roue. Chaque carte porte la couleur de sa rareté.
- * Onglet Fusion : deux oiseaux se mélangent en un nouvel oiseau (payé en Flappo Money).
- * Les oiseaux et accessoires épique et plus s'animent dans la carte (sauf en mode léger).
+/* Casier : tout ce que tu as débloqué (oiseaux, accessoires, tuyaux, décors), à équiper.
+ * La Boutique montre le reste, et contient la fusion de deux oiseaux (fusionView, exporté).
+ * Chaque carte porte la couleur de sa rareté. Les oiseaux et accessoires épique et plus s'animent
+ * dans la carte (sauf en mode léger).
  */
 (function () {
   'use strict';
@@ -10,30 +9,36 @@
   const A = window.ARCADE, U = A.util, INK = A.INK;
 
   const TABS = [
-    { id: 'bird', label: '🐦 Oiseaux', list: A.BIRDS },
-    { id: 'acc', label: '🎩 Accessoires', list: A.ACCESSORIES },
-    { id: 'pipe', label: '🟢 Tuyaux', list: A.PIPES },
-    { id: 'bg', label: '🌅 Décor', list: A.BACKGROUNDS },
-    { id: 'fus', label: '🧬 Fusion', list: null }
+    { id: 'bird', label: 'Oiseaux', icon: 'bird', list: A.BIRDS },
+    { id: 'acc', label: 'Accessoires', icon: 'hat', list: A.ACCESSORIES },
+    { id: 'pipe', label: 'Tuyaux', icon: 'pipe', list: A.PIPES },
+    { id: 'bg', label: 'Décor', icon: 'sunset', list: A.BACKGROUNDS }
   ];
 
   // Raretés dont l'aperçu s'anime
-  const LIVE = ['epique', 'atypique', 'superrare', 'ultra'];
+  const LIVE = ['epique', 'atypique', 'superrare', 'ultra', 'intergalactique'];
 
   let host = null;
   let tab = 'bird';
-  // Les deux oiseaux choisis pour la fusion, et le dernier oiseau créé (pour l'animer)
-  let fusA = null, fusB = null, justMade = null;
 
-  // Débloqué par l'un des deux codes de la calculatrice (et non par un score)
-  const isCode = (item) => item.need === 'secret' || item.need === 'secret2';
   const fmt = (n) => n.toLocaleString('fr-FR');
+
+  // Le fond derrière un oiseau, un accessoire ou un tuyau : la couleur de sa rareté (jaune pour l'ultra, etc.)
+  const tint = (hex, t) => {
+    const n = parseInt(hex.slice(1), 16);
+    const c = [n >> 16 & 255, n >> 8 & 255, n & 255].map((v) => Math.round(v + (255 - v) * t));
+    return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+  };
+  const rarityBg = (item) => {
+    const col = U.rarityOf(item).color;
+    return { top: col, bottom: tint(col, 0.4) };
+  };
 
   // Petit aperçu dessiné pour chaque carte. t = temps en secondes (0 = image fixe).
   function preview(kind, item, cur) {
     const W = 160, H = 120;
     const c = U.canvasOf(W * 2, H * 2), g = c.getContext('2d');
-    const bg = kind === 'bg' ? item : cur.bg;
+    const bg = kind === 'bg' ? item : kind === 'bird' || kind === 'acc' || kind === 'pipe' ? rarityBg(item) : cur.bg;
 
     const paint = (t) => {
       g.setTransform(2, 0, 0, 2, 0, 0);
@@ -110,6 +115,7 @@
     return c;
   }
 
+  // ---------- Casier ----------
   function render() {
     if (!host) return;
     U.live.length = 0;
@@ -121,7 +127,7 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'tab' + (t.id === tab ? ' on' : '');
-      b.textContent = t.label;
+      b.innerHTML = U.icon(t.icon) + ' ' + t.label;
       b.addEventListener('click', () => { tab = t.id; render(); });
       host.tabs.appendChild(b);
     }
@@ -131,21 +137,18 @@
     host.bestEl.textContent = 'Meilleur score : ' + host.best();
 
     host.grid.innerHTML = '';
-    host.grid.classList.toggle('fusion', tab === 'fus');
-    if (tab === 'fus') {
-      renderFusion(cur);
-      return;
-    }
+    host.grid.classList.remove('fusion');
     const selected = { bird: cur.bird.id, acc: cur.acc.id, pipe: cur.pipe.id, bg: cur.bg.id }[tab];
     const list = tab === 'bird' ? host.birds() : spec.list;
+    let shown = 0;
     for (const item of list) {
-      const ok = host.unlocked(item, tab);
-      const price = host.price(tab, item);
+      if (!host.unlocked(item, tab)) continue;      // le casier ne montre que ce que tu as
+      shown++;
       const isSel = item.id === selected;
       const rar = U.rarityOf(item);
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = 'card ' + rar.id + (isSel ? ' sel' : '') + (ok ? '' : ' locked');
+      card.className = 'card ' + rar.id + (isSel ? ' sel' : '');
       card.style.borderColor = rar.color;
       card.appendChild(preview(tab, item, cur));
 
@@ -156,40 +159,30 @@
       const name = document.createElement('b');
       name.textContent = item.name;
       const state = document.createElement('small');
-      if (ok) state.textContent = isSel ? '✓ Équipé' : 'Disponible';
-      else if (isCode(item)) state.textContent = '🔒 Code secret';
-      else if (item.need === 'none') state.textContent = '🔒 Boutique ou Roue';
-      else state.textContent = '🔒 Score ' + item.need + (price ? ' ou Boutique' : '');
+      state.innerHTML = isSel ? U.icon('check') + ' Équipé' : 'Toucher pour équiper';
       card.append(tag, name, state);
 
       card.addEventListener('click', () => {
-        if (!ok) {
-          host.toast(isCode(item)
-            ? 'Trouve le code secret dans la calculatrice'
-            : item.need === 'none'
-              ? 'Achète-le à la Boutique (' + price + ' Flappo Money) ou tente ta chance à la Roue'
-              : price
-                ? 'Achète-le à la Boutique (' + price + ' Flappo Money) ou atteins ' + item.need + ' au record'
-                : 'Atteins ' + item.need + ' au meilleur score de Flappo');
-          return;
-        }
+        if (isSel) { host.toast('Déjà équipé'); return; }
         host.pick(tab, item.id);
+        host.toast('Équipé : ' + item.name);
         render();
       });
       host.grid.appendChild(card);
     }
+    if (!shown) {
+      const p = document.createElement('p');
+      p.className = 'muted casier-empty';
+      p.textContent = 'Rien ici pour l’instant. Va voir la Boutique pour compléter ton casier.';
+      host.grid.appendChild(p);
+    }
   }
 
-  // ---------- Fusion ----------
-  // Toucher un oiseau : premier emplacement, puis second, puis on le retire en le touchant à nouveau
-  function choose(id) {
-    justMade = null;
-    if (id === fusA) fusA = null;
-    else if (id === fusB) fusB = null;
-    else if (!fusA) fusA = id;
-    else fusB = id;
-    render();
-  }
+  // ---------- Fusion (affichée dans la Boutique) ----------
+  // h : la Boutique (grid, birds, unlocked, fuse, cost, toast, get). redraw : redessine la Boutique.
+  // Les deux oiseaux choisis : fusA et fusB. Toucher un oiseau : premier emplacement, puis second,
+  // puis on le retire en le touchant à nouveau.
+  let fusA = null, fusB = null, justMade = null;
 
   function slot(bird, label) {
     const s = document.createElement('div');
@@ -208,12 +201,14 @@
     return s;
   }
 
-  function renderFusion(cur) {
-    const birds = host.birds().filter((b) => host.unlocked(b, 'bird'));
+  function fusionView(h, cur, redraw) {
+    h.grid.innerHTML = '';
+    h.grid.classList.add('fusion');
+    const birds = h.birds().filter((b) => h.unlocked(b, 'bird'));
     const a = birds.find((b) => b.id === fusA) || null;
     const b = birds.find((x) => x.id === fusB) || null;
     const result = a && b ? A.fuse(a, b) : null;
-    const exists = !!result && host.birds().some((x) => x.id === result.id);
+    const exists = !!result && h.birds().some((x) => x.id === result.id);
 
     const box = document.createElement('div');
     box.className = 'fusion-box';
@@ -255,32 +250,32 @@
 
     const note = document.createElement('p');
     note.className = 'fusion-note';
-    if (!a || !b) note.textContent = 'Touche deux oiseaux ci-dessous : le nouvel oiseau sera leur mélange.';
-    else if (exists) note.textContent = 'Cette fusion existe déjà : tu la trouves dans l’onglet Oiseaux.';
-    else note.textContent = 'Fusionner coûte ' + fmt(host.cost) + ' Flappo Money. Les deux oiseaux restent dans ta collection.';
+    if (!a || !b) note.textContent = 'Touche deux oiseaux de ton casier ci-dessous : le nouvel oiseau sera leur mélange.';
+    else if (exists) note.textContent = 'Cette fusion existe déjà : tu la trouves dans ton casier.';
+    else note.textContent = 'Fusionner coûte ' + fmt(h.cost) + ' Flappo Money. Les deux oiseaux restent dans ton casier.';
     box.appendChild(note);
 
     const go = document.createElement('button');
     go.type = 'button';
     go.className = 'play fusion-go';
-    go.textContent = 'FUSIONNER · ' + fmt(host.cost) + ' FM';
+    go.textContent = 'FUSIONNER · ' + fmt(h.cost) + ' FM';
     go.disabled = !result || exists;
     go.addEventListener('click', () => {
-      const r = host.fuse(a, b);
-      host.toast(r.text, 3800);
+      const r = h.fuse(a, b);
+      h.toast(r.text, 3800);
       if (r.ok) {
         justMade = r.bird.id;
         fusA = null;
         fusB = null;
       }
-      render();
+      redraw();
     });
     box.appendChild(go);
 
-    const h = document.createElement('h3');
-    h.className = 'fusion-title';
-    h.textContent = 'Tes oiseaux';
-    box.appendChild(h);
+    const title = document.createElement('h3');
+    title.className = 'fusion-title';
+    title.textContent = 'Tes oiseaux';
+    box.appendChild(title);
 
     const picks = document.createElement('div');
     picks.className = 'fusion-picks';
@@ -293,16 +288,24 @@
       const nm = document.createElement('small');
       nm.textContent = bird.name;
       bt.append(birdIcon(bird), nm);
-      bt.addEventListener('click', () => choose(bird.id));
+      bt.addEventListener('click', () => {
+        justMade = null;
+        if (bird.id === fusA) fusA = null;
+        else if (bird.id === fusB) fusB = null;
+        else if (!fusA) fusA = bird.id;
+        else fusB = bird.id;
+        redraw();
+      });
       picks.appendChild(bt);
     }
     box.appendChild(picks);
-    host.grid.appendChild(box);
+    h.grid.appendChild(box);
   }
 
   window.Atelier = {
     init: function (opts) { host = opts; },
     render: render,
-    preview: preview          // aussi utilisé par la Boutique et la Roue
+    preview: preview,          // aussi utilisé par la Boutique et la Roue
+    fusionView: fusionView     // la fusion, dans la Boutique
   };
 })();

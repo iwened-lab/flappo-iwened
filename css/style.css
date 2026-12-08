@@ -646,6 +646,25 @@ body {
 #admStatus { margin: 0 0 10px; text-align: left; line-height: 1.4; }
 .adm .head { margin-bottom: 8px; }
 
+/* Compte : connexion, profil, modération */
+.acc-status { min-height: 1.4em; margin: 0 0 8px; text-align: left; font-weight: 800; line-height: 1.4; }
+.acc-status.bad { color: #b42318; }
+.acc-line { margin: 6px 0; text-align: left; font-size: 14px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.acc-list { display: grid; gap: 8px; margin-top: 10px; text-align: left; max-height: 42vh; overflow: auto; }
+.acc-zone { margin-top: 8px; text-align: left; }
+.acc-user { padding: 8px; background: #ffffff; border: 2px solid var(--line); border-radius: 12px; }
+.acc-user-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.acc-pseudo { flex: 1 1 auto; font-weight: 900; overflow-wrap: anywhere; }
+.acc-tag { font-size: 12px; font-weight: 900; padding: 2px 8px; border-radius: 999px; background: #eef2ff; }
+.acc-tag.bad { background: #ffe3e3; color: #b42318; }
+.acc-detail { margin-top: 8px; display: grid; gap: 6px; }
+.acc-detail[hidden] { display: none; }
+.acc-detail .adm-row { margin: 4px 0; }
+.adm-box .acc-row { align-items: flex-end; }
+.adm-box .acc-row .adm-field { flex: 2 1 180px; margin-top: 0; }
+.adm-box .acc-row .adm-btn { flex: 1 1 90px; align-self: flex-end; }
+.acc-user-head .adm-btn { flex: 0 0 auto; }
+
 /* Fusion : deux oiseaux + le résultat, puis la liste de tes oiseaux */
 .atelier-grid.fusion { display: block; }
 .fusion-box { display: flex; flex-direction: column; gap: 10px; text-align: center; }
@@ -743,6 +762,69 @@ body {
   .odds-thumbs canvas { width: 34px; height: 26px; }
   .odds-thumbs canvas.odds-coin { width: 28px; height: 28px; }
   .odds-bolt { width: 34px; font-size: 24px; }
+}
+
+/* Casier vide, et cartes intergalactiques : un halo cyan qui respire, plus large que l'ultra */
+.casier-empty { grid-column: 1 / -1; margin: 12px 0; font-size: 15px; text-align: center; }
+/* Icônes SVG : elles remplacent les emojis, qui ne s'affichent pas sur certains PC */
+.ico-svg {
+  width: 1.1em;
+  height: 1.1em;
+  display: inline-block;
+  vertical-align: -0.2em;
+  overflow: visible;
+}
+.tile .ico .ico-svg { width: 34px; height: 34px; }
+.close .ico-svg { width: 18px; height: 18px; }
+.gohome .ico-svg { width: 26px; height: 26px; }
+.key .ico-svg { width: 22px; height: 22px; }
+.tab .ico-svg { width: 18px; height: 18px; vertical-align: -3px; }
+.card small .ico-svg { width: 13px; height: 13px; vertical-align: -2px; }
+
+/* Potions (Boutique) */
+.potion-ico {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 96px;
+  color: #0e7490;
+}
+.potion-ico .ico-svg { width: 72px; height: 72px; stroke-width: 1.8; }
+
+/* Roue : choix de la roue, flèche en pastille */
+.wheel-pick { justify-content: center; margin: 4px 0 0; }
+.wheel-pointer {
+  width: 46px;
+  height: 52px;
+  top: -12px;
+  border: 0;
+  background: none;
+}
+.wheel-pointer svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 0 rgba(45, 42, 62, 0.35)); }
+
+/* Légende de la roue : bolt et malus en icônes */
+.odds-bolt, .odds-minus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  font-size: inherit;
+}
+.odds-bolt { color: #f59e0b; }
+.odds-minus { color: #dc2626; }
+.odds-bolt .ico-svg, .odds-minus .ico-svg { width: 38px; height: 38px; }
+
+/* Chance à la roue, en haut de l'écran */
+.pill-boost { white-space: nowrap; }
+
+.card.intergalactique {
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.3), 0 0 10px rgba(34, 211, 238, 0.55);
+  animation: halo-cyan 1.6s ease-in-out infinite alternate;
+}
+@keyframes halo-cyan {
+  from { box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.3), 0 0 8px rgba(34, 211, 238, 0.5); }
+  to { box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.45), 0 0 24px rgba(34, 211, 238, 0.95); }
 }
 
 /* Mode léger : plus aucune animation (les effets fixes des cosmétiques restent visibles) */

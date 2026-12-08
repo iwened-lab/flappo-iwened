@@ -251,7 +251,7 @@
   A.register({
     id: 'morpion',
     name: 'Morpion',
-    icon: '⭕',
+    icon: 'circle',
     desc: 'Tu contre l’IA',
     hasBest: false,
     create: create

@@ -1,32 +1,36 @@
-/* Roue : chaque tour coûte 100 Flappo Money. Le tirage suit les chances du tableau ;
- * les parts de la roue sont de même taille, pour la lisibilité. La récompense est donnée par app.js.
- * Chaque part montre ce qu'elle donne : des pièces, un éclair, ou un oiseau de la rareté.
- * Animation : la roue ralentit case par case avec un tic-tac, le cadre clignote, puis le lot s'affiche
- * avec sa fanfare (et des confettis pour les raretés). En mode léger, la rotation reste mais sans effets.
+/* Roue : deux roues.
+ *  - La roue classique (100 FM par tour) : des gains, un boost ×2, un malus (−30 FM) et des cosmétiques.
+ *  - La roue dorée (1 000 FM par tour) : que des cosmétiques, au moins rares. Pas de cash, pas de malus.
+ * Une potion de chance (Boutique, 10 minutes) multiplie par 2 la chance de chaque case, sauf le malus.
+ * Les parts font la même taille pour la lisibilité : seules les chances du tableau comptent.
+ * La récompense est donnée par app.js. Animation : tic-tac, cadre clignotant, fanfare, confettis.
+ * En mode léger, la rotation reste mais sans effets.
  */
 (function () {
   'use strict';
 
   const A = window.ARCADE, U = A.util, INK = A.INK;
-  const COST = 100;
   const SIZE = 640;              // résolution du dessin (affiché plus petit, net)
   const TAU = Math.PI * 2;
   const DURATION = 5200;         // durée de la rotation, en millisecondes
   const BULBS = 20;              // lumières du cadre
   const RIM = 40;                // marge entre le bord du dessin et le cercle des parts
+  const CUT = SIZE / 2 - RIM;    // rayon des parts
+  const LUCK = 2;                // potion de chance : × 2 sur la chance de chaque case, sauf le malus
 
-  // Poids sur 100 000 : 50 000 = 50 %, 7 = 0,007 %. Une part de la roue par résultat.
-  // level : force de la fanfare (0 à 6). txt : couleur du texte sur la part (blanc par défaut).
-  // coins : nombre de pièces dessinées sur la part. bird : oiseau d'exemple pour illustrer la rareté.
-  const OUTCOMES = [
-    { id: 'fm10', label: '10 FM', sub: 'mise rendue', color: '#cbd5e1', txt: INK, w: 50000, level: 0, coins: 1,
+  // Poids sur 100 000 : 42 000 = 42 %. level : force de la fanfare (0 à 6). txt : couleur du texte sur la part.
+  // coins : pièces dessinées sur la part. bird : oiseau d'exemple. minus : case de malus.
+  const CLASSIC = [
+    { id: 'fm10', label: '10 FM', sub: 'mise rendue', color: '#cbd5e1', txt: INK, w: 42000, level: 0, coins: 1,
       title: '10 Flappo Money', desc: 'tu récupères ta mise' },
     { id: 'fm20', label: '20 FM', color: '#fde68a', txt: INK, w: 15000, level: 1, coins: 2,
       title: '20 Flappo Money', desc: 'un petit gain' },
     { id: 'fm50', label: '50 FM', color: '#fcd34d', txt: INK, w: 5000, level: 2, coins: 3,
       title: '50 Flappo Money', desc: 'un gros gain' },
-    { id: 'boost', label: '×2', sub: '5 minutes', color: '#67e8f9', txt: INK, w: 10000, level: 2, bolt: true,
+    { id: 'boost', label: '×2', sub: '5 minutes', color: '#67e8f9', txt: INK, w: 8000, level: 2, bolt: true,
       title: 'Boost ×2', desc: 'tous tes gains sont doublés pendant 5 minutes' },
+    { id: 'malus', label: '−30 FM', sub: 'perte', color: '#f87171', txt: INK, w: 10000, level: 0, minus: true,
+      title: 'Malus : −30 Flappo Money', desc: 'tu perds 30 FM (ou tout ton solde, s’il est plus bas)' },
     { id: 'rare', label: 'Rare', sub: '★', color: '#3b82f6', w: 12000, level: 2, bird: 'rouge',
       title: 'Cosmétique Rare', desc: 'un oiseau, un accessoire, un tuyau ou un décor, au hasard' },
     { id: 'epique', label: 'Épique', sub: '★★', color: '#a855f7', w: 5000, level: 3, bird: 'violet',
@@ -38,26 +42,67 @@
     { id: 'ultra', label: 'Ultra rare', sub: '★★★★★', color: '#fbbf24', txt: INK, w: 7, level: 6, bird: 'soleil',
       title: 'Cosmétique Ultra rare', desc: 'un cosmétique ultra rare, au hasard' }
   ];
-  const TOTAL = OUTCOMES.reduce((s, o) => s + o.w, 0);
-  const N = OUTCOMES.length, S = TAU / N;     // angle d'une part
-  const CUT = SIZE / 2 - RIM;                 // rayon des parts
 
-  const pct = (w) => (w / TOTAL * 100).toLocaleString('fr-FR', { maximumFractionDigits: 3 }) + ' %';
+  // Roue dorée : que des cosmétiques, au moins rares
+  const GOLD = [
+    { id: 'rare', label: 'Rare', sub: '★', color: '#60a5fa', w: 40000, level: 2, bird: 'rouge',
+      title: 'Cosmétique Rare', desc: 'un cosmétique rare, au hasard' },
+    { id: 'epique', label: 'Épique', sub: '★★', color: '#c084fc', w: 30000, level: 3, bird: 'violet',
+      title: 'Cosmétique Épique', desc: 'un cosmétique épique, au hasard' },
+    { id: 'atypique', label: 'Atypique', sub: '★★★', color: '#34d399', w: 17000, level: 4, bird: 'cristal',
+      title: 'Cosmétique Atypique', desc: 'un cosmétique atypique, au hasard' },
+    { id: 'superrare', label: 'Super rare', sub: '★★★★', color: '#f472b6', w: 9000, level: 5, bird: 'galaxie',
+      title: 'Cosmétique Super rare', desc: 'un cosmétique super rare, au hasard' },
+    { id: 'ultra', label: 'Ultra rare', sub: '★★★★★', color: '#fbbf24', txt: INK, w: 3500, level: 6, bird: 'soleil',
+      title: 'Cosmétique Ultra rare', desc: 'un cosmétique ultra rare, au hasard' },
+    { id: 'intergalactique', label: 'Intergal.', sub: '★★★★★★', color: '#22d3ee', txt: INK, w: 500, level: 6, bird: 'gamer',
+      title: 'Cosmétique Intergalactique', desc: 'un cosmétique intergalactique, au hasard' }
+  ];
+
+  const WHEELS = [
+    { id: 'classic', name: 'Roue classique', cost: 100, outcomes: CLASSIC, rim: ['#fff1a8', '#e0a526', '#8a5a00'],
+      intro: 'Un tour coûte 100 FM. FM = Flappo Money, la monnaie du jeu que tu gagnes en jouant. Chaque case montre ce qu’elle peut donner, malus compris.' },
+    { id: 'gold', name: 'Roue dorée', cost: 1000, outcomes: GOLD, rim: ['#f5e1ff', '#a855f7', '#3b0764'],
+      intro: 'Un tour coûte 1 000 FM, mais tu gagnes forcément un cosmétique au moins rare : pas d’argent, pas de malus.' }
+  ];
+
+  const POINTER = '<svg viewBox="0 0 40 48" aria-hidden="true">' +
+    '<path d="M20 47 5 17C2 11 5 2 20 2s18 9 15 15z" fill="#ff5d5d" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
+    '<circle cx="20" cy="15" r="6" fill="#fff7c2" stroke="' + INK + '" stroke-width="2.5"/></svg>';
+
+  const pct = (w, total) => (w / total * 100).toLocaleString('fr-FR', { maximumFractionDigits: 3 }) + ' %';
   const mod = (x, m) => ((x % m) + m) % m;
+  const fmt = (n) => n.toLocaleString('fr-FR');
   const isCode = (item) => item.need === 'secret' || item.need === 'secret2';
 
+  // Mélange une couleur avec du blanc (t = 0 : la couleur, t = 1 : blanc)
+  function tint(hex, t) {
+    const n = parseInt(hex.slice(1), 16);
+    const c = [n >> 16 & 255, n >> 8 & 255, n & 255].map((v) => Math.round(v + (255 - v) * t));
+    return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+  }
+
   let host = null, canvas = null, fx = null, fxCtx = null, spinBtn = null, resultEl = null, oddsEl = null,
-      moneyEl = null, pointerEl = null, previewEl = null, base = null;
+      moneyEl = null, pointerEl = null, previewEl = null, introEl = null, pickEl = null, base = null;
+  let wheel = WHEELS[0], outs = wheel.outcomes, S = TAU / outs.length;
   let angle = 0, spinning = false, kick = 0, parts = [], fxRaf = 0, fxLast = 0;
 
-  // Tirage au sort selon les poids
-  function pick() {
-    let r = Math.random() * TOTAL;
-    for (const o of OUTCOMES) {
-      if (r < o.w) return o;
-      r -= o.w;
+  // Les poids du tour, avec la potion de chance (× 2 sur chaque case, sauf le malus)
+  function weightsNow() {
+    const luck = !!(host && host.luck());
+    return outs.map((o) => (luck && o.id !== 'malus' ? o.w * LUCK : o.w));
+  }
+
+  // Tirage au sort selon les poids : renvoie l'indice de la case
+  function pickIndex() {
+    const ws = weightsNow();
+    const total = ws.reduce((s, w) => s + w, 0);
+    let r = Math.random() * total;
+    for (let i = 0; i < ws.length; i++) {
+      if (r < ws[i]) return i;
+      r -= ws[i];
     }
-    return OUTCOMES[0];
+    return 0;
   }
 
   // Un oiseau d'exemple pour une rareté (celui de la part)
@@ -80,13 +125,29 @@
       g.strokeStyle = INK;
       g.stroke();
       g.restore();
+    } else if (o.minus) {
+      g.beginPath();
+      g.arc(x, y, 22, 0, TAU);
+      g.fillStyle = '#b91c1c';
+      g.fill();
+      g.lineWidth = 4;
+      g.strokeStyle = INK;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(x - 11, y);
+      g.lineTo(x + 11, y);
+      g.lineWidth = 6;
+      g.lineCap = 'round';
+      g.strokeStyle = '#ffffff';
+      g.stroke();
+      g.lineCap = 'butt';
     } else if (o.bird) {
       const b = exampleBird(o);
       if (b) U.drawBird(g, { x: x, y: y, r: 22, bird: b, acc: 'aucun', flap: 0.3, t: 0 });
     }
   }
 
-  // Le dessin fixe de la roue (parts, illustrations, textes, cadre, moyeu), préparé une seule fois
+  // Le dessin fixe de la roue (parts, illustrations, textes, cadre, moyeu), préparé à chaque changement de roue
   function buildBase() {
     base = document.createElement('canvas');
     base.width = SIZE;
@@ -96,12 +157,12 @@
     g.translate(c, c);
     g.lineJoin = 'round';
 
-    // cadre doré épais : donne le relief du disque
+    // cadre épais : donne le relief du disque
     const rimOuter = CUT + 30;
     const rim = g.createRadialGradient(0, 0, CUT, 0, 0, rimOuter);
-    rim.addColorStop(0, '#fff1a8');
-    rim.addColorStop(0.5, '#e0a526');
-    rim.addColorStop(1, '#8a5a00');
+    rim.addColorStop(0, wheel.rim[0]);
+    rim.addColorStop(0.5, wheel.rim[1]);
+    rim.addColorStop(1, wheel.rim[2]);
     g.beginPath();
     g.arc(0, 0, rimOuter, 0, TAU);
     g.fillStyle = rim;
@@ -110,14 +171,17 @@
     g.strokeStyle = INK;
     g.stroke();
 
-    // les parts
-    OUTCOMES.forEach((o, i) => {
+    // les parts : couleur qui s'éclaircit vers le centre, contour net
+    outs.forEach((o, i) => {
       const a0 = -Math.PI / 2 + i * S;
       g.beginPath();
       g.moveTo(0, 0);
       g.arc(0, 0, CUT, a0, a0 + S);
       g.closePath();
-      g.fillStyle = o.color;
+      const sg = g.createRadialGradient(0, 0, CUT * 0.1, 0, 0, CUT);
+      sg.addColorStop(0, tint(o.color, 0.55));
+      sg.addColorStop(1, o.color);
+      g.fillStyle = sg;
       g.fill();
       g.lineWidth = 6;
       g.strokeStyle = INK;
@@ -126,7 +190,7 @@
 
     // relief : lumière au centre, ombre sur le bord
     const shade = g.createRadialGradient(0, 0, CUT * 0.25, 0, 0, CUT);
-    shade.addColorStop(0, 'rgba(255,255,255,0.2)');
+    shade.addColorStop(0, 'rgba(255,255,255,0.12)');
     shade.addColorStop(0.7, 'rgba(0,0,0,0)');
     shade.addColorStop(1, 'rgba(0,0,0,0.3)');
     g.beginPath();
@@ -134,7 +198,7 @@
     g.fillStyle = shade;
     g.fill();
 
-    OUTCOMES.forEach((o, i) => {
+    outs.forEach((o, i) => {
       const mid = -Math.PI / 2 + (i + 0.5) * S;
       const flip = Math.cos(mid) < 0;
       // l'illustration, à l'endroit (jamais tournée)
@@ -201,6 +265,42 @@
     moneyEl.append(U.coin(26), ' ' + host.money());
   }
 
+  // Le texte au-dessus de la roue : prix du tour, et la potion si elle est active
+  function refreshText() {
+    spinBtn.textContent = 'TOURNER · ' + fmt(wheel.cost) + ' FM';
+    introEl.textContent = wheel.intro + (host.luck()
+      ? ' Potion de chance active : chances × 2 sur chaque case, sauf le malus.'
+      : '');
+  }
+
+  // Les deux roues, en onglets
+  function drawPick() {
+    pickEl.innerHTML = '';
+    for (const w of WHEELS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tab' + (w.id === wheel.id ? ' on' : '');
+      b.textContent = w.name + ' · ' + fmt(w.cost) + ' FM';
+      b.addEventListener('click', () => setWheel(w.id));
+      pickEl.appendChild(b);
+    }
+  }
+
+  function setWheel(id) {
+    if (spinning) return;
+    wheel = WHEELS.find((w) => w.id === id) || WHEELS[0];
+    outs = wheel.outcomes;
+    S = TAU / outs.length;
+    buildBase();
+    drawPick();
+    refreshText();
+    buildOdds();
+    previewEl.replaceChildren();
+    resultEl.textContent = '';
+    resultEl.className = 'wheel-result';
+    draw(0);
+  }
+
   // Quelques cosmétiques de cette rareté, pour la légende (répartis entre oiseaux, accessoires, tuyaux, décors)
   function sampleOf(rid, n) {
     const all = [];
@@ -215,10 +315,13 @@
     return out;
   }
 
-  // La légende : chaque ligne montre ce qu'on peut gagner, avec des images, et la chance
-  function buildOdds(cur) {
+  // La légende : chaque ligne montre ce qu'on peut gagner, avec des images, et la chance (potion comprise)
+  function buildOdds() {
     oddsEl.innerHTML = '';
-    for (const o of OUTCOMES) {
+    const ws = weightsNow();
+    const total = ws.reduce((s, w) => s + w, 0);
+    const cur = host.choice();
+    outs.forEach((o, i) => {
       const li = document.createElement('li');
       const thumbs = document.createElement('div');
       thumbs.className = 'odds-thumbs';
@@ -229,10 +332,9 @@
           thumbs.appendChild(coin);
         }
       } else if (o.bolt) {
-        const b = document.createElement('span');
-        b.className = 'odds-bolt';
-        b.textContent = '⚡';
-        thumbs.appendChild(b);
+        thumbs.innerHTML = '<span class="odds-bolt">' + U.icon('bolt') + '</span>';
+      } else if (o.minus) {
+        thumbs.innerHTML = '<span class="odds-minus">' + U.icon('minus') + '</span>';
       } else {
         for (const s of sampleOf(o.id, 4)) thumbs.appendChild(window.Atelier.preview(s.kind, s.item, cur));
       }
@@ -245,10 +347,10 @@
       text.append(t, d);
       const p = document.createElement('b');
       p.className = 'odds-pct';
-      p.textContent = pct(o.w);
+      p.textContent = pct(ws[i], total);
       li.append(thumbs, text, p);
       oddsEl.appendChild(li);
-    }
+    });
   }
 
   // Confettis qui partent du centre (raretés épique et plus)
@@ -324,17 +426,20 @@
       previewEl.appendChild(window.Atelier.preview(res.kind, res.item, host.choice()));
     }
 
-    if (res.kind === 'cash' || res.kind === 'dup') Sound.coin(o.level);
+    if (res.kind === 'malus') Sound.tick(0.2);
+    else if (res.kind === 'cash' || res.kind === 'dup') Sound.coin(o.level);
     else Sound.fanfare(o.level);
     if (o.level >= 3 && !host.lowPower()) burst(o.color, o.level);
+    buildOdds();                        // la potion peut s'être terminée pendant le tour
+    refreshText();
   }
 
   function spin() {
-    if (spinning || !host.pay(COST)) return;
+    if (spinning || !host.pay(wheel.cost)) return;
     showMoney();                        // le solde de la fenêtre suit la mise tout de suite
     Sound.unlock();
-    const o = pick();
-    const idx = OUTCOMES.indexOf(o);
+    const idx = pickIndex();
+    const o = outs[idx];
     // l'angle final met le milieu de la part tirée juste sous le repère, en haut
     const want = mod(-(idx + 0.5) * S, TAU);
     const start = angle;
@@ -383,20 +488,26 @@
       moneyEl = opts.moneyEl;
       pointerEl = opts.pointer;
       previewEl = opts.preview;
+      introEl = opts.intro;
+      pickEl = opts.pick;
       canvas.width = SIZE;
       canvas.height = SIZE;
       fx.width = 600;
       fx.height = 600;
       fxCtx = fx.getContext('2d');
-      spinBtn.textContent = 'TOURNER · ' + COST + ' FM';
+      pointerEl.innerHTML = POINTER;
       spinBtn.addEventListener('click', spin);
       buildBase();
+      drawPick();
+      refreshText();
       draw(0);
     },
-    // à l'ouverture de la fenêtre : solde et légende à jour
+    // à l'ouverture de la fenêtre : solde, texte, légende et choix de roue à jour
     render: function () {
       showMoney();
-      buildOdds(host.choice());
+      refreshText();
+      drawPick();
+      buildOdds();
     }
   };
 })();

@@ -230,7 +230,7 @@
   A.register({
     id: 'tour',
     name: 'Tour parfaite',
-    icon: '🗼',
+    icon: 'tower',
     desc: 'Pose les blocs pile',
     hasBest: true,
     create: create

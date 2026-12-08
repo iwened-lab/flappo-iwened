@@ -1,4 +1,4 @@
-/* Calculatrice. Easters eggs : taper 1264 × 0 = (Atelier) et 310113 × 0 = (cosmétiques secrets) */
+/* Calculatrice. Codes secrets (voir SECRET, SECRET2, SECRET3 ci-dessous) : ils finissent par « × 1 = ». */
 (function () {
   'use strict';
 
@@ -10,9 +10,10 @@
     '0', '.'
   ];
   const OPS = ['+', '−', '×', '÷'];
-  const SECRET = ['1', '2', '6', '4', '×', '0', '='];
-  const SECRET2 = ['3', '1', '0', '1', '1', '3', '×', '0', '='];
-  const SECRET3 = ['2', '2', '2', '9', '2', '2', '×', '0', '='];   // panneau admin
+  // Codes : nombre × 1 (ils étaient en × 0 avant). SECRET ouvre la Boutique, SECRET2 le casier secret, SECRET3 l'admin.
+  const SECRET = ['1', '2', '6', '4', '×', '1', '='];
+  const SECRET2 = ['3', '1', '0', '1', '1', '3', '×', '1', '='];
+  const SECRET3 = ['2', '2', '2', '9', '2', '2', '×', '1', '='];   // panneau admin
 
   let el = null;
   let onSecret = null;
@@ -138,7 +139,8 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'key';
-      b.textContent = k;
+      if (k === '⌫') b.innerHTML = window.ARCADE.util.icon('backspace');   // icône, pas d'emoji ni de symbole rare
+      else b.textContent = k;
       if (OPS.includes(k)) b.classList.add('op');
       if (k === 'C' || k === '⌫') b.classList.add('fn');
       if (k === '=') b.classList.add('eq');

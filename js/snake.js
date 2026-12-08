@@ -261,7 +261,7 @@
   A.register({
     id: 'snake',
     name: 'Snake',
-    icon: '🐍',
+    icon: 'snake',
     desc: 'Mange, grandis, ne te mords pas',
     hasBest: true,
     create: create

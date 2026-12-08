@@ -16,12 +16,12 @@
   const canvas = $('game');
   const ctx = canvas.getContext('2d');
   const el = {
-    home: $('home'), calc: $('calc'), atelier: $('atelier'), shop: $('shop'), wheel: $('wheel'), admin: $('admin'), toast: $('toast'),
+    home: $('home'), calc: $('calc'), atelier: $('atelier'), shop: $('shop'), wheel: $('wheel'), admin: $('admin'), compte: $('compte'), toast: $('toast'),
     tiles: $('tiles'), play: $('btnPlay'), goHome: $('btnHome'), full: $('btnFull'),
     lowPower: $('lowPower'), calcExpr: $('calcExpr'), calcOut: $('calcOut'), calcKeys: $('calcKeys'),
     pill: $('moneyPill'), pillAmount: $('pillAmount'), pillBoost: $('pillBoost'), pillCoin: $('pillCoin'), sound: $('soundOn')
   };
-  let atelierTile = null;
+  let shopTile = null;
 
   // ---------- Stockage local protégé ----------
   const store = {
@@ -41,7 +41,7 @@
     lowPower: !!store.get('flappo.lowPower', false),
     // « flappo.gold » : ancienne version du secret, on le garde valide
     secret: !!(store.get('flappo.secret', false) || store.get('flappo.gold', false)),
-    // le second code (310113 × 0) débloque les cosmétiques secrets
+    // le second code (310113 × 1) débloque les cosmétiques secrets
     secret2: !!store.get('flappo.secret2', false),
     // niveau de Flappo : 0 facile, 1 moyen, 2 dur (par défaut), 3 extrêmement dur
     difficulty: Math.min(3, Math.max(0, Number(store.get('flappo.difficulty', 2)) || 0)),
@@ -52,6 +52,8 @@
     adminAll: !!store.get('flappo.adminAll', false),
     // boost ×2 sur les gains jusqu'à cette date (en millisecondes), donné par la roue
     boostUntil: Number(store.get('flappo.boostUntil', 0)) || 0,
+    // potion de chance (Boutique) : chances × 2 à la roue (sauf le malus), jusqu'à cette date
+    luckUntil: Number(store.get('flappo.luckUntil', 0)) || 0,
     choice: store.get('flappo.choice', {}) || {},
     // oiseaux créés par fusion (objets complets, recalculés une fois pour toutes)
     fusions: [].concat(store.get('flappo.fusions', []))
@@ -78,10 +80,17 @@
 
   // ---------- Gains : boost ×2 (roue) et Flappo Money ----------
   function boostLeft() { return Math.max(0, prefs.boostUntil - Date.now()); }
+  function luckLeft() { return Math.max(0, prefs.luckUntil - Date.now()); }
+  const clock = (ms) => {
+    const sec = Math.ceil(ms / 1000);
+    return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  };
 
   // Ajoute de l'argent sans bonus (roue, achats, admin)
+  const MAX_MONEY = 1e12;     // plafond du solde : évite les nombres absurdes (comme 1e+25)
+  const MAX_BEST = 1e9;       // plafond du meilleur score
   function credit(n) {
-    prefs.money += n;
+    prefs.money = Math.min(MAX_MONEY, Math.max(0, prefs.money + n));
     store.set('flappo.money', prefs.money);
     needRedraw = true;
     refreshPill(n > 0 ? n : 0);
@@ -91,13 +100,13 @@
   let pillBoost = '';
   // gain > 0 : la pastille rebondit et affiche le gain
   function refreshPill(gain) {
-    el.pillAmount.textContent = String(prefs.money);
+    el.pillAmount.textContent = fmt(prefs.money);
     const bl = boostLeft();
-    let txt = '';
-    if (bl > 0) {
-      const sec = Math.ceil(bl / 1000);
-      txt = '×2 · ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
-    }
+    const parts = [];
+    if (bl > 0) parts.push('×2 ' + clock(bl));
+    const ll = luckLeft();
+    if (ll > 0) parts.push('Chance ' + clock(ll));
+    const txt = parts.join(' · ');
     if (txt !== pillBoost) {
       pillBoost = txt;
       el.pillBoost.textContent = txt;
@@ -168,6 +177,11 @@
       refreshPill(0);
       return { kind: 'boost', text: 'Boost ×2 pendant 5 minutes : tous tes gains sont doublés.' };
     }
+    if (id === 'malus') {
+      const loss = Math.min(30, prefs.money);
+      credit(-loss);
+      return { kind: 'malus', text: loss > 0 ? 'Malus : tu perds ' + loss + ' Flappo Money.' : 'Malus : tu n’as plus d’argent à perdre, ouf.' };
+    }
     const rar = A.RARITY[id];
     const hit = pickNew(id);
     if (!hit) {
@@ -178,6 +192,23 @@
     store.set('flappo.owned', prefs.owned);
     needRedraw = true;
     return { kind: hit.kind, item: hit.it, text: 'Nouveau cosmétique : ' + hit.it.name + ' (' + rar.name + ') !' };
+  }
+
+  // Potion de chance (Boutique) : 10 minutes de chances × 2 sur la roue, sauf le malus
+  const POTION = { price: 500, minutes: 10 };
+  function buyPotion() {
+    if (prefs.money < POTION.price) {
+      toast('Pas assez de Flappo Money : il te manque ' + fmt(POTION.price - prefs.money));
+      return false;
+    }
+    prefs.money -= POTION.price;
+    store.set('flappo.money', prefs.money);
+    prefs.luckUntil = Math.max(Date.now(), prefs.luckUntil) + POTION.minutes * 60 * 1000;
+    store.set('flappo.luckUntil', prefs.luckUntil);
+    needRedraw = true;
+    refreshPill(0);
+    toast('Potion de chance : 10 minutes, chances × 2 sur la roue');
+    return true;
   }
 
   // Achat d'un cosmétique à la Boutique : renvoie true si c'est fait
@@ -192,7 +223,7 @@
     store.set('flappo.owned', prefs.owned);
     needRedraw = true;      // le solde affiché derrière la fenêtre se met à jour
     refreshPill(0);
-    toast('✅ ' + item.name + ' acheté !');
+    toast(item.name + ' acheté !');
     return true;
   }
 
@@ -213,7 +244,7 @@
     store.set('flappo.owned', prefs.owned);
     needRedraw = true;
     refreshPill(0);
-    return { ok: true, bird: f, text: '🧬 Nouvel oiseau : ' + f.name + ' (' + U.rarityOf(f).name + ') !' };
+    return { ok: true, bird: f, text: 'Nouvel oiseau : ' + f.name + ' (' + U.rarityOf(f).name + ') !' };
   }
 
   // Ce qui est réellement équipé (on revient au modèle de base si un choix n'est pas débloqué)
@@ -319,6 +350,7 @@
     el.shop.classList.toggle('hidden', m !== 'shop');
     el.wheel.classList.toggle('hidden', m !== 'wheel');
     el.admin.classList.toggle('hidden', m !== 'admin');
+    el.compte.classList.toggle('hidden', m !== 'compte');
     el.goHome.classList.toggle('hidden', m !== 'game');
     needRedraw = true;
   }
@@ -346,6 +378,7 @@
     if (name === 'shop') window.Shop.render();
     if (name === 'wheel') window.Roue.render();
     if (name === 'admin') renderAdmin();
+    if (name === 'compte' && window.FlappoCompte) window.FlappoCompte.render();
     setMode(name);
   }
 
@@ -363,38 +396,39 @@
     el.tiles.innerHTML = '';
     for (const g of A.games) {
       if (g.id === 'flappo') continue;
-      el.tiles.appendChild(tile(g.icon, g.name, () => startGame(g)));
+      el.tiles.appendChild(tile(U.icon(g.icon), g.name, () => startGame(g)));
     }
-    el.tiles.appendChild(tile('🧮', 'Calculatrice', () => openSheet('calc')));
-    el.tiles.appendChild(tile('🛒', 'Boutique', () => openSheet('shop')));
-    el.tiles.appendChild(tile('🎰', 'Roue', () => openSheet('wheel')));
-    atelierTile = tile('🎨', 'Atelier', () => openSheet('atelier'));
-    atelierTile.classList.toggle('hidden', !(prefs.secret || prefs.secret2));
-    el.tiles.appendChild(atelierTile);
+    el.tiles.appendChild(tile(U.icon('calc'), 'Calculatrice', () => openSheet('calc')));
+    el.tiles.appendChild(tile(U.icon('wheel'), 'Roue', () => openSheet('wheel')));
+    // le casier (ce que tu as) est toujours là ; la boutique ne s'ouvre qu'avec le premier code
+    el.tiles.appendChild(tile(U.icon('drawer'), 'Casier', () => openSheet('atelier')));
+    shopTile = tile(U.icon('cart'), 'Boutique', () => openSheet('shop'));
+    shopTile.classList.toggle('hidden', !prefs.secret);
+    el.tiles.appendChild(shopTile);
+    el.tiles.appendChild(tile(U.icon('user'), 'Compte', () => openSheet('compte')));
   }
 
-  // Le secret de la calculatrice : ouvre l'Atelier
+  // Le premier code de la calculatrice (1264 × 1) : ouvre la Boutique et débloque les cosmétiques secrets
   function unlockSecret() {
     const first = !prefs.secret;
     prefs.secret = true;
     store.set('flappo.secret', true);
-    atelierTile.classList.remove('hidden');
+    shopTile.classList.remove('hidden');
     applyTheme();
     toast(first
-      ? '🔓 Secret trouvé ! Le pigeon doré, les tuyaux dorés et le décor Or sont débloqués.'
-      : '🔓 Atelier ouvert', 4200);
-    openSheet('atelier');
+      ? 'Boutique ouverte ! Le pigeon doré, les tuyaux dorés et le décor Or sont débloqués.'
+      : 'Boutique ouverte', 4200);
+    openSheet('shop');
   }
 
-  // Le second code (310113 × 0) : ouvre l'Atelier avec les cosmétiques secrets
+  // Le second code (310113 × 1) : ouvre le casier avec les cosmétiques secrets
   function unlockSecret2() {
     const first = !prefs.secret2;
     prefs.secret2 = true;
     store.set('flappo.secret2', true);
-    atelierTile.classList.remove('hidden');
     toast(first
-      ? '✨ Cosmétiques secrets débloqués : oiseaux, chapeau, coupe et 3 décors'
-      : '✨ Cosmétiques secrets : Atelier ouvert', 4800);
+      ? 'Cosmétiques secrets débloqués : oiseaux, chapeau, coupe et 3 décors'
+      : 'Cosmétiques secrets : casier ouvert', 4800);
     openSheet('atelier');
   }
 
@@ -555,7 +589,7 @@
     pick: pick,
     fuse: fuseBirds,
     cost: FUSION_COST,
-    money: () => prefs.money,
+    money: () => fmt(prefs.money),
     toast: toast,
     best: () => bestOf('flappo')
   });
@@ -565,12 +599,18 @@
     grid: $('shopGrid'),
     moneyEl: $('shopMoney'),
     get: currentChoice,
-    money: () => prefs.money,
+    money: () => fmt(prefs.money),
     unlocked: isUnlocked,
     owned: isOwned,
+    birds: allBirds,
+    fuse: fuseBirds,
+    cost: FUSION_COST,
     buy: buyItem,
     pick: pick,
-    toast: toast
+    toast: toast,
+    potionPrice: POTION.price,
+    luckLeft: luckLeft,
+    buyPotion: buyPotion
   });
 
   window.Roue.init({
@@ -586,7 +626,10 @@
     choice: currentChoice,
     lowPower: () => prefs.lowPower,
     pay: payWheel,
-    award: awardWheel
+    award: awardWheel,
+    intro: $('wheelIntro'),
+    pick: $('wheelPick'),
+    luck: () => luckLeft() > 0
   });
 
   // ---------- Panneau admin : ouvert par le code 222922 × 0 de la calculatrice ----------
@@ -614,8 +657,10 @@
 
   function renderAdmin() {
     const bl = boostLeft();
+    const ll = luckLeft();
     $('admStatus').textContent = 'Solde : ' + fmt(prefs.money) + ' Flappo Money · Record : ' + bestOf('flappo') +
       ' · Boost ×2 : ' + (bl > 0 ? 'oui (' + Math.ceil(bl / 60000) + ' min)' : 'non') +
+      ' · Chance à la roue : ' + (ll > 0 ? 'oui (' + Math.ceil(ll / 60000) + ' min)' : 'non') +
       ' · Fusions : ' + prefs.fusions.length + ' · Tout débloqué : ' + (prefs.adminAll ? 'oui' : 'non');
     $('admMoney').value = String(prefs.money);
 
@@ -631,7 +676,7 @@
         const tags = [U.rarityOf(it).name];
         if (isCode(it)) tags.push('code secret');
         else if (it.need === 'none') tags.push('boutique ou roue');
-        o.textContent = (isOwned(kind, it.id) ? '✓ ' : '') + it.name + ' · ' + tags.join(', ');
+        o.textContent = (isOwned(kind, it.id) ? '[possédé] ' : '') + it.name + ' · ' + tags.join(', ');
         og.appendChild(o);
       }
       sel.appendChild(og);
@@ -648,8 +693,19 @@
     b.addEventListener('click', () => { credit(Number(b.dataset.add)); renderAdmin(); });
   });
 
+  // Saisie d'un nombre entier : chiffres seulement (pas de 1e25, pas de virgule), avec un plafond
+  function parseWhole(text, max) {
+    const t = String(text).replace(/[\s ]/g, '');
+    if (!/^\d{1,13}$/.test(t)) return null;
+    const n = Number(t);
+    return n <= max ? n : null;
+  }
+  const badNumber = () => toast('Écris un nombre entier, sans e ni virgule (ex. 150000)');
+
   $('admSetMoney').addEventListener('click', () => {
-    prefs.money = Math.max(0, Math.floor(Number($('admMoney').value) || 0));
+    const n = parseWhole($('admMoney').value, MAX_MONEY);
+    if (n === null) { badNumber(); return; }
+    prefs.money = n;
     store.set('flappo.money', prefs.money);
     needRedraw = true;
     refreshPill(0);
@@ -657,8 +713,38 @@
     renderAdmin();
   });
 
+  // Ajouter un montant tapé
+  $('admAddBtn').addEventListener('click', () => {
+    const n = parseWhole($('admAdd').value, MAX_MONEY);
+    if (n === null) { badNumber(); return; }
+    credit(n);
+    toast('+' + fmt(n) + ' Flappo Money');
+    renderAdmin();
+  });
+
+  // Multiplier le solde : par × 2, × 10, × 100, ou par le facteur tapé (2, 1,5…)
+  function multiplyMoney(factor) {
+    const before = prefs.money;
+    prefs.money = Math.min(MAX_MONEY, Math.floor(prefs.money * factor));
+    store.set('flappo.money', prefs.money);
+    needRedraw = true;
+    refreshPill(0);
+    toast('Solde × ' + String(factor).replace('.', ',') + ' : ' + fmt(before) + ' → ' + fmt(prefs.money));
+    renderAdmin();
+  }
+  document.querySelectorAll('[data-mul]').forEach((b) => {
+    b.addEventListener('click', () => multiplyMoney(Number(b.dataset.mul)));
+  });
+  $('admMulBtn').addEventListener('click', () => {
+    const t = String($('admMul').value).trim().replace(',', '.');
+    const f = /^\d{1,6}(\.\d{1,3})?$/.test(t) ? Number(t) : 0;
+    if (!(f > 0)) { toast('Écris un facteur simple, par exemple 2 ou 1,5'); return; }
+    multiplyMoney(f);
+  });
+
   $('admSetBest').addEventListener('click', () => {
-    const n = Math.max(0, Math.floor(Number($('admBest').value) || 0));
+    const n = parseWhole($('admBest').value, MAX_BEST);
+    if (n === null) { badNumber(); return; }
     setBest('flappo', n);
     toast('Meilleur score mis à ' + n);
     renderAdmin();
@@ -677,6 +763,23 @@
     store.set('flappo.boostUntil', 0);
     refreshPill(0);
     toast('Boost arrêté');
+    renderAdmin();
+  });
+
+  // Potion de chance : 10 minutes de chances × 2 à la roue (le malus non)
+  $('admLuck').addEventListener('click', () => {
+    prefs.luckUntil = Date.now() + 10 * 60 * 1000;
+    store.set('flappo.luckUntil', prefs.luckUntil);
+    refreshPill(0);
+    toast('Chance × 2 à la roue pendant 10 minutes');
+    renderAdmin();
+  });
+
+  $('admNoLuck').addEventListener('click', () => {
+    prefs.luckUntil = 0;
+    store.set('flappo.luckUntil', 0);
+    refreshPill(0);
+    toast('Potion de chance arrêtée');
     renderAdmin();
   });
 
@@ -748,6 +851,8 @@
     store.set('flappo.fusions', []);
     prefs.boostUntil = 0;
     store.set('flappo.boostUntil', 0);
+    prefs.luckUntil = 0;
+    store.set('flappo.luckUntil', 0);
     setBest('flappo', 0);
     needRedraw = true;
     refreshPill(0);
