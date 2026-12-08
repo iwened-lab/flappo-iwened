@@ -87,7 +87,7 @@
   };
 
   // Ajoute de l'argent sans bonus (roue, achats, admin)
-  const MAX_MONEY = 1e12;     // plafond du solde : évite les nombres absurdes (comme 1e+25)
+  const MAX_MONEY = 1e9;      // plafond du solde : 1 milliard (évite les nombres absurdes comme 1e+25)
   const MAX_BEST = 1e9;       // plafond du meilleur score
   function credit(n) {
     prefs.money = Math.min(MAX_MONEY, Math.max(0, prefs.money + n));
