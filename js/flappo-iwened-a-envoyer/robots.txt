@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://iwened-lab.github.io/flappo-iwened/sitemap.xml
