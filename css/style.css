@@ -665,6 +665,187 @@ body {
 .adm-box .acc-row .adm-btn { flex: 1 1 90px; align-self: flex-end; }
 .acc-user-head .adm-btn { flex: 0 0 auto; }
 
+/* ---------- Panneau admin « hacker » : écran vert sur noir, pluie, glitch ---------- */
+#admin::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.88));
+  pointer-events: none;
+  z-index: 0;
+}
+#admin .adm-rain {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 0;
+}
+#admin .panel.hk {
+  position: relative;
+  z-index: 1;
+  color: #b8ffd6;
+  font-family: Consolas, "Lucida Console", "Courier New", monospace;
+  background-color: #03100a;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.3) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgba(4, 26, 15, 0.96), rgba(2, 9, 5, 0.98));
+  border: 2px solid #2dff7a;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px rgba(45, 255, 122, 0.25), 0 0 28px rgba(45, 255, 122, 0.35), inset 0 0 40px rgba(45, 255, 122, 0.06);
+  animation: hk-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1), hk-glow 3s ease-in-out infinite alternate;
+}
+#admin .panel.hk-glitch { animation: hk-jitter 0.45s steps(2) 1; }
+#admin .hk-title {
+  position: relative;
+  display: inline-block;
+  margin: 0;
+  color: #2dff7a;
+  font-family: inherit;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  text-shadow: 0 0 10px rgba(45, 255, 122, 0.8);
+}
+#admin .hk-title::before,
+#admin .hk-title::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  overflow: hidden;
+}
+#admin .hk-title::before { color: #ff3d7f; animation: hk-cut-a 2.6s infinite steps(1); }
+#admin .hk-title::after { color: #4cf0ff; animation: hk-cut-b 3.1s infinite steps(1); }
+#admin .head .close { color: #2dff7a; }
+#admin .hk-boot {
+  min-height: 6.4em;
+  margin: 6px 0 10px;
+  text-align: left;
+  font: 13px/1.5 Consolas, "Lucida Console", "Courier New", monospace;
+  color: #2dff7a;
+  white-space: pre-wrap;
+  text-shadow: 0 0 6px rgba(45, 255, 122, 0.6);
+}
+#admin .hk-boot.fini::after { content: '_'; animation: hk-blink 1s steps(1) infinite; }
+#admin .hk-tabs { display: flex; gap: 8px; margin: 8px 0 10px; }
+#admin .hk-tab {
+  flex: 1;
+  padding: 10px 6px;
+  font: 900 13px Consolas, "Courier New", monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6dffa6;
+  background: #04140b;
+  border: 1px solid #1f8a4c;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+#admin .hk-tab:hover { border-color: #2dff7a; box-shadow: 0 0 12px rgba(45, 255, 122, 0.4); }
+#admin .hk-tab.on { background: #2dff7a; color: #021a0c; box-shadow: 0 0 16px rgba(45, 255, 122, 0.7); }
+#admin .muted { color: #5fcf8f; }
+#admin .acc-status { color: #2dff7a; }
+#admin .acc-status.bad { color: #ff5d7a; }
+#admin .adm-box {
+  background: rgba(2, 16, 9, 0.75);
+  border: 1px solid #1f8a4c;
+  border-radius: 10px;
+  box-shadow: inset 0 0 18px rgba(45, 255, 122, 0.06);
+}
+#admin .adm-box h3 { color: #2dff7a; font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; text-shadow: 0 0 8px rgba(45, 255, 122, 0.6); }
+#admin .adm-box h3::before { content: '> '; }
+#admin .adm-box h3::after { content: '_'; margin-left: 2px; animation: hk-blink 1s steps(1) infinite; }
+#admin .adm-btn {
+  position: relative;
+  overflow: hidden;
+  color: #8dffb8;
+  background: #04140b;
+  border: 1px solid #1f8a4c;
+  border-radius: 8px;
+  font-family: Consolas, "Lucida Console", "Courier New", monospace;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s, transform 0.08s;
+}
+#admin .adm-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(45, 255, 122, 0.35), transparent);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+#admin .adm-btn:hover {
+  color: #eaffef;
+  background: rgba(45, 255, 122, 0.12);
+  border-color: #2dff7a;
+  box-shadow: 0 0 14px rgba(45, 255, 122, 0.45);
+}
+#admin .adm-btn:hover::after { animation: hk-sweep 0.7s ease; }
+#admin .adm-btn:active { transform: scale(0.97); }
+#admin .adm-btn.danger { color: #ff7a93; background: #1a0509; border-color: #8a1f35; }
+#admin .adm-btn.danger:hover { color: #fff; background: rgba(255, 61, 127, 0.14); border-color: #ff3d7f; box-shadow: 0 0 14px rgba(255, 61, 127, 0.5); }
+#admin .adm-field { color: #8dffb8; }
+#admin .adm-field input,
+#admin .adm-field select {
+  color: #c9ffe0;
+  background: #020d07;
+  border: 1px solid #1f8a4c;
+  border-radius: 6px;
+  font: 700 14px Consolas, "Lucida Console", "Courier New", monospace;
+}
+#admin .adm-field input:focus,
+#admin .adm-field select:focus {
+  outline: none;
+  border-color: #2dff7a;
+  box-shadow: 0 0 10px rgba(45, 255, 122, 0.5);
+}
+#admin .acc-user { background: #020d07; border: 1px solid #1f8a4c; }
+#admin .acc-pseudo { color: #eaffef; }
+#admin .acc-tag { color: #2dff7a; border-color: #1f8a4c; background: #04140b; }
+#admin .acc-tag.bad { color: #ff7a93; border-color: #8a1f35; background: #1a0509; }
+#admin .acc-line { color: #b8ffd6; }
+#admin details summary { color: #2dff7a; cursor: pointer; }
+@keyframes hk-in {
+  from { opacity: 0; transform: scale(0.94) translateY(10px); filter: blur(4px) brightness(1.6); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes hk-glow {
+  from { box-shadow: 0 0 0 1px rgba(45, 255, 122, 0.25), 0 0 22px rgba(45, 255, 122, 0.25); }
+  to { box-shadow: 0 0 0 1px rgba(45, 255, 122, 0.45), 0 0 42px rgba(45, 255, 122, 0.5); }
+}
+@keyframes hk-jitter {
+  0% { transform: translate(0); filter: none; }
+  20% { transform: translate(-4px, 1px); filter: hue-rotate(60deg); }
+  40% { transform: translate(4px, -1px); filter: saturate(2.5); }
+  60% { transform: translate(-2px, 0); filter: hue-rotate(-40deg); }
+  80% { transform: translate(2px, 1px); filter: none; }
+  100% { transform: none; filter: none; }
+}
+@keyframes hk-cut-a {
+  0%, 100% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+  10% { clip-path: inset(18% 0 60% 0); transform: translate(-3px, 0); }
+  12% { clip-path: inset(62% 0 12% 0); transform: translate(3px, 0); }
+  14% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+  70% { clip-path: inset(40% 0 35% 0); transform: translate(-2px, 0); }
+  72% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+}
+@keyframes hk-cut-b {
+  0%, 100% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+  30% { clip-path: inset(70% 0 5% 0); transform: translate(3px, 0); }
+  32% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+  85% { clip-path: inset(12% 0 75% 0); transform: translate(-3px, 0); }
+  87% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+}
+@keyframes hk-blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+@keyframes hk-sweep { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+
 /* Fusion : deux oiseaux + le résultat, puis la liste de tes oiseaux */
 .atelier-grid.fusion { display: block; }
 .fusion-box { display: flex; flex-direction: column; gap: 10px; text-align: center; }

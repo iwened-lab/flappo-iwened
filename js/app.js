@@ -22,6 +22,9 @@
     pill: $('moneyPill'), pillAmount: $('pillAmount'), pillBoost: $('pillBoost'), pillCoin: $('pillCoin'), sound: $('soundOn')
   };
   let shopTile = null;
+  let adminTile = null;
+  // icône du bouton Admin : un terminal vert
+  const ICON_ADMIN = '<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="4" width="19" height="16" rx="2.5" fill="#06180e" stroke="#2dff7a" stroke-width="1.6"/><path d="M6 9.2l3 2.6-3 2.6" fill="none" stroke="#2dff7a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.5 15.2h5.5" stroke="#2dff7a" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
   // ---------- Stockage local protégé ----------
   const store = {
@@ -350,6 +353,7 @@
     el.shop.classList.toggle('hidden', m !== 'shop');
     el.wheel.classList.toggle('hidden', m !== 'wheel');
     el.admin.classList.toggle('hidden', m !== 'admin');
+    if (m !== 'admin' && window.AdminFx) window.AdminFx.fermer();   // arrête la pluie et le texte
     el.compte.classList.toggle('hidden', m !== 'compte');
     el.goHome.classList.toggle('hidden', m !== 'game');
     needRedraw = true;
@@ -377,7 +381,7 @@
     if (name === 'atelier') window.Atelier.render();
     if (name === 'shop') window.Shop.render();
     if (name === 'wheel') window.Roue.render();
-    if (name === 'admin') renderAdmin();
+    if (name === 'admin') openAdminPanel();
     if (name === 'compte' && window.FlappoCompte) window.FlappoCompte.render();
     setMode(name);
   }
@@ -406,7 +410,19 @@
     shopTile.classList.toggle('hidden', !prefs.secret);
     el.tiles.appendChild(shopTile);
     el.tiles.appendChild(tile(U.icon('user'), 'Compte', () => openSheet('compte')));
+    // le bouton Admin n'apparaît que pour le compte admin
+    adminTile = tile(ICON_ADMIN, 'Admin', () => openSheet('admin'));
+    el.tiles.appendChild(adminTile);
+    refreshAdminTile();
   }
+
+  // Le bouton Admin : visible seulement si le compte connecté est admin (le serveur vérifie de toute façon)
+  function refreshAdminTile() {
+    if (!adminTile) return;
+    const estAdmin = !!window.FlappoCompte && window.FlappoCompte.role() === 'admin';
+    adminTile.classList.toggle('hidden', !estAdmin);
+  }
+  window.addEventListener('flappo-session', refreshAdminTile);
 
   // Le premier code de la calculatrice (1264 × 1) : ouvre la Boutique et débloque les cosmétiques secrets
   function unlockSecret() {
@@ -643,6 +659,34 @@
   function openAdmin() {
     openSheet('admin');
   }
+
+  // Ouvre le panneau (par le bouton Admin ou par le code de la calculatrice)
+  let admTab = 'local';
+  function openAdminPanel() {
+    const role = window.FlappoCompte ? window.FlappoCompte.role() : 'joueur';
+    if (window.AdminFx) window.AdminFx.ouvrir([
+      '> connexion au noyau de Flappo...',
+      '> verification des droits ........ OK',
+      role === 'admin' ? '> role : ADMIN DU SERVEUR' : '> mode : CE PC UNIQUEMENT',
+      '> acces accorde_'
+    ]);
+    showAdminTab(admTab, true);
+  }
+
+  // « Ce PC » : les contrôles de cette partie. « Tous les comptes » : le serveur (admin seulement)
+  function showAdminTab(nom, sansEffet) {
+    admTab = nom;
+    $('admLocal').classList.toggle('hidden', nom !== 'local');
+    $('admServeur').classList.toggle('hidden', nom !== 'serveur');
+    $('admTabLocal').classList.toggle('on', nom === 'local');
+    $('admTabServeur').classList.toggle('on', nom === 'serveur');
+    if (nom === 'local') renderAdmin();
+    if (nom === 'serveur' && window.FlappoCompte) window.FlappoCompte.panneauServeur($('admServeur'));
+    if (!sansEffet && window.AdminFx) window.AdminFx.glitch($('admin').querySelector('.panel'));
+  }
+  document.querySelectorAll('[data-admtab]').forEach((b) => {
+    b.addEventListener('click', () => showAdminTab(b.dataset.admtab));
+  });
 
   // Un élément de la liste « Choisir un cosmétique » : { kind, item } ou null
   function adminChoice() {

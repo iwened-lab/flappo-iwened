@@ -63,7 +63,9 @@
     return (test || window.FLAPPO_API || '').replace(/\/+$/, '');
   }
   function setMsg(texte, mauvais) {
-    const m = $('compteStatus');
+    // le message s'affiche dans le panneau admin si c'est lui qui est ouvert
+    const adminOuvert = $('admin') && !$('admin').classList.contains('hidden');
+    const m = (adminOuvert && $('admMsg')) || $('compteStatus');
     if (!m) return;
     m.textContent = texte || '';
     m.classList.toggle('bad', !!mauvais);
@@ -112,6 +114,11 @@
       if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
       else localStorage.removeItem(SESSION_KEY);
     } catch (e) { /* stockage bloqué */ }
+    // l'accueil affiche (ou cache) le bouton admin selon le rôle
+    window.dispatchEvent(new Event('flappo-session'));
+  }
+  function roleActuel() {
+    return state.session && state.session.role ? state.session.role : 'joueur';
   }
   function expirer(message) {
     clearTimeout(state.timer);
@@ -477,9 +484,128 @@
     zone.appendChild(bouton('Supprimer le compte', () => action(
       '/api/moderation/supprimer', { pseudo: u.pseudo, confirmation: suppr.input.value.trim() },
       'Compte supprimé : ' + u.pseudo), 'wide danger'));
+
+    // outils de l'admin : nouveau mot de passe et sauvegarde complète du joueur
+    const mdp = champ('Nouveau mot de passe pour ce joueur (8 caractères minimum)', 'text', { autocomplete: 'off', maxlength: '128' });
+    zone.appendChild(mdp.wrap);
+    zone.appendChild(bouton('Changer son mot de passe', () => {
+      const m = mdp.input.value;
+      if (m.length < 8 || m.length > 128) { setMsg('Mot de passe : entre 8 et 128 caractères.', true); return; }
+      action('/api/moderation/mot-de-passe', { pseudo: u.pseudo, motDePasse: m }, 'Mot de passe changé : ' + u.pseudo);
+    }, 'wide'));
+    const zoneSave = el('div', 'acc-zone hidden');
+    zone.appendChild(bouton('Voir et modifier sa sauvegarde', () => {
+      const ouvrir = zoneSave.classList.contains('hidden');
+      zoneSave.classList.toggle('hidden', !ouvrir);
+      if (ouvrir) ouvrirSauvegarde(zoneSave, u);
+    }, 'wide'));
+    zone.appendChild(zoneSave);
   }
 
-  function boiteModeration(moiRole) {
+  // Sauvegarde d'un joueur : ce qu'il a, et de quoi le modifier (admin seulement, le serveur vérifie)
+  async function ouvrirSauvegarde(zone, u) {
+    zone.textContent = 'Chargement de la sauvegarde…';
+    const r = await appel('GET', '/api/moderation/sauvegarde?pseudo=' + encodeURIComponent(u.pseudo), undefined, true);
+    zone.textContent = '';
+    if (r.status === 401) { expirer('Session expirée : reconnecte-toi.'); return; }
+    if (r.status !== 200) { zone.textContent = r.data.erreur || 'Erreur.'; return; }
+    const d = r.data.donnees || {};
+    const lu = (cle, defaut) => {
+      try {
+        const v = JSON.parse(d[cle]);
+        return v === null || v === undefined ? defaut : v;
+      } catch (e) { return defaut; }
+    };
+    const owned = [].concat(lu('flappo.owned', []));
+    const fusions = [].concat(lu('flappo.fusions', []));
+
+    const resume = el('div', 'acc-list');
+    resume.appendChild(el('p', 'acc-line', 'Solde : ' + Number(lu('flappo.money', 0)).toLocaleString('fr-FR') + ' Flappo Money'));
+    resume.appendChild(el('p', 'acc-line', 'Meilleur score : ' + lu('best.flappo', 0)));
+    resume.appendChild(el('p', 'acc-line', 'Cosmétiques possédés : ' + owned.length + ' · fusions : ' + fusions.length));
+    resume.appendChild(el('p', 'acc-line', 'Tout débloqué : ' + (lu('flappo.adminAll', false) ? 'oui' : 'non')));
+    resume.appendChild(el('p', 'acc-line muted', 'Dernière sauvegarde : ' + (dateTexte(r.data.misAJour) || 'jamais')));
+    zone.appendChild(resume);
+
+    // écrit une clé (valeur null = effacer), puis réaffiche la sauvegarde
+    const ecrire = async (cle, valeur, ok) => {
+      const w = await appel('POST', '/api/moderation/cle', { pseudo: u.pseudo, cle: cle, valeur: valeur }, true);
+      if (w.status === 401) { expirer('Session expirée : reconnecte-toi.'); return; }
+      if (w.status !== 200) { setMsg(w.data.erreur || 'Action refusée.', true); return; }
+      setMsg(ok);
+      ouvrirSauvegarde(zone, u);
+    };
+
+    // donner ou retirer un cosmétique
+    const choix = el('select');
+    const groupes = [['bird', 'Oiseaux', A.BIRDS], ['acc', 'Accessoires', A.ACCESSORIES], ['pipe', 'Tuyaux', A.PIPES], ['bg', 'Décors', A.BACKGROUNDS]];
+    for (const [kind, label, liste] of groupes) {
+      const og = document.createElement('optgroup');
+      og.label = label;
+      for (const it of liste) {
+        const o = document.createElement('option');
+        o.value = kind + ':' + it.id;
+        o.textContent = (owned.includes(o.value) ? '[possédé] ' : '') + it.name;
+        og.appendChild(o);
+      }
+      choix.appendChild(og);
+    }
+    const champCosm = el('label', 'adm-field', 'Cosmétique');
+    champCosm.appendChild(choix);
+    zone.appendChild(champCosm);
+    const ligneC = el('div', 'adm-row acc-row');
+    ligneC.appendChild(bouton('Donner', () => {
+      if (owned.includes(choix.value)) { setMsg('Il le possède déjà.', true); return; }
+      ecrire('flappo.owned', JSON.stringify(owned.concat([choix.value])), 'Cosmétique donné.');
+    }));
+    ligneC.appendChild(bouton('Retirer', () => ecrire('flappo.owned',
+      JSON.stringify(owned.filter((x) => x !== choix.value)), 'Cosmétique retiré.'), 'danger'));
+    zone.appendChild(ligneC);
+
+    // meilleur score
+    const best = champ('Meilleur score (Flappo)', 'text', { inputmode: 'numeric', autocomplete: 'off', maxlength: '10' });
+    zone.appendChild(best.wrap);
+    zone.appendChild(bouton('Fixer le meilleur score', () => {
+      const t = best.input.value.trim();
+      if (!/^\d{1,9}$/.test(t)) { setMsg('Meilleur score : un nombre entier, sans espace.', true); return; }
+      ecrire('best.flappo', t, 'Meilleur score fixé : ' + t);
+    }, 'wide'));
+
+    // tout débloquer pour ce joueur (même effet que le panneau admin local)
+    const ligneT = el('div', 'adm-row acc-row');
+    ligneT.appendChild(bouton('Tout débloquer', () => ecrire('flappo.adminAll', 'true', 'Tout débloqué pour ' + u.pseudo)));
+    ligneT.appendChild(bouton('Remettre les verrous', () => ecrire('flappo.adminAll', 'false', 'Verrous remis pour ' + u.pseudo)));
+    zone.appendChild(ligneT);
+
+    // clé brute : pour tout le reste (la liste complète est en bas)
+    const cle = champ('Clé (ex. flappo.money, flappo.owned, best.flappo)', 'text', { autocomplete: 'off', maxlength: '70' });
+    const valeur = champ('Valeur (texte JSON : 1000, true, ["bird:x"])', 'text', { autocomplete: 'off', maxlength: '20000' });
+    zone.appendChild(cle.wrap);
+    zone.appendChild(valeur.wrap);
+    const ligneR = el('div', 'adm-row acc-row');
+    ligneR.appendChild(bouton('Écrire la clé', () => {
+      const k = cle.input.value.trim();
+      if (!/^(flappo|best)\.[A-Za-z0-9_.-]{1,60}$/.test(k)) { setMsg('Clé : flappo.nom ou best.nom, sans espace.', true); return; }
+      if (valeur.input.value === '') { setMsg('Valeur vide : écris par exemple 1000 ou true.', true); return; }
+      ecrire(k, valeur.input.value, 'Clé écrite : ' + k);
+    }));
+    ligneR.appendChild(bouton('Effacer la clé', () => {
+      const k = cle.input.value.trim();
+      if (!/^(flappo|best)\.[A-Za-z0-9_.-]{1,60}$/.test(k)) { setMsg('Clé : flappo.nom ou best.nom, sans espace.', true); return; }
+      ecrire(k, null, 'Clé effacée : ' + k);
+    }, 'danger'));
+    zone.appendChild(ligneR);
+
+    const tout = el('details', 'acc-list');
+    tout.appendChild(el('summary', 'acc-line', 'Toutes les clés de sa sauvegarde (' + Object.keys(d).length + ')'));
+    Object.keys(d).sort().forEach((k) => {
+      const t = String(d[k]);
+      tout.appendChild(el('p', 'acc-line muted', k + ' = ' + (t.length > 120 ? t.slice(0, 120) + '…' : t)));
+    });
+    zone.appendChild(tout);
+  }
+
+  function boiteModeration(moiRole, toutDeSuite) {
     const b = el('section', 'adm-box adm-wide');
     b.appendChild(el('h3', '', moiRole === 'admin' ? 'Modération (admin)' : 'Modération (modérateur)'));
     const ligne = el('div', 'adm-row acc-row');
@@ -500,6 +626,7 @@
     ligne.appendChild(bouton('Chercher', lancer));
     b.appendChild(ligne);
     b.appendChild(liste);
+    if (toutDeSuite) lancer();
     return b;
   }
 
@@ -522,6 +649,15 @@
     return b;
   }
 
+  // Le panneau admin (onglet « Tous les comptes ») : tous les joueurs, leurs actions, le journal
+  function panneauServeur(zone) {
+    zone.textContent = '';
+    if (!state.session) { zone.appendChild(el('p', 'acc-line', 'Connecte-toi avec ton compte admin.')); return; }
+    if (roleActuel() !== 'admin') { zone.appendChild(el('p', 'acc-line', 'Réservé à l’admin.')); return; }
+    zone.appendChild(boiteModeration('admin', true));
+    zone.appendChild(boiteJournal());
+  }
+
   // ---------- Démarrage ----------
   // Toute écriture de la progression (store de l'app, sons, etc.) déclenche l'envoi
   const setItemOrigine = Storage.prototype.setItem;
@@ -537,5 +673,5 @@
   state.session = lireSession();
   verifier();
 
-  window.FlappoCompte = { render: render, touch: touch };
+  window.FlappoCompte = { render: render, touch: touch, role: roleActuel, panneauServeur: panneauServeur };
 })();
