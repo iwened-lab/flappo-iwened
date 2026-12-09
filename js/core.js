@@ -54,8 +54,8 @@
     { id: 'gamer', name: 'Gamer', r: 'intergalactique', need: 'none', price: 25000, body: '#1e1b4b', belly: '#f2c9a0', wing: '#312e81', tail: '#0f0d2e', pattern: 'glow', dot: '#22d3ee', stars: true, look: 'headset' },
     // Dessins de Iwen (raretés et prix provisoires) : le diable (cornes), Myshoo l'ange (auréole), Guignolo (lunettes et cheveux noirs)
     { id: 'diable', name: 'Diable', r: 'superrare', need: 'none', price: 4000, body: '#ed1c24', belly: '#ffc2c2', wing: '#b5121b', tail: '#7a0a10', look: 'diable' },
-    { id: 'ange', name: 'Myshoo', r: 'superrare', need: 'none', price: 4000, body: '#ffb27a', belly: '#fff1e0', wing: '#ffffff', tail: '#e8a05c', look: 'ange' },
-    { id: 'guignolo', name: 'Guignolo', r: 'epique', need: 'none', price: 1500, body: '#ffa366', belly: '#ffd2a8', wing: '#ff9150', tail: '#c06a35', look: 'guignolo' }
+    { id: 'ange', name: 'Myshoo', r: 'superrare', need: 'none', price: 4000, body: '#ffa86a', belly: '#ffd2a6', wing: '#ffc08a', tail: '#e8905a', look: 'ange', beak: '#ffa86a' },
+    { id: 'guignolo', name: 'Guignolo', r: 'epique', need: 'none', price: 1500, body: '#ffa366', belly: '#ffd2a8', wing: '#ff9150', tail: '#c06a35', look: 'guignolo', beak: '#ffa366' }
   ];
 
   const ACCESSORIES = [
@@ -810,26 +810,54 @@
       g.restore();
     }
     if (look === 'ange') {
-      g.strokeStyle = '#ffd43b';
-      g.lineWidth = lw * 2;
+      // Myshoo : visage rond, oreilles sur les côtés, sourire, auréole dorée
+      g.fillStyle = b.body;
+      for (const sx of [-1, 1]) {
+        g.beginPath();
+        g.arc(sx * r * 0.98, -r * 0.1, r * 0.24, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+      }
+      g.lineWidth = lw * 1.2;
       g.beginPath();
-      g.ellipse(0, -r * 1.25, r * 0.6, r * 0.14, 0, 0, Math.PI * 2);
+      g.moveTo(r * 0.08, r * 0.3);
+      g.quadraticCurveTo(r * 0.5, r * 0.62, r * 0.86, r * 0.22);
+      g.stroke();
+      g.strokeStyle = '#ffd43b';
+      g.lineWidth = lw * 2.6;
+      g.beginPath();
+      g.ellipse(0, -r * 1.2, r * 0.66, r * 0.17, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.strokeStyle = '#fff3a0';
+      g.lineWidth = lw * 0.8;
+      g.beginPath();
+      g.ellipse(0, -r * 1.2, r * 0.66, r * 0.17, 0, Math.PI * 1.15, Math.PI * 1.6);
       g.stroke();
       g.strokeStyle = INK;
       g.lineWidth = lw;
     }
     if (look === 'guignolo') {
+      // Guignolo : oreilles, cheveux noirs avec une frange, lunettes, bouche ouverte et choquée
+      g.fillStyle = b.body;
+      for (const sx of [-1, 1]) {
+        g.beginPath();
+        g.arc(sx * r * 0.98, -r * 0.1, r * 0.24, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+      }
       g.fillStyle = '#1f1b24';
       g.beginPath();
-      g.moveTo(-r * 0.95, -r * 0.25);
-      g.quadraticCurveTo(-r * 0.9, -r * 1.2, 0, -r * 1.05);
-      g.quadraticCurveTo(r * 0.9, -r * 1.2, r * 0.95, -r * 0.25);
-      g.quadraticCurveTo(r * 0.4, -r * 0.55, -r * 0.95, -r * 0.25);
+      g.moveTo(-r * 0.92, -r * 0.2);
+      g.quadraticCurveTo(-r * 1.0, -r * 1.2, 0, -r * 1.12);
+      g.quadraticCurveTo(r * 1.0, -r * 1.2, r * 0.92, -r * 0.2);
+      g.quadraticCurveTo(r * 0.7, -r * 0.6, r * 0.5, -r * 0.5);
+      g.quadraticCurveTo(r * 0.1, -r * 0.72, -r * 0.3, -r * 0.5);
+      g.quadraticCurveTo(-r * 0.6, -r * 0.6, -r * 0.92, -r * 0.2);
       g.closePath();
       g.fill();
       g.stroke();
       g.fillStyle = 'rgba(255, 255, 255, 0.4)';
-      g.lineWidth = lw * 1.4;
+      g.lineWidth = lw * 1.5;
       g.beginPath();
       g.arc(ex, ey, er * 1.22, 0, Math.PI * 2);
       g.fill();
@@ -838,6 +866,10 @@
       g.moveTo(ex - er * 1.22, ey);
       g.lineTo(-r * 0.9, ey - r * 0.12);
       g.stroke();
+      g.fillStyle = INK;
+      g.beginPath();
+      g.ellipse(r * 0.5, r * 0.5, r * 0.26, r * 0.12, 0, 0, Math.PI * 2);
+      g.fill();
       g.lineWidth = lw;
     }
 
