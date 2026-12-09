@@ -179,8 +179,15 @@
     const rang = (c) => RANKS.indexOf(c.it.r);
     const plusRare = (liste) => liste.reduce((m, c) => (!m || rang(c) > rang(m) ? c : m), null);
     const nomRarete = (r) => (A.RARITY && A.RARITY[r] ? A.RARITY[r].name : r);
+    // une entrée du casier : o = position dans tes objets achetés ou gagnés (-1 si débloqué par un score ou un code)
+    const entree = (c) => {
+      const e = { k: c.kind + ':' + c.it.id, o: owned.indexOf(c.kind + ':' + c.it.id), obt: c.obt };
+      if (c.it.fused) e.f = c.it;      // un oiseau fusionné n'existe pas dans la liste de base : on envoie ses couleurs
+      return e;
+    };
     const cosm = plusRare(trouves);
     const oiseau = plusRare(trouves.filter((c) => c.kind === 'bird'));
+    const choix = lire('flappo.choice', {}) || {};
     return {
       meilleurScore: best,
       argent: argent,
@@ -189,7 +196,12 @@
       obtention: cosm ? cosm.obt : '',
       oiseau: oiseau ? oiseau.it.name : '',
       oiseauRarete: oiseau ? nomRarete(oiseau.it.r) : '',
-      nbCosmetiques: trouves.length
+      nbCosmetiques: trouves.length,
+      cosmetiqueCle: cosm ? cosm.kind + ':' + cosm.it.id : '',
+      cosmetiqueRar: cosm ? cosm.it.r : '',
+      plusRare: cosm ? entree(cosm) : null,
+      equipe: { bird: choix.bird || '', acc: choix.acc || '', pipe: choix.pipe || '', bg: choix.bg || '' },
+      casier: trouves.map(entree)
     };
   }
 
@@ -493,6 +505,15 @@
       if (m.length < 8 || m.length > 128) { setMsg('Mot de passe : entre 8 et 128 caractères.', true); return; }
       action('/api/moderation/mot-de-passe', { pseudo: u.pseudo, motDePasse: m }, 'Mot de passe changé : ' + u.pseudo);
     }, 'wide'));
+
+    // changer le pseudo (ex. un pseudo gênant) : le compte garde sa progression
+    const nouveauPseudo = champ('Nouveau pseudo (3 à 16 : lettres, chiffres, _ ou -)', 'text', { autocomplete: 'off', maxlength: '16' });
+    zone.appendChild(nouveauPseudo.wrap);
+    zone.appendChild(bouton('Changer son pseudo', () => {
+      const p = nouveauPseudo.input.value.trim();
+      if (!PSEUDO_RE.test(p)) { setMsg('Pseudo : 3 à 16 caractères, lettres, chiffres, _ ou - seulement.', true); return; }
+      action('/api/moderation/pseudo', { pseudo: u.pseudo, nouveau: p }, 'Pseudo changé : ' + u.pseudo + ' → ' + p);
+    }, 'wide'));
     const zoneSave = el('div', 'acc-zone hidden');
     zone.appendChild(bouton('Voir et modifier sa sauvegarde', () => {
       const ouvrir = zoneSave.classList.contains('hidden');
@@ -673,5 +694,9 @@
   state.session = lireSession();
   verifier();
 
-  window.FlappoCompte = { render: render, touch: touch, role: roleActuel, connecte: () => !!state.session, panneauServeur: panneauServeur };
+  window.FlappoCompte = {
+    render: render, touch: touch, role: roleActuel, connecte: () => !!state.session, panneauServeur: panneauServeur,
+    // appel au serveur avec ton jeton (joueurs, profils) : renvoie { status, data }
+    api: (methode, chemin, corps) => appel(methode, chemin, corps, true)
+  };
 })();

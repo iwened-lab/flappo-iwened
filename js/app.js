@@ -16,13 +16,14 @@
   const canvas = $('game');
   const ctx = canvas.getContext('2d');
   const el = {
-    home: $('home'), calc: $('calc'), atelier: $('atelier'), shop: $('shop'), wheel: $('wheel'), admin: $('admin'), compte: $('compte'), toast: $('toast'),
+    home: $('home'), calc: $('calc'), atelier: $('atelier'), shop: $('shop'), wheel: $('wheel'), admin: $('admin'), compte: $('compte'), joueurs: $('joueurs'), toast: $('toast'),
     tiles: $('tiles'), play: $('btnPlay'), goHome: $('btnHome'), full: $('btnFull'),
     lowPower: $('lowPower'), calcExpr: $('calcExpr'), calcOut: $('calcOut'), calcKeys: $('calcKeys'),
     pill: $('moneyPill'), pillAmount: $('pillAmount'), pillBoost: $('pillBoost'), pillCoin: $('pillCoin'), sound: $('soundOn')
   };
   let shopTile = null;
   let adminTile = null;
+  let joueursTile = null;
   // icône du bouton Admin : un terminal vert
   const ICON_ADMIN = '<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="4" width="19" height="16" rx="2.5" fill="#06180e" stroke="#2dff7a" stroke-width="1.6"/><path d="M6 9.2l3 2.6-3 2.6" fill="none" stroke="#2dff7a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.5 15.2h5.5" stroke="#2dff7a" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
@@ -355,6 +356,7 @@
     el.admin.classList.toggle('hidden', m !== 'admin');
     if (m !== 'admin' && window.AdminFx) window.AdminFx.fermer();   // arrête la pluie et le texte
     el.compte.classList.toggle('hidden', m !== 'compte');
+    el.joueurs.classList.toggle('hidden', m !== 'joueurs');
     el.goHome.classList.toggle('hidden', m !== 'game');
     needRedraw = true;
   }
@@ -380,6 +382,7 @@
     U.live.length = 0;                 // les aperçus animés sont refaits par la fenêtre ouverte
     if (name === 'atelier') window.Atelier.render();
     if (name === 'shop') window.Shop.render();
+    if (name === 'joueurs' && window.Joueurs) window.Joueurs.ouvrir();
     if (name === 'wheel') window.Roue.render();
     if (name === 'admin') openAdminPanel();
     if (name === 'compte' && window.FlappoCompte) window.FlappoCompte.render();
@@ -408,21 +411,24 @@
     el.tiles.appendChild(tile(U.icon('drawer'), 'Casier', () => openSheet('atelier')));
     shopTile = tile(U.icon('cart'), 'Boutique', () => openSheet('shop'));
     el.tiles.appendChild(shopTile);
+    joueursTile = tile(U.icon('people'), 'Joueurs', () => openSheet('joueurs'));
+    el.tiles.appendChild(joueursTile);
     el.tiles.appendChild(tile(U.icon('user'), 'Compte', () => openSheet('compte')));
     // le bouton Admin n'apparaît que pour le compte admin
     adminTile = tile(ICON_ADMIN, 'Admin', () => openSheet('admin'));
     el.tiles.appendChild(adminTile);
     refreshAdminTile();
-    refreshShopTile();
+    refreshTuilesCompte();
   }
 
-  // La Boutique : ouverte à tous les comptes connectés, et à ceux qui ont tapé le premier code (sans compte)
-  function refreshShopTile() {
-    if (!shopTile) return;
+  // La Boutique : ouverte à tous les comptes connectés, et à ceux qui ont tapé le premier code (sans compte).
+  // Les Joueurs : seulement pour les comptes connectés.
+  function refreshTuilesCompte() {
     const estCompte = !!window.FlappoCompte && window.FlappoCompte.connecte();
-    shopTile.classList.toggle('hidden', !(prefs.secret || estCompte));
+    if (shopTile) shopTile.classList.toggle('hidden', !(prefs.secret || estCompte));
+    if (joueursTile) joueursTile.classList.toggle('hidden', !estCompte);
   }
-  window.addEventListener('flappo-session', refreshShopTile);
+  window.addEventListener('flappo-session', refreshTuilesCompte);
 
   // Le bouton Admin : visible seulement si le compte connecté est admin (le serveur vérifie de toute façon)
   function refreshAdminTile() {

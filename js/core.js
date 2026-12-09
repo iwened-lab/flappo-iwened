@@ -51,7 +51,11 @@
     { id: 'taxi', name: 'Taxi new-yorkais', r: 'rare', need: 'none', price: 450, body: '#ffd60a', belly: '#fff7c2', wing: '#1b1b1b', tail: '#1b1b1b', pattern: 'stripes', dot: '#1b1b1b' },
     { id: 'street', name: 'Street', r: 'atypique', need: 'none', price: 1800, body: '#5c677d', belly: '#aab4c8', wing: '#3d4456', tail: '#2c3140', look: 'street' },
     { id: 'nerd', name: 'Nerd', r: 'rare', need: 'none', price: 500, body: '#ffe066', belly: '#fff6c2', wing: '#ffd23f', tail: '#e0a800', look: 'nerd' },
-    { id: 'gamer', name: 'Gamer', r: 'intergalactique', need: 'none', price: 25000, body: '#1e1b4b', belly: '#f2c9a0', wing: '#312e81', tail: '#0f0d2e', pattern: 'glow', dot: '#22d3ee', stars: true, look: 'headset' }
+    { id: 'gamer', name: 'Gamer', r: 'intergalactique', need: 'none', price: 25000, body: '#1e1b4b', belly: '#f2c9a0', wing: '#312e81', tail: '#0f0d2e', pattern: 'glow', dot: '#22d3ee', stars: true, look: 'headset' },
+    // Dessins de Iwen (raretés et prix provisoires) : le diable (cornes), Myshoo l'ange (auréole), Guignolo (lunettes et cheveux noirs)
+    { id: 'diable', name: 'Diable', r: 'superrare', need: 'none', price: 4000, body: '#ed1c24', belly: '#ffc2c2', wing: '#b5121b', tail: '#7a0a10', look: 'diable' },
+    { id: 'ange', name: 'Myshoo', r: 'superrare', need: 'none', price: 4000, body: '#ffb27a', belly: '#fff1e0', wing: '#ffffff', tail: '#e8a05c', look: 'ange' },
+    { id: 'guignolo', name: 'Guignolo', r: 'epique', need: 'none', price: 1500, body: '#ffa366', belly: '#ffd2a8', wing: '#ff9150', tail: '#c06a35', look: 'guignolo' }
   ];
 
   const ACCESSORIES = [
@@ -187,6 +191,7 @@
     backspace: '<path d="M9.5 5H20.5v14H9.5L3.5 12Z" fill="#ff8fd0" stroke="#2d2a3e" stroke-width="1.6" stroke-linejoin="round"/><path d="M13 9.5l4.5 5M17.5 9.5l-4.5 5" stroke="#2d2a3e" stroke-width="2" stroke-linecap="round"/>',
     minus: '<circle cx="12" cy="12" r="9.5" fill="#ff5d5d" stroke="#2d2a3e" stroke-width="1.6"/><path d="M7.5 12h9" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>',
     user: '<circle cx="12" cy="8.2" r="4.6" fill="#ffe0c2" stroke="#2d2a3e" stroke-width="1.5"/><path d="M4 21.5c.8-4.6 4-6.6 8-6.6s7.2 2 8 6.6Z" fill="#4cc9f0" stroke="#2d2a3e" stroke-width="1.5" stroke-linejoin="round"/>',
+    people: '<circle cx="8.4" cy="8.4" r="3.6" fill="#ffe0c2" stroke="#2d2a3e" stroke-width="1.4"/><circle cx="16.2" cy="9" r="3.2" fill="#ffd166" stroke="#2d2a3e" stroke-width="1.4"/><path d="M2.4 20.6c.6-3.8 3-5.6 6-5.6s5.4 1.8 6 5.6Z" fill="#4cc9f0" stroke="#2d2a3e" stroke-width="1.4" stroke-linejoin="round"/><path d="M12.6 20.6c.4-3 2.4-4.6 4.8-4.6 2.5 0 4.2 1.6 4.6 4.6Z" fill="#ff8fd0" stroke="#2d2a3e" stroke-width="1.4" stroke-linejoin="round"/>',
     brick: '<rect x="3" y="6" width="18" height="12" rx="1.5" fill="#ff8a3d" stroke="#2d2a3e" stroke-width="1.6"/><path d="M3 12h18M9 6v6M15 12v6" stroke="#2d2a3e" stroke-width="1.4"/>',
     ball: '<circle cx="12" cy="12" r="9" fill="#4cc9f0" stroke="#2d2a3e" stroke-width="1.6"/><ellipse cx="8.6" cy="8.4" rx="2.4" ry="1.6" fill="#ffffff" transform="rotate(-30 8.6 8.4)"/>',
     orange: '<circle cx="12" cy="13" r="8.3" fill="#ff9f1c" stroke="#2d2a3e" stroke-width="1.6"/><path d="M12 5c.4-2 2-3 4-3-.4 2-2 3-4 3Z" fill="#6ddc8a" stroke="#2d2a3e" stroke-width="1.2" stroke-linejoin="round"/>',
@@ -776,6 +781,63 @@
       g.quadraticCurveTo(-r * 0.6, r * 0.95, r * 0.25, r * 0.9);
       g.stroke();
       g.strokeStyle = INK;
+      g.lineWidth = lw;
+    }
+
+    // looks des oiseaux du dessin : diable (cornes), Myshoo (auréole), Guignolo (cheveux noirs et lunettes)
+    if (look === 'diable') {
+      // queue de diable : un trait qui se termine en pointe, en bas à gauche
+      g.fillStyle = '#e63946';
+      g.beginPath();
+      g.moveTo(-r * 0.7, r * 0.2);
+      g.quadraticCurveTo(-r * 1.5, r * 0.05, -r * 1.6, r * 0.9);
+      g.quadraticCurveTo(-r * 1.2, r * 0.5, -r * 0.9, r * 0.6);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.save();
+      g.lineWidth = lw * 0.5;
+      g.fillStyle = '#e63946';
+      for (const sx of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(sx * r * 0.1, -r * 0.8);
+        g.quadraticCurveTo(sx * r * 0.6, -r * 0.8, sx * r * 0.66, -r * 1.5);
+        g.quadraticCurveTo(sx * r * 0.34, -r * 1.05, sx * r * 0.1, -r * 0.8);
+        g.closePath();
+        g.fill();
+        g.stroke();
+      }
+      g.restore();
+    }
+    if (look === 'ange') {
+      g.strokeStyle = '#ffd43b';
+      g.lineWidth = lw * 2;
+      g.beginPath();
+      g.ellipse(0, -r * 1.25, r * 0.6, r * 0.14, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.strokeStyle = INK;
+      g.lineWidth = lw;
+    }
+    if (look === 'guignolo') {
+      g.fillStyle = '#1f1b24';
+      g.beginPath();
+      g.moveTo(-r * 0.95, -r * 0.25);
+      g.quadraticCurveTo(-r * 0.9, -r * 1.2, 0, -r * 1.05);
+      g.quadraticCurveTo(r * 0.9, -r * 1.2, r * 0.95, -r * 0.25);
+      g.quadraticCurveTo(r * 0.4, -r * 0.55, -r * 0.95, -r * 0.25);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.fillStyle = 'rgba(255, 255, 255, 0.4)';
+      g.lineWidth = lw * 1.4;
+      g.beginPath();
+      g.arc(ex, ey, er * 1.22, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.moveTo(ex - er * 1.22, ey);
+      g.lineTo(-r * 0.9, ey - r * 0.12);
+      g.stroke();
       g.lineWidth = lw;
     }
 

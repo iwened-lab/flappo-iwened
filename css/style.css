@@ -1022,3 +1022,25 @@ body {
   .key { height: 52px; font-size: 19px; }
   .money-pill { font-size: 17px; }
 }
+
+
+/* Joueurs : liste, skin le plus rare, casier trié */
+.joueurs-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+.joueurs-bar input,
+.joueurs-bar select {
+  flex: 1 1 160px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 2px solid #2d2a3e;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #2d2a3e;
+  font: inherit;
+  font-weight: 700;
+}
+.joueur-haut { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 12px; align-items: start; margin-bottom: 10px; }
+.joueur-haut .card { margin: 0; }
+.joueur-stats p { margin: 4px 0; font-weight: 700; }
+.joueur-vide { display: grid; place-items: center; min-height: 120px; opacity: 0.6; }
+.joueur-vide .ico-svg { width: 40px; height: 40px; }
+@media (max-width: 520px) { .joueur-haut { grid-template-columns: 1fr; } }
