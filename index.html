@@ -27,7 +27,11 @@
     "creator": { "@type": "Person", "name": "IWENED", "url": "https://www.youtube.com/@IWENED", "sameAs": ["https://www.youtube.com/@IWENED"] }
   }
   </script>
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <!-- Politique de sécurité : la page ne charge que ses propres fichiers, et ne parle qu'à l'API du jeu -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://flappo-api.iwen-mahe-bzh.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/admin.css?v=2">
 </head>
 <body>
 
@@ -40,18 +44,24 @@
     <span id="pillBoost" class="pill-boost hidden"></span>
   </div>
 
+  <!-- Trophées : visibles sur l'accueil, un tap ouvre les quêtes -->
+  <div id="trophyPill" class="trophy-pill hidden">
+    <button id="trophyBtn" class="trophy-btn" type="button">🏆 …</button>
+  </div>
+
   <!-- Accueil : un logo, un gros bouton, les autres jeux -->
   <div id="home" class="screen">
     <section class="panel" aria-label="Accueil">
       <img class="logo" src="assets/logo.svg" alt="Flappo Iwened">
       <button id="btnPlay" class="play" type="button">JOUER</button>
+      <p id="evenement" class="evt hidden" role="status"></p>
       <div class="diff">
         <div class="diff-head"><span>Difficulté de Flappo</span><b id="diffName">Dur</b></div>
         <input id="diffRange" type="range" min="0" max="3" step="1" value="2" aria-label="Difficulté de Flappo">
         <div class="diff-marks"><span>Facile</span><span>Moyen</span><span>Dur</span><span>Extrême</span></div>
       </div>
       <div id="tiles" class="tiles"></div>
-      <p class="muted" style="margin: 14px 0 0; line-height: 1.5">Flappo Iwened est un Flappy Bird en dessin animé créé par <a href="https://www.youtube.com/@IWENED" target="_blank" rel="noopener">IWENED</a>, avec des petits jeux (Tour parfaite, Bulles, Trancher, Snake, Casse-briques, Morpion) et une calculatrice secrète. Il se joue directement dans le navigateur, sans installation.</p>
+      <p class="muted" style="margin: 14px 0 0; line-height: 1.5">Flappo Iwened est un Flappy Bird en dessin animé créé par <a href="https://www.youtube.com/@IWENED" target="_blank" rel="noopener">IWENED</a>, avec des petits jeux (Tour parfaite, Bulles, Trancher, Snake, Casse-briques, Morpion, Attrape-oiseaux) et une calculatrice secrète. Il se joue directement dans le navigateur, sans installation.</p>
       <div class="foot">
         <label class="check"><input type="checkbox" id="lowPower"> Mode léger</label>
         <label class="check"><input type="checkbox" id="soundOn"> Son</label>
@@ -116,6 +126,17 @@
     </section>
   </div>
 
+  <!-- Quêtes et trophées : défis quotidiens et hebdomadaires, chemin des trophées (comptes connectés) -->
+  <div id="quetes" class="screen hidden">
+    <section class="panel wide" role="dialog" aria-label="Quêtes et trophées">
+      <div class="head">
+        <h2>Quêtes et trophées</h2>
+        <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
+      </div>
+      <div id="quetesBody"></div>
+    </section>
+  </div>
+
   <!-- Roue : 100 Flappo Money par tour, avec les chances exactes affichées -->
   <div id="wheel" class="screen hidden">
     <section class="panel wide" role="dialog" aria-label="Roue">
@@ -142,16 +163,14 @@
 
   <!-- Panneau admin : un bouton « Admin » à l'accueil (seulement pour le compte admin), ou le code de la calculatrice -->
   <div id="admin" class="screen hidden">
-    <canvas id="admRain" class="adm-rain" aria-hidden="true"></canvas>
-    <section class="panel wide adm hk" role="dialog" aria-label="Panneau admin">
+    <section class="panel wide adm gamer" role="dialog" aria-label="Panneau admin">
       <div class="head">
-        <h2 class="hk-title" data-text="ADMIN">ADMIN</h2>
+        <h2 class="gamer-titre">Panneau admin</h2>
         <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </div>
-      <pre id="admBoot" class="hk-boot" aria-hidden="true"></pre>
-      <div class="hk-tabs" role="tablist">
-        <button id="admTabLocal" class="hk-tab on" type="button" role="tab" data-admtab="local">Ce PC</button>
-        <button id="admTabServeur" class="hk-tab" type="button" role="tab" data-admtab="serveur">Tous les comptes</button>
+      <div class="gamer-tabs" role="tablist">
+        <button id="admTabLocal" class="gamer-tab on" type="button" role="tab" data-admtab="local">Ce PC</button>
+        <button id="admTabServeur" class="gamer-tab" type="button" role="tab" data-admtab="serveur">Tous les comptes</button>
       </div>
       <p id="admMsg" class="acc-status"></p>
 
@@ -245,23 +264,25 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="js/core.js"></script>
+  <script src="js/core.js?v=3"></script>
   <script src="js/sound.js"></script>
   <script src="js/calculator.js"></script>
   <script src="js/atelier.js"></script>
-  <script src="js/shop.js"></script>
-  <script src="js/roue.js"></script>
-  <script src="js/flappo.js"></script>
-  <script src="js/tower.js"></script>
-  <script src="js/bubbles.js"></script>
-  <script src="js/slice.js"></script>
-  <script src="js/snake.js"></script>
-  <script src="js/breakout.js"></script>
-  <script src="js/morpion.js"></script>
+  <script src="js/shop.js?v=2"></script>
+  <script src="js/roue.js?v=3"></script>
+  <script src="js/flappo.js?v=2"></script>
+  <script src="js/tower.js?v=2"></script>
+  <script src="js/bubbles.js?v=2"></script>
+  <script src="js/slice.js?v=2"></script>
+  <script src="js/snake.js?v=2"></script>
+  <script src="js/breakout.js?v=2"></script>
+  <script src="js/morpion.js?v=2"></script>
+  <script src="js/attrape.js?v=1"></script>
   <script src="js/config.js"></script>
-  <script src="js/compte.js?v=4"></script>
-  <script src="js/admin-fx.js?v=2"></script>
-  <script src="js/joueurs.js?v=1"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/compte.js?v=7"></script>
+  <script src="js/evenement.js?v=3"></script>
+  <script src="js/quetes.js?v=3"></script>
+  <script src="js/joueurs.js?v=3"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>
