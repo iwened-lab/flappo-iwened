@@ -60,6 +60,8 @@
         api.setBest('snake', best);
       }
       api.reward(Math.floor(score / 10));   // 1 Flappo Money par pomme
+      window.Quetes.partie('snake');
+      window.Quetes.compteur('pommes', Math.floor(score / 10));
     }
 
     function step() {

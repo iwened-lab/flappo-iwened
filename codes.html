@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Flappo Iwened · Codes cadeaux</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#4cc9f0">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://flappo-api.iwen-mahe-bzh.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/codes.css?v=1">
+  <link rel="stylesheet" href="css/intro.css?v=1">
+</head>
+<body class="page-codes">
+  <script src="js/intro.js?v=1"></script>
+  <main class="codes-carte">
+    <img class="logo" src="assets/logo.svg" alt="Flappo Iwened">
+    <h1>Codes cadeaux</h1>
+
+    <section id="connexion" class="hidden">
+      <p class="code-aide">Relie ton compte Flappo pour débloquer tes codes.</p>
+      <form id="formulaire" autocomplete="on">
+        <label>Pseudo<input id="pseudo" type="text" maxlength="16" autocomplete="username"></label>
+        <label>Mot de passe<input id="mdp" type="password" maxlength="128" autocomplete="current-password"></label>
+        <button id="relier" class="code-go" type="submit">RELIER MON COMPTE</button>
+      </form>
+      <p id="message" class="code-msg bad" aria-live="polite"></p>
+    </section>
+
+    <section id="echange" class="hidden">
+      <p id="qui" class="code-qui"></p>
+      <div id="codes"></div>
+      <button id="changer" class="link" type="button">Changer de compte</button>
+    </section>
+
+    <p><a class="code-jouer" href="index.html">▶ Ouvrir le jeu</a></p>
+  </main>
+  <script src="js/core.js?v=4"></script>
+  <script src="js/config.js"></script>
+  <script src="js/codes.js?v=1"></script>
+  <script src="js/codes-page.js?v=1"></script>
+</body>
+</html>

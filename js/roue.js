@@ -40,7 +40,9 @@
     { id: 'superrare', label: 'Super rare', sub: '★★★★', color: '#ec4899', w: 993, level: 5, bird: 'galaxie',
       title: 'Cosmétique Super rare', desc: 'un cosmétique super rare, au hasard' },
     { id: 'ultra', label: 'Ultra rare', sub: '★★★★★', color: '#fbbf24', txt: INK, w: 7, level: 6, bird: 'soleil',
-      title: 'Cosmétique Ultra rare', desc: 'un cosmétique ultra rare, au hasard' }
+      title: 'Cosmétique Ultra rare', desc: 'un cosmétique ultra rare, au hasard' },
+    { id: 'admin', label: 'Admin', sub: 'Abuse', color: '#34c759', txt: '#ffffff', w: 1500, level: 5, bird: 'renan',
+      title: 'Admin Abuse', desc: 'un oiseau de l’événement Admin Abuse (seulement pendant l’événement)' }
   ];
 
   // Roue dorée : que des cosmétiques, au moins rares
@@ -56,7 +58,9 @@
     { id: 'ultra', label: 'Ultra rare', sub: '★★★★★', color: '#fbbf24', txt: INK, w: 3500, level: 6, bird: 'soleil',
       title: 'Cosmétique Ultra rare', desc: 'un cosmétique ultra rare, au hasard' },
     { id: 'intergalactique', label: 'Intergal.', sub: '★★★★★★', color: '#22d3ee', txt: INK, w: 500, level: 6, bird: 'gamer',
-      title: 'Cosmétique Intergalactique', desc: 'un cosmétique intergalactique, au hasard' }
+      title: 'Cosmétique Intergalactique', desc: 'un cosmétique intergalactique, au hasard' },
+    { id: 'admin', label: 'Admin', sub: 'Abuse', color: '#34c759', txt: '#ffffff', w: 1000, level: 6, bird: 'renan',
+      title: 'Admin Abuse', desc: 'un oiseau de l’événement Admin Abuse (seulement pendant l’événement)' }
   ];
 
   const WHEELS = [
@@ -73,6 +77,12 @@
   const pct = (w, total) => (w / total * 100).toLocaleString('fr-FR', { maximumFractionDigits: 3 }) + ' %';
   const mod = (x, m) => ((x % m) + m) % m;
   const fmt = (n) => n.toLocaleString('fr-FR');
+  // « 1 h 05 » ou « 42 min » : le temps qui reste à l'événement
+  const duree = (ms) => {
+    const min = Math.max(0, Math.round(ms / 60000));
+    const h = Math.floor(min / 60), m = min % 60;
+    return h > 0 ? h + ' h ' + String(m).padStart(2, '0') : m + ' min';
+  };
   const isCode = (item) => item.need === 'secret' || item.need === 'secret2';
 
   // Mélange une couleur avec du blanc (t = 0 : la couleur, t = 1 : blanc)
@@ -84,13 +94,20 @@
 
   let host = null, canvas = null, fx = null, fxCtx = null, spinBtn = null, resultEl = null, oddsEl = null,
       moneyEl = null, pointerEl = null, previewEl = null, introEl = null, pickEl = null, base = null;
-  let wheel = WHEELS[0], outs = wheel.outcomes, S = TAU / outs.length;
+  let wheel = WHEELS[0], outs = wheel.outcomes.filter((o) => o.id !== 'admin'), S = TAU / outs.length;
   let angle = 0, spinning = false, kick = 0, parts = [], fxRaf = 0, fxLast = 0;
 
-  // Les poids du tour, avec la potion de chance (× 2 sur chaque case, sauf le malus)
+  // Facteur de chance : potion (× 2) et événement Admin Abuse (× 4), qui se cumulent. Le malus n'est jamais boosté.
+  function facteurChance() {
+    const potion = host && host.luck && host.luck() ? LUCK : 1;
+    const evt = host && host.evenement ? Math.max(1, host.evenement()) : 1;
+    return potion * evt;
+  }
+
+  // Les poids du tour, avec ce facteur sur chaque case sauf le malus
   function weightsNow() {
-    const luck = !!(host && host.luck());
-    return outs.map((o) => (luck && o.id !== 'malus' ? o.w * LUCK : o.w));
+    const f = facteurChance();
+    return outs.map((o) => (f > 1 && o.id !== 'malus' ? o.w * f : o.w));
   }
 
   // Tirage au sort selon les poids : renvoie l'indice de la case
@@ -265,11 +282,17 @@
     moneyEl.append(U.coin(26), ' ' + host.money());
   }
 
-  // Le texte au-dessus de la roue : prix du tour, et la potion si elle est active
+  // Le texte au-dessus de la roue : le prix, puis ce qui booste les chances (Admin Abuse, potion)
   function refreshText() {
     spinBtn.textContent = 'TOURNER · ' + fmt(wheel.cost) + ' FM';
-    introEl.textContent = wheel.intro + (host.luck()
-      ? ' Potion de chance active : chances × 2 sur chaque case, sauf le malus.'
+    const potion = !!(host && host.luck && host.luck());
+    const evt = host && host.evenement ? Math.max(1, host.evenement()) : 1;
+    const restant = evt > 1 && window.Evenement ? window.Evenement.restant() : 0;
+    const boosts = [];
+    if (evt > 1) boosts.push('Admin Abuse' + (restant > 0 ? ' (encore ' + duree(restant) + ')' : ''));
+    if (potion) boosts.push('potion de chance');
+    introEl.textContent = wheel.intro + (boosts.length
+      ? ' Chances ×' + facteurChance() + ' : ' + boosts.join(' + ') + '. Le malus n’est jamais boosté.'
       : '');
   }
 
@@ -286,10 +309,16 @@
     }
   }
 
+  // Les parts de la roue : la part Admin Abuse n'existe que pendant l'événement
+  function outcomesNow() {
+    const evt = host && host.evenement ? host.evenement() > 1 : false;
+    return wheel.outcomes.filter((o) => o.id !== 'admin' || evt);
+  }
+
   function setWheel(id) {
     if (spinning) return;
     wheel = WHEELS.find((w) => w.id === id) || WHEELS[0];
-    outs = wheel.outcomes;
+    outs = outcomesNow();
     S = TAU / outs.length;
     buildBase();
     drawPick();
@@ -306,7 +335,7 @@
     const all = [];
     for (const [kind, list] of [['bird', A.BIRDS], ['acc', A.ACCESSORIES], ['pipe', A.PIPES], ['bg', A.BACKGROUNDS]]) {
       for (const it of list) {
-        if (it.r === rid && !isCode(it)) all.push({ kind: kind, item: it });
+        if (it.r === rid && !isCode(it) && it.need !== 'event') all.push({ kind: kind, item: it });
       }
     }
     const k = Math.min(n, all.length);
@@ -505,6 +534,8 @@
     // à l'ouverture de la fenêtre : solde, texte, légende et choix de roue à jour
     render: function () {
       showMoney();
+      // la part Admin Abuse apparaît ou disparaît selon l'événement, au moment où la roue s'ouvre
+      if (!spinning) { outs = outcomesNow(); S = TAU / outs.length; buildBase(); }
       refreshText();
       drawPick();
       buildOdds();

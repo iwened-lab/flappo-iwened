@@ -1,4 +1,4 @@
-/* Boutique : tout ce qui n'est pas encore dans ton casier. On y achète avec la Flappo Money gagnée en jouant,
+/* Boutique : tous les cosmétiques ; ceux de ton casier restent affichés avec « Possédé ». On y achète avec la Flappo Money gagnée en jouant,
  * on y achète des potions (chance à la roue), et on y fusionne deux oiseaux du casier (onglet Fusion).
  * Elle s'ouvre avec le premier code de la calculatrice. Le prix vient de chaque cosmétique (champ price).
  * Les cosmétiques à code secret ne sont pas en vente.
@@ -92,15 +92,13 @@
     }
 
     const spec = TABS.find((t) => t.id === tab);
-    let shown = 0;
     for (const item of spec.list) {
-      if (host.unlocked(item, tab)) continue;      // déjà dans ton casier
-      shown++;
+      const possede = host.unlocked(item, tab);
       const price = priceOf(tab, item);
       const rar = U.rarityOf(item);
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = 'card ' + rar.id + ' locked';
+      card.className = 'card ' + rar.id + (possede ? ' possede' : ' locked');
       card.style.borderColor = rar.color;
       card.appendChild(window.Atelier.preview(tab, item, cur));
 
@@ -111,10 +109,15 @@
       const name = document.createElement('b');
       name.textContent = item.name;
       const state = document.createElement('small');
-      if (price) {
+      if (possede) {
+        state.className = 'possede-txt';
+        state.textContent = '✓ Possédé';
+      } else if (price) {
         state.append('Acheter · ', U.coin(14), ' ' + price);
       } else if (isCode(item)) {
         state.innerHTML = U.icon('lock') + ' Code secret';
+      } else if (item.need === 'event') {
+        state.innerHTML = U.icon('lock') + ' Admin Abuse seulement';
       } else if (item.need === 'none') {
         state.innerHTML = U.icon('wheel') + ' Roue uniquement';
       } else {
@@ -123,10 +126,13 @@
       card.append(tag, name, state);
 
       card.addEventListener('click', () => {
+        if (possede) { host.toast('Déjà à toi : équipe-le dans le Casier'); return; }
         if (!price) {
           host.toast(isCode(item)
             ? 'Ce cosmétique se débloque avec un code secret'
-            : item.need === 'none'
+            : item.need === 'event'
+              ? 'Ce cosmétique sort pendant l’événement Admin Abuse'
+              : item.need === 'none'
               ? 'Ce cosmétique sort à la Roue'
               : 'Atteins ' + item.need + ' au meilleur score de Flappo');
           return;
@@ -134,12 +140,6 @@
         if (host.buy(tab, item, price)) render();
       });
       host.grid.appendChild(card);
-    }
-    if (!shown) {
-      const p = document.createElement('p');
-      p.className = 'muted casier-empty';
-      p.textContent = 'Tout est déjà dans ton casier dans cet onglet !';
-      host.grid.appendChild(p);
     }
   }
 

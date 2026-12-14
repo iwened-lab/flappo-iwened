@@ -66,7 +66,14 @@
       best = api.getBest('flappo');
     }
 
-    function flap() { bird.vy = -FLAP; }
+    // Cheveux (skin Renan) : un ressort qui suit la vitesse de l'oiseau avec un peu de retard, et rebondit à chaque saut
+    let cheveux = 0, cheveuxV = 0;
+    function bougerCheveux(dt) {
+      const vise = Math.max(-1.2, Math.min(1.2, (state === PLAY || state === DEAD ? bird.vy : Math.cos(t * 3.5) * 110) / 420));
+      cheveuxV += ((vise - cheveux) * 170 - cheveuxV * 11) * Math.min(dt, 0.033);
+      cheveux += cheveuxV * Math.min(dt, 0.033);
+    }
+    function flap() { bird.vy = -FLAP; cheveuxV -= 5; }
 
     function tap() {
       if (state === READY) { state = PLAY; flap(); }
@@ -106,6 +113,9 @@
     }
 
     function die() {
+      if (state === DEAD) return;
+      window.Quetes.partie('flappo');
+      window.Quetes.compteur('tuyaux', score);
       state = DEAD;
       deadT = 0;
       shake = 1;
@@ -120,6 +130,7 @@
 
     function update(dt) {
       t += dt;
+      bougerCheveux(dt);
       if (shake > 0) shake = Math.max(0, shake - dt * 3);
       if (pop > 0) pop = Math.max(0, pop - dt * 4);
       const gy = groundY();
@@ -246,6 +257,7 @@
         bird: ch.bird,
         acc: ch.acc.id,
         flap: dead ? 0 : Math.sin(time * 24),
+        hair: cheveux,
         dead: dead,
         t: low ? 0 : time          // le temps fait tourner les étincelles des raretés
       });

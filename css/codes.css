@@ -1,0 +1,75 @@
+/* Codes cadeaux : le formulaire (dans le jeu) et la page codes.html */
+
+.code-boite { display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.code-aide { margin: 0 0 4px; font-weight: 700; color: var(--muted); }
+.code-champ {
+  width: 100%;
+  padding: 14px 10px;
+  text-align: center;
+  font: 900 24px ui-monospace, Consolas, monospace;
+  letter-spacing: 2px;
+  color: var(--ink);
+  background: #ffffff;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+}
+.code-champ:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+.code-champ.secoue { animation: code-secoue 0.35s ease; }
+@keyframes code-secoue { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.code-go {
+  width: 100%;
+  padding: 13px;
+  font: 900 20px var(--font);
+  color: #ffffff;
+  background: #2fb457;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.code-go:hover { filter: brightness(1.07); }
+.code-go:active { transform: scale(0.97); }
+.code-go:disabled { opacity: 0.6; cursor: default; }
+.code-msg { margin: 8px 0 0; font-weight: 900; font-size: 18px; color: #1f8a43; min-height: 1.2em; }
+.code-msg.bad { color: #d6332a; font-size: 15px; }
+.code-suite, .code-qui { margin: 6px 0; font-weight: 700; font-size: 14px; color: var(--muted); }
+.code-apercu { display: flex; flex-direction: column; align-items: center; animation: code-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.code-apercu canvas { width: 140px; height: 110px; }
+.code-symbole { font-size: 64px; line-height: 1.2; }
+@keyframes code-pop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* La page seule */
+body.page-codes {
+  display: flex;
+  padding: 16px;
+  overflow: auto;
+  background: linear-gradient(180deg, #8fdcff, #d9f4ff 60%, #fff7d6) fixed;
+}
+.codes-carte {
+  margin: auto;
+  width: min(94vw, 420px);
+  padding: 22px;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 26px;
+  box-shadow: 0 14px 34px rgba(45, 42, 62, 0.2);
+  text-align: center;
+}
+.codes-carte h1 { margin: 6px 0 12px; font-size: 24px; }
+.codes-carte label { display: block; margin: 0 0 10px; text-align: left; font-weight: 700; font-size: 13px; color: var(--muted); }
+.codes-carte label input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 11px 12px;
+  font: 700 16px var(--font);
+  color: var(--ink);
+  background: #ffffff;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+}
+.code-jouer { font-weight: 900; color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .code-apercu, .code-champ.secoue { animation: none; }
+}

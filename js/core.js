@@ -54,8 +54,10 @@
     { id: 'gamer', name: 'Gamer', r: 'intergalactique', need: 'none', price: 25000, body: '#1e1b4b', belly: '#f2c9a0', wing: '#312e81', tail: '#0f0d2e', pattern: 'glow', dot: '#22d3ee', stars: true, look: 'headset' },
     // Dessins de Iwen (raretés et prix provisoires) : le diable (cornes), Myshoo l'ange (auréole), Guignolo (lunettes et cheveux noirs)
     { id: 'diable', name: 'Diable', r: 'superrare', need: 'none', price: 4000, body: '#ed1c24', belly: '#ffc2c2', wing: '#b5121b', tail: '#7a0a10', look: 'diable' },
-    { id: 'ange', name: 'Myshoo', r: 'superrare', need: 'none', price: 4000, body: '#ffa86a', belly: '#ffd2a6', wing: '#ffc08a', tail: '#e8905a', look: 'ange', beak: '#ffa86a' },
-    { id: 'guignolo', name: 'Guignolo', r: 'epique', need: 'none', price: 1500, body: '#ffa366', belly: '#ffd2a8', wing: '#ff9150', tail: '#c06a35', look: 'guignolo', beak: '#ffa366' }
+    { id: 'ange', name: 'Myshoo', r: 'superrare', need: 'event', price: 0, body: '#ffa86a', belly: '#ffd2a6', wing: '#ffc08a', tail: '#e8905a', look: 'ange', beak: '#ffa86a' },
+    { id: 'guignolo', name: 'Guignolo', r: 'epique', need: 'event', price: 0, body: '#ffa366', belly: '#ffd2a8', wing: '#ff9150', tail: '#c06a35', look: 'guignolo', beak: '#ffa366' },
+    // Dessin de Iwen : Renan, peau bronzée, grandes boucles noires qui partent derrière et mèche blonde
+    { id: 'renan', name: 'Renan', r: 'ultra', need: 'event', price: 0, body: '#b97a56', belly: '#cd9672', wing: '#a96b49', tail: '#8a5337', look: 'renan', beak: '#ff9f1c' }
   ];
 
   const ACCESSORIES = [
@@ -184,9 +186,12 @@
     check: '<circle cx="12" cy="12" r="9.5" fill="#6ddc8a" stroke="#2d2a3e" stroke-width="1.6"/><path d="M7.4 12.4 10.4 15.4 16.6 9" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
     sparkle: '<path d="M12 2.5 14 10l7.5 2-7.5 2-2 7.5-2-7.5-7.5-2 7.5-2Z" fill="#fde047" stroke="#2d2a3e" stroke-width="1.4" stroke-linejoin="round"/>',
     calc: '<rect x="5" y="2.5" width="14" height="19" rx="2.2" fill="#c9d3e6" stroke="#2d2a3e" stroke-width="1.6"/><rect x="7.5" y="5" width="9" height="4.5" rx="0.8" fill="#b8f08a" stroke="#2d2a3e" stroke-width="1.3"/><rect x="7.4" y="11.6" width="2.8" height="2.6" rx="0.6" fill="#ff9f1c" stroke="#2d2a3e" stroke-width="1"/><rect x="10.6" y="11.6" width="2.8" height="2.6" rx="0.6" fill="#ffffff" stroke="#2d2a3e" stroke-width="1"/><rect x="13.8" y="11.6" width="2.8" height="2.6" rx="0.6" fill="#ffffff" stroke="#2d2a3e" stroke-width="1"/><rect x="7.4" y="15.6" width="2.8" height="2.6" rx="0.6" fill="#ffffff" stroke="#2d2a3e" stroke-width="1"/><rect x="10.6" y="15.6" width="2.8" height="2.6" rx="0.6" fill="#ffffff" stroke="#2d2a3e" stroke-width="1"/><rect x="13.8" y="15.6" width="2.8" height="2.6" rx="0.6" fill="#6ddc8a" stroke="#2d2a3e" stroke-width="1"/>',
+    net: '<path d="M5 9h14l-2 9H7Z" fill="#7dd3fc" stroke="#2d2a3e" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 9l1 9M12 9v9M15 9l-1 9" stroke="#2d2a3e" stroke-width="1"/><path d="M4 9h16" stroke="#2d2a3e" stroke-width="2" stroke-linecap="round"/>',
+    trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0Z" fill="#ffd43b" stroke="#2d2a3e" stroke-width="1.5" stroke-linejoin="round"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 4.4M17 6h2.5a2.5 2.5 0 0 1-2.6 4.4" fill="none" stroke="#2d2a3e" stroke-width="1.5"/><rect x="10.5" y="14" width="3" height="4" fill="#ffd43b" stroke="#2d2a3e" stroke-width="1.3"/><rect x="7.5" y="18" width="9" height="2.6" rx="1" fill="#c98a4b" stroke="#2d2a3e" stroke-width="1.3"/>',
     drawer: '<rect x="3" y="3" width="18" height="18" rx="2.2" fill="#c98a4b" stroke="#2d2a3e" stroke-width="1.6"/><rect x="5.5" y="5.5" width="13" height="5" rx="1" fill="#e9b07a" stroke="#2d2a3e" stroke-width="1.2"/><rect x="5.5" y="13.5" width="13" height="5" rx="1" fill="#e9b07a" stroke="#2d2a3e" stroke-width="1.2"/><rect x="10.5" y="7.6" width="3" height="1.3" rx="0.6" fill="#2d2a3e"/><rect x="10.5" y="15.6" width="3" height="1.3" rx="0.6" fill="#2d2a3e"/>',
     cart: '<path d="M2.5 4h2.6l2.3 10.4h10.4l2.2-7.4H6.3" fill="none" stroke="#2d2a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.6 8.5h13.6l-2.1 6.2H8.6Z" fill="#ff9f1c" stroke="#2d2a3e" stroke-width="1.5" stroke-linejoin="round"/><circle cx="9" cy="19.6" r="1.7" fill="#2d2a3e"/><circle cx="17" cy="19.6" r="1.7" fill="#2d2a3e"/>',
     bolt: '<path d="M13.5 2.5 4.5 13.5h6.2l-1.2 8 9-11.2h-6.2Z" fill="#fde047" stroke="#2d2a3e" stroke-width="1.6" stroke-linejoin="round"/>',
+    gift: '<rect x="3.5" y="9" width="17" height="12" rx="1.5" fill="#ff8fd0" stroke="#2d2a3e" stroke-width="1.6"/><rect x="2.5" y="7" width="19" height="4.2" rx="1" fill="#ff5d5d" stroke="#2d2a3e" stroke-width="1.6"/><rect x="10.4" y="7" width="3.2" height="14" fill="#ffd43b" stroke="#2d2a3e" stroke-width="1.2"/><path d="M12 7C9 7 6.8 5.8 7.3 4.1S11 3.2 12 7Zm0 0c3 0 5.2-1.2 4.7-2.9S13 3.2 12 7Z" fill="#ffd43b" stroke="#2d2a3e" stroke-width="1.4" stroke-linejoin="round"/>',
     potion: '<rect x="9" y="2.5" width="6" height="4" rx="1" fill="#c98a4b" stroke="#2d2a3e" stroke-width="1.4"/><path d="M9.5 6.5v3.2L5.2 16.5a4.5 4.5 0 0 0 3.9 5.5h5.8a4.5 4.5 0 0 0 3.9-5.5L14.5 9.7V6.5Z" fill="#e0fbff" stroke="#2d2a3e" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.3 14.6h11.4l1.2 2.3-1.5 4.7H6.6l-1.5-4.7Z" fill="#22d3ee"/>',
     backspace: '<path d="M9.5 5H20.5v14H9.5L3.5 12Z" fill="#ff8fd0" stroke="#2d2a3e" stroke-width="1.6" stroke-linejoin="round"/><path d="M13 9.5l4.5 5M17.5 9.5l-4.5 5" stroke="#2d2a3e" stroke-width="2" stroke-linecap="round"/>',
     minus: '<circle cx="12" cy="12" r="9.5" fill="#ff5d5d" stroke="#2d2a3e" stroke-width="1.6"/><path d="M7.5 12h9" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>',
@@ -399,20 +404,83 @@
     g.globalAlpha = 1;
   };
 
+  // ---------- Les cheveux de Renan ----------
+  // Chaque boucle : [x, y, taille, souplesse] en rayons d'oiseau. La souplesse dit à quel point elle suit le saut.
+  const BOUCLES_ARRIERE = [[-1.05, -0.55, 0.36, 0.7], [-1.34, -0.3, 0.28, 0.9], [-1.24, 0.02, 0.24, 0.9], [-1.48, -0.58, 0.22, 1], [-1.02, 0.22, 0.19, 0.7], [-1.57, -0.08, 0.17, 1]];
+  const BOUCLES_TETE = [[-1.1, -0.76, 0.24, 0.85], [-0.66, -1.2, 0.22, 0.65], [-0.24, -1.36, 0.22, 0.55], [0.22, -1.38, 0.2, 0.45], [0.6, -1.24, 0.18, 0.5],
+    [-0.92, -0.6, 0.3, 0.45], [-0.72, -0.94, 0.36, 0.45], [-0.38, -1.13, 0.37, 0.3], [0.02, -1.2, 0.36, 0.2], [0.42, -1.13, 0.34, 0.2], [0.77, -0.94, 0.28, 0.25],
+    [0.97, -0.7, 0.19, 0.35], [-0.58, -0.84, 0.29, 0.25], [-0.18, -0.94, 0.29, 0.1], [0.2, -0.94, 0.23, 0.1], [-1.02, -0.34, 0.2, 0.6], [0.94, -0.52, 0.11, 0.55]];
+  const MECHE_BLONDE = [[-0.15, -1.03, 0.14, 0.15], [0.0, -1.22, 0.17, 0.25], [0.22, -1.37, 0.15, 0.4], [0.46, -1.41, 0.12, 0.5]];
+  // petites boucles détachées, dessinées en anneaux
+  const ANNEAUX_ARRIERE = [[-1.74, -0.38, 0.11, 1], [-1.62, 0.2, 0.11, 1], [-1.27, 0.37, 0.1, 0.8], [-1.4, -0.86, 0.12, 1]];
+  const ANNEAUX_TETE = [[-0.52, -1.52, 0.1, 0.7], [0.4, -1.57, 0.1, 0.6], [0.92, -1.12, 0.1, 0.5]];
+
+  // Position d'une boucle : en montant, les cheveux restent en arrière et en bas ; en tombant, ils se soulèvent
+  function placeBoucle(c, i, r, balance, t) {
+    const f = c[3];
+    const frisson = Math.sin(t * 11 + i * 1.7) * 0.024 * (0.35 + Math.abs(balance)) * f;
+    return [(c[0] - Math.abs(balance) * 0.08 * f + frisson * 0.6) * r, (c[1] - balance * 0.24 * f + frisson) * r, c[2] * r];
+  }
+  function anneaux(g, liste, r, balance, t, lw) {
+    liste.forEach((c, i) => {
+      const p = placeBoucle(c, i + 3, r, balance, t);
+      for (const trait of [[INK, lw * 1.7], ['#18141d', lw * 0.8]]) {
+        g.strokeStyle = trait[0];
+        g.lineWidth = trait[1];
+        g.beginPath();
+        g.arc(p[0], p[1], p[2], 0, Math.PI * 2);
+        g.stroke();
+      }
+    });
+  }
+  // Une masse de boucles : le contour d'abord, puis le remplissage par-dessus, puis le dessin de chaque boucle
+  function boucles(g, liste, r, balance, t, lw, couleur, reflet) {
+    const pts = liste.map((c, i) => placeBoucle(c, i, r, balance, t));
+    g.strokeStyle = INK;
+    g.lineWidth = lw * 1.8;
+    for (const p of pts) {
+      g.beginPath();
+      g.arc(p[0], p[1], p[2], 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.fillStyle = couleur;
+    for (const p of pts) {
+      g.beginPath();
+      g.arc(p[0], p[1], p[2], 0, Math.PI * 2);
+      g.fill();
+    }
+    g.strokeStyle = reflet;
+    g.lineWidth = Math.max(1, lw * 0.55);
+    pts.forEach((p, i) => {
+      const a = i * 2.1;
+      g.beginPath();
+      g.arc(p[0], p[1], p[2] * 0.66, a, a + Math.PI * 1.25);
+      g.stroke();
+      g.beginPath();
+      g.arc(p[0] + Math.cos(a) * p[2] * 0.08, p[1] + Math.sin(a) * p[2] * 0.08, p[2] * 0.32, a + 1.6, a + Math.PI * 1.9);
+      g.stroke();
+    });
+  }
+
   // ---------- L'oiseau ----------
   // Les skins secrets reprennent les dessins de l'utilisateur : Furry (chat orange en colère)
   // et Asterion (visage en dessin simplifié : cheveux bruns en bataille, barbe, yeux bruns, sweat rouge).
   // Motifs (pattern) : spots (taches), stripes (rayures), gradient, rainbow, glow (halo), crystal (facettes).
   U.drawBird = function (g, o) {
-    const r = o.r, b = o.bird;
+    const b = o.bird;
+    const look = b.look || '';
+    // les cheveux de Renan débordent : un peu plus petit dans les vignettes (pas pendant le jeu)
+    const vignette = look === 'renan' && o.hair === undefined;
+    const r = vignette ? o.r * 0.9 : o.r;
     const lw = Math.max(2, r * 0.15);
     const flap = o.flap || 0;
-    const look = b.look || '';
     const pat = b.pattern || '';
     const BROWN = '#2a1d15';
+    // mouvement des cheveux : le ressort du jeu, sinon la vitesse, sinon un petit flottement
+    const balance = o.hair !== undefined ? o.hair : (o.vy !== undefined ? o.vy / 420 : Math.sin((o.t || 0) * 3.2) * 0.25);
 
     g.save();
-    g.translate(o.x, o.y);
+    g.translate(o.x + (vignette ? r * 0.16 : 0), o.y + (vignette ? r * 0.12 : 0));
     g.rotate(o.rot || 0);
     g.lineJoin = 'round';
     g.lineCap = 'round';
@@ -421,6 +489,14 @@
 
     // auras et étincelles de la rareté (derrière l'oiseau)
     U.aura(g, r, b.r, o.t || 0);
+
+    // cheveux de Renan qui partent derrière la tête (sous la queue et le corps)
+    if (look === 'renan') {
+      anneaux(g, ANNEAUX_ARRIERE, r, balance, o.t || 0, lw);
+      boucles(g, BOUCLES_ARRIERE, r, balance, o.t || 0, lw, '#18141d', '#4d4360');
+      g.strokeStyle = INK;
+      g.lineWidth = lw;
+    }
 
     // queue
     g.fillStyle = b.tail;
@@ -626,14 +702,23 @@
     // aile qui bat (le chat furry n'en a pas, comme sur le dessin)
     if (look !== 'furry') {
       g.save();
-      g.translate(-r * 0.22, r * 0.08);
+      g.translate(-r * (look === 'renan' ? 0.42 : 0.22), r * (look === 'renan' ? 0.25 : 0.08));
       g.rotate(-0.2 + flap * 0.65);
       g.fillStyle = b.wing;
       g.beginPath();
-      g.ellipse(0, 0, r * 0.6, r * 0.34, 0, 0, Math.PI * 2);
+      g.ellipse(0, 0, r * (look === 'renan' ? 0.54 : 0.6), r * (look === 'renan' ? 0.33 : 0.34), 0, 0, Math.PI * 2);
       g.fill();
       g.stroke();
       g.restore();
+    }
+
+    // le dessus des cheveux de Renan et sa mèche blonde (avant l'œil, qui reste bien visible)
+    if (look === 'renan') {
+      anneaux(g, ANNEAUX_TETE, r, balance, o.t || 0, lw);
+      boucles(g, BOUCLES_TETE, r, balance, o.t || 0, lw, '#18141d', '#4d4360');
+      boucles(g, MECHE_BLONDE, r, balance, o.t || 0, lw * 0.6, '#ffc93c', '#fff3b0');
+      g.strokeStyle = INK;
+      g.lineWidth = lw;
     }
 
     // cheveux bruns en bataille de Asterion (sur la tête, avant l'œil)
@@ -712,7 +797,29 @@
     }
 
     // bec court (le skin Furry n'en a pas)
-    if (look !== 'furry') {
+    if (look === 'renan') {
+      // bec pointu, comme sur le dessin, avec la ligne de la bouche
+      g.fillStyle = b.beak;
+      g.beginPath();
+      g.moveTo(r * 0.82, -r * 0.08);
+      g.quadraticCurveTo(r * 1.2, -r * 0.06, r * 1.46, r * 0.14);
+      g.quadraticCurveTo(r * 1.14, r * 0.32, r * 0.8, r * 0.28);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.lineWidth = lw * 0.6;
+      g.beginPath();
+      g.moveTo(r * 0.84, r * 0.11);
+      g.lineTo(r * 1.34, r * 0.15);
+      g.stroke();
+      // sourcil
+      g.lineWidth = lw * 1.1;
+      g.beginPath();
+      g.moveTo(ex - er * 0.75, ey - er * 1.16);
+      g.quadraticCurveTo(ex, ey - er * 1.42, ex + er * 0.8, ey - er * 1.0);
+      g.stroke();
+      g.lineWidth = lw;
+    } else if (look !== 'furry') {
       g.fillStyle = b.beak || '#ff9f1c';
       g.beginPath();
       g.moveTo(r * 0.86, -r * 0.1);

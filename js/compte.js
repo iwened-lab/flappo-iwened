@@ -22,7 +22,9 @@
     sending: false,
     etat: '',            // état affiché : « Sauvegardé à 10:32 », « Envoi… », etc.
     timer: 0,
-    form: 'connexion'    // onglet du formulaire : 'connexion' ou 'creation'
+    form: 'connexion',   // onglet du formulaire : 'connexion' ou 'creation'
+    recus: [],           // récompenses appliquées sur ce PC, à accuser avec la prochaine sauvegarde
+    inscription: ''      // ce que demande l'inscription : 'code', 'ouvertes' ou 'fermees'
   };
 
   // ---------- Outils ----------
@@ -63,9 +65,7 @@
     return (test || window.FLAPPO_API || '').replace(/\/+$/, '');
   }
   function setMsg(texte, mauvais) {
-    // le message s'affiche dans le panneau admin si c'est lui qui est ouvert
-    const adminOuvert = $('admin') && !$('admin').classList.contains('hidden');
-    const m = (adminOuvert && $('admMsg')) || $('compteStatus');
+    const m = $('compteStatus');
     if (!m) return;
     m.textContent = texte || '';
     m.classList.toggle('bad', !!mauvais);
@@ -100,6 +100,47 @@
     return lire('flappo.money', 0) > 0 || lire('best.flappo', 0) > 0 || [].concat(lire('flappo.owned', [])).length > 0;
   }
 
+  // Numéro de cet appareil, tiré au hasard une fois (hors de la sauvegarde du jeu) : un seul compte par appareil
+  function appareil() {
+    let a = localStorage.getItem('appareil.v1') || '';
+    if (!/^[0-9a-f]{32}$/.test(a)) {
+      const t = new Uint8Array(16);
+      crypto.getRandomValues(t);
+      a = Array.from(t, (b) => b.toString(16).padStart(2, '0')).join('');
+      try { localStorage.setItem('appareil.v1', a); } catch (e) { /* stockage bloqué */ }
+    }
+    return a;
+  }
+
+  // ---------- Présence (qui est connecté en ce moment) ----------
+  // Un battement par minute tant que le compte est connecté : le serveur sait ainsi qui est là
+  let presenceTimer = null;
+  async function battement() {
+    if (!state.session || !base()) return;
+    const r = await appel('POST', '/api/presence', undefined, true);
+    if (r.status === 401 || r.status === 403) expirer(r.data.erreur || 'Session terminée : reconnecte-toi.');
+  }
+  function demarrerPresence() {
+    if (presenceTimer || !state.session) return;
+    battement();
+    presenceTimer = setInterval(battement, 60 * 1000);
+  }
+  function arreterPresence() {
+    clearInterval(presenceTimer);
+    presenceTimer = null;
+  }
+
+  // Le profil envoyé avant l'ajout du skin le plus rare est ancien sur le serveur.
+  // On le renvoie une fois par compte et par appareil, seulement si l'appareil a une progression
+  // (une sauvegarde vide ne doit jamais partir). Clé « profil.v2: » : hors de la sauvegarde du jeu.
+  function profilKey() {
+    return 'profil.v2:' + (state.session ? state.session.pseudo : '');
+  }
+  function renvoyerProfilUneFois() {
+    if (!state.session || localStorage.getItem(profilKey()) || !progressionLocale()) return;
+    touch();
+  }
+
   // ---------- Session ----------
   function lireSession() {
     try {
@@ -110,6 +151,7 @@
   }
   function ecrireSession(s) {
     state.session = s;
+    if (s) demarrerPresence(); else arreterPresence();
     try {
       if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
       else localStorage.removeItem(SESSION_KEY);
@@ -222,11 +264,14 @@
     state.pending = false;
     state.etat = 'envoi…';
     majEtat();
-    const r = await appel('PUT', '/api/sauvegarde', { donnees: sauvegardeLocale(), profil: profilLocal() }, true);
+    const envoyes = state.recus.slice();
+    const r = await appel('PUT', '/api/sauvegarde', { donnees: sauvegardeLocale(), profil: profilLocal(), recus: envoyes }, true);
     state.sending = false;
     if (r.status === 401) { expirer('Session expirée : reconnecte-toi pour sauvegarder ta progression.'); return; }
     if (r.status === 200) {
+      state.recus = state.recus.filter((id) => envoyes.indexOf(id) < 0);
       state.etat = 'sauvegardé à ' + heure();
+      try { localStorage.setItem(profilKey(), '1'); } catch (e) { /* stockage bloqué */ }
       if (state.pending) state.timer = setTimeout(envoyer, SYNC_DELAY);
     } else {
       state.pending = true;
@@ -244,9 +289,37 @@
         method: 'PUT',
         keepalive: true,
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + state.session.jeton },
-        body: JSON.stringify({ donnees: sauvegardeLocale(), profil: profilLocal() })
+        body: JSON.stringify({ donnees: sauvegardeLocale(), profil: profilLocal(), recus: state.recus.slice() })
       });
     } catch (e) { /* tant pis : le prochain lancement renverra tout */ }
+  }
+
+  // ---------- Récompenses reçues (ajouts de l'admin, trophées) ----------
+  // Chaque récompense est appliquée une seule fois sur ce PC (mémorisé à part, hors sauvegarde),
+  // puis accusée par la prochaine sauvegarde : celle qui contient son effet. Pas de double versement.
+  function cleRecus() { return 'recus.v1:' + (state.session ? state.session.pseudo : ''); }
+  function lireRecus() {
+    try { return [].concat(JSON.parse(localStorage.getItem(cleRecus()) || '[]')); } catch (e) { return []; }
+  }
+  function ecrireRecus(liste) {
+    try { localStorage.setItem(cleRecus(), JSON.stringify(liste.slice(-300))); } catch (e) { /* stockage bloqué */ }
+  }
+  async function recevoirRecompenses() {
+    if (!state.session || !window.FlappoJeu) return;
+    const r = await appel('GET', '/api/recompenses', undefined, true);
+    if (r.status !== 200 || !r.data || !Array.isArray(r.data.recompenses)) return;
+    const vus = lireRecus();
+    let nouvelles = false;
+    r.data.recompenses.forEach((rec) => {
+      if (vus.indexOf(rec.id) < 0) {
+        window.FlappoJeu.appliquer(rec);
+        vus.push(rec.id);
+        nouvelles = true;
+      }
+      if (state.recus.indexOf(rec.id) < 0) state.recus.push(rec.id);
+    });
+    if (nouvelles) ecrireRecus(vus);
+    if (state.recus.length) touch();
   }
 
   // Après connexion : si le compte a déjà une sauvegarde, elle remplace celle de ce PC
@@ -277,8 +350,10 @@
     return true;
   }
 
-  async function connecter(pseudo, mdp, nouveau) {
-    const r = await appel('POST', nouveau ? '/api/inscription' : '/api/connexion', { pseudo: pseudo, motDePasse: mdp });
+  async function connecter(pseudo, mdp, nouveau, code) {
+    const corps = { pseudo: pseudo, motDePasse: mdp, appareil: appareil() };
+    if (nouveau && code) corps.code = code;
+    const r = await appel('POST', nouveau ? '/api/inscription' : '/api/connexion', corps);
     if (r.status !== 200 && r.status !== 201) { setMsg(r.data.erreur || 'Connexion impossible.', true); return; }
     ecrireSession({ jeton: r.data.jeton, pseudo: r.data.pseudo, role: r.data.role });
     setMsg('');
@@ -310,6 +385,8 @@
     const r = await appel('GET', '/api/moi', undefined, true);
     if (r.status === 200) {
       ecrireSession(Object.assign({}, state.session, { pseudo: r.data.pseudo, role: r.data.role }));
+      renvoyerProfilUneFois();
+      recevoirRecompenses();
     } else if (r.status === 401 || r.status === 403) {
       expirer(r.data.erreur || 'Session terminée : reconnecte-toi.');
     }
@@ -327,14 +404,28 @@
     corps.appendChild(state.session ? vueCompte() : vueConnexion());
   }
 
+  async function chargerInscription() {
+    const r = await appel('GET', '/api/inscription', undefined, false);
+    if (r.status !== 200) return;
+    state.inscription = r.data.mode;
+    if (!state.session && state.form === 'creation') render();
+  }
+
   function vueConnexion() {
     const grille = el('div', 'adm-grid');
     const boite = el('section', 'adm-box adm-wide');
     const creation = state.form === 'creation';
-    boite.appendChild(el('h3', '', creation ? 'Créer un compte' : 'Se connecter'));
-    const onglets = el('div', 'adm-row');
-    onglets.appendChild(bouton('Se connecter', () => { state.form = 'connexion'; render(); }));
-    onglets.appendChild(bouton('Créer un compte', () => { state.form = 'creation'; render(); }));
+    const onglets = el('div', 'adm-segments');
+    [['connexion', 'Se connecter'], ['creation', 'Créer un compte']].forEach(([id, nom]) => {
+      const b = el('button', (id === 'creation') === creation ? 'on' : '', nom);
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        state.form = id;
+        if (id === 'creation') state.inscription = '';
+        render();
+      });
+      onglets.appendChild(b);
+    });
     boite.appendChild(onglets);
 
     const pseudo = champ('Pseudo (3 à 16 : lettres, chiffres, _ ou -)', 'text', { autocomplete: 'username', maxlength: '16' });
@@ -342,6 +433,20 @@
       { autocomplete: creation ? 'new-password' : 'current-password', maxlength: '128' });
     boite.appendChild(pseudo.wrap);
     boite.appendChild(mdp.wrap);
+    // code d'invitation : demandé seulement si l'admin l'exige
+    let invitation = null;
+    if (creation) {
+      if (!state.inscription) chargerInscription();
+      if (state.inscription === 'fermees') {
+        boite.appendChild(el('p', 'acc-line', 'Les inscriptions sont fermées pour le moment.'));
+        grille.appendChild(boite);
+        return grille;
+      }
+      if (state.inscription !== 'ouvertes') {
+        invitation = champ('Code d’invitation (demande-le à l’admin)', 'text', { autocomplete: 'off', maxlength: '20', placeholder: 'INV-XXXX-XXXX', autocapitalize: 'characters' });
+        boite.appendChild(invitation.wrap);
+      }
+    }
 
     const go = bouton(creation ? 'Créer mon compte' : 'Me connecter', async () => {
       const p = pseudo.input.value.trim();
@@ -349,9 +454,11 @@
       if (!PSEUDO_RE.test(p)) { setMsg('Pseudo : 3 à 16 caractères, lettres, chiffres, _ ou - seulement.', true); return; }
       if (creation && (m.length < 8 || m.length > 128)) { setMsg('Mot de passe : entre 8 et 128 caractères.', true); return; }
       if (!creation && m.length === 0) { setMsg('Écris ton mot de passe.', true); return; }
+      const code = invitation ? invitation.input.value.trim() : '';
+      if (invitation && !code) { setMsg('Écris ton code d’invitation.', true); return; }
       go.disabled = true;
       setMsg(creation ? 'Création du compte…' : 'Connexion…');
-      await connecter(p, m, creation);
+      await connecter(p, m, creation, code);
       go.disabled = false;
     }, 'wide');
     mdp.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go.click(); });
@@ -381,15 +488,36 @@
     boite.appendChild(el('p', 'acc-line', 'Objet le plus rare : ' +
       (p.cosmetique ? p.cosmetique + ' (' + p.rarete + ', ' + p.obtention + ')' : 'aucun pour l\'instant')));
     boite.appendChild(el('p', 'acc-line', p.nbCosmetiques + ' cosmétique(s) débloqué(s)'));
+    boite.appendChild(boiteMotDePasse());
     boite.appendChild(bouton('Se déconnecter', deconnecter, 'wide danger'));
     grille.appendChild(boite);
 
     grille.appendChild(boiteProfil());
     if (role === 'modo' || role === 'admin') {
-      grille.appendChild(boiteModeration(role));
-      grille.appendChild(boiteJournal());
+      boite.appendChild(bouton(role === 'admin' ? 'Ouvrir le panneau admin' : 'Ouvrir la modération', () => window.FlappoOuvrir && window.FlappoOuvrir('admin'), 'wide'));
     }
     return grille;
+  }
+
+  function boiteMotDePasse() {
+    const pli = el('details', 'adm-pli');
+    pli.appendChild(el('summary', '', 'Changer mon mot de passe'));
+    const ancien = champ('Mot de passe actuel', 'password', { autocomplete: 'current-password', maxlength: '128' });
+    const nouveau = champ('Nouveau mot de passe (8 caractères minimum, ni ton prénom ni une date)', 'password', { autocomplete: 'new-password', maxlength: '128' });
+    pli.appendChild(ancien.wrap);
+    pli.appendChild(nouveau.wrap);
+    pli.appendChild(bouton('Enregistrer', async () => {
+      const a = ancien.input.value, n = nouveau.input.value;
+      if (!a) { setMsg('Écris ton mot de passe actuel.', true); return; }
+      if (n.length < 8 || n.length > 128) { setMsg('Nouveau mot de passe : entre 8 et 128 caractères.', true); return; }
+      const r = await appel('POST', '/api/compte/mot-de-passe', { ancien: a, nouveau: n }, true);
+      if (r.status !== 200) { setMsg(r.data.erreur || 'Changement impossible.', true); return; }
+      ancien.input.value = '';
+      nouveau.input.value = '';
+      pli.open = false;
+      setMsg('Mot de passe changé. Tes autres appareils sont déconnectés.');
+    }, 'wide'));
+    return pli;
   }
 
   function affichageProfil(zone, d) {
@@ -427,258 +555,6 @@
     return b;
   }
 
-  // Une ligne par joueur, avec « Gérer » qui ouvre les actions permises à ton rôle
-  function ligneUtilisateur(u, moiRole, rafraichir) {
-    const bloc = el('div', 'acc-user');
-    const tete = el('div', 'acc-user-head');
-    tete.appendChild(el('span', 'acc-pseudo', u.pseudo));
-    tete.appendChild(el('span', 'acc-tag', ROLES[u.role] || u.role));
-    if (u.banni) tete.appendChild(el('span', 'acc-tag bad', 'banni'));
-    const detail = el('div', 'acc-detail');
-    detail.hidden = true;
-    tete.appendChild(bouton('Gérer', () => {
-      detail.hidden = !detail.hidden;
-      if (!detail.hidden && detail.childNodes.length === 0) remplirActions(detail, u, moiRole, rafraichir);
-    }));
-    bloc.appendChild(tete);
-    bloc.appendChild(detail);
-    return bloc;
-  }
-
-  function remplirActions(zone, u, moiRole, rafraichir) {
-    if (u.role === 'admin') {
-      zone.appendChild(el('p', 'acc-line muted', 'Le compte admin ne se modifie pas d\'ici.'));
-      return;
-    }
-    const admin = moiRole === 'admin';
-    // Une action : le serveur refait toutes les vérifications, l'interface ne fait qu'afficher le résultat
-    const action = async (chemin, corps, reussite) => {
-      const r = await appel('POST', chemin, corps, true);
-      if (r.status === 401) { expirer('Session expirée : reconnecte-toi.'); return; }
-      if (r.status !== 200) { setMsg(r.data.erreur || 'Action refusée.', true); return; }
-      setMsg(typeof reussite === 'function' ? reussite(r.data) : reussite);
-      rafraichir();
-    };
-
-    zone.appendChild(bouton(u.banni ? 'Débannir' : 'Bannir', () => action(
-      '/api/moderation/bannir', { pseudo: u.pseudo, banni: !u.banni },
-      u.banni ? 'Débanni : ' + u.pseudo : 'Banni : ' + u.pseudo), 'danger'));
-
-    if (!admin) return;
-
-    if (u.role === 'modo') {
-      zone.appendChild(bouton('Retirer le rôle modo', () => action(
-        '/api/moderation/role', { pseudo: u.pseudo, role: 'joueur' }, 'Rôle retiré : ' + u.pseudo)));
-    } else {
-      zone.appendChild(bouton('Nommer modérateur', () => action(
-        '/api/moderation/role', { pseudo: u.pseudo, role: 'modo' }, 'Modérateur : ' + u.pseudo)));
-    }
-
-    const ligne = el('div', 'adm-row acc-row');
-    const montant = champ('Montant (Flappo Money)', 'text', { inputmode: 'numeric', autocomplete: 'off', maxlength: '14' });
-    ligne.appendChild(montant.wrap);
-    const nombre = () => {
-      const t = montant.input.value.trim();
-      return /^-?\d{1,13}$/.test(t) ? Number(t) : NaN;
-    };
-    const donner = (mode) => {
-      const n = nombre();
-      if (isNaN(n)) { setMsg('Montant : un nombre entier, sans espace.', true); return; }
-      action('/api/moderation/argent', { pseudo: u.pseudo, montant: n, mode: mode },
-        (d) => 'Solde de ' + u.pseudo + ' : ' + Number(d.solde).toLocaleString('fr-FR'));
-    };
-    ligne.appendChild(bouton('Ajouter', () => donner('ajouter')));
-    ligne.appendChild(bouton('Fixer le solde', () => donner('fixer')));
-    zone.appendChild(ligne);
-
-    const suppr = champ('Pour supprimer, retape le pseudo exact (efface tout, sans retour)', 'text', { autocomplete: 'off', maxlength: '16' });
-    zone.appendChild(suppr.wrap);
-    zone.appendChild(bouton('Supprimer le compte', () => action(
-      '/api/moderation/supprimer', { pseudo: u.pseudo, confirmation: suppr.input.value.trim() },
-      'Compte supprimé : ' + u.pseudo), 'wide danger'));
-
-    // outils de l'admin : nouveau mot de passe et sauvegarde complète du joueur
-    const mdp = champ('Nouveau mot de passe pour ce joueur (8 caractères minimum)', 'text', { autocomplete: 'off', maxlength: '128' });
-    zone.appendChild(mdp.wrap);
-    zone.appendChild(bouton('Changer son mot de passe', () => {
-      const m = mdp.input.value;
-      if (m.length < 8 || m.length > 128) { setMsg('Mot de passe : entre 8 et 128 caractères.', true); return; }
-      action('/api/moderation/mot-de-passe', { pseudo: u.pseudo, motDePasse: m }, 'Mot de passe changé : ' + u.pseudo);
-    }, 'wide'));
-
-    // changer le pseudo (ex. un pseudo gênant) : le compte garde sa progression
-    const nouveauPseudo = champ('Nouveau pseudo (3 à 16 : lettres, chiffres, _ ou -)', 'text', { autocomplete: 'off', maxlength: '16' });
-    zone.appendChild(nouveauPseudo.wrap);
-    zone.appendChild(bouton('Changer son pseudo', () => {
-      const p = nouveauPseudo.input.value.trim();
-      if (!PSEUDO_RE.test(p)) { setMsg('Pseudo : 3 à 16 caractères, lettres, chiffres, _ ou - seulement.', true); return; }
-      action('/api/moderation/pseudo', { pseudo: u.pseudo, nouveau: p }, 'Pseudo changé : ' + u.pseudo + ' → ' + p);
-    }, 'wide'));
-    const zoneSave = el('div', 'acc-zone hidden');
-    zone.appendChild(bouton('Voir et modifier sa sauvegarde', () => {
-      const ouvrir = zoneSave.classList.contains('hidden');
-      zoneSave.classList.toggle('hidden', !ouvrir);
-      if (ouvrir) ouvrirSauvegarde(zoneSave, u);
-    }, 'wide'));
-    zone.appendChild(zoneSave);
-  }
-
-  // Sauvegarde d'un joueur : ce qu'il a, et de quoi le modifier (admin seulement, le serveur vérifie)
-  async function ouvrirSauvegarde(zone, u) {
-    zone.textContent = 'Chargement de la sauvegarde…';
-    const r = await appel('GET', '/api/moderation/sauvegarde?pseudo=' + encodeURIComponent(u.pseudo), undefined, true);
-    zone.textContent = '';
-    if (r.status === 401) { expirer('Session expirée : reconnecte-toi.'); return; }
-    if (r.status !== 200) { zone.textContent = r.data.erreur || 'Erreur.'; return; }
-    const d = r.data.donnees || {};
-    const lu = (cle, defaut) => {
-      try {
-        const v = JSON.parse(d[cle]);
-        return v === null || v === undefined ? defaut : v;
-      } catch (e) { return defaut; }
-    };
-    const owned = [].concat(lu('flappo.owned', []));
-    const fusions = [].concat(lu('flappo.fusions', []));
-
-    const resume = el('div', 'acc-list');
-    resume.appendChild(el('p', 'acc-line', 'Solde : ' + Number(lu('flappo.money', 0)).toLocaleString('fr-FR') + ' Flappo Money'));
-    resume.appendChild(el('p', 'acc-line', 'Meilleur score : ' + lu('best.flappo', 0)));
-    resume.appendChild(el('p', 'acc-line', 'Cosmétiques possédés : ' + owned.length + ' · fusions : ' + fusions.length));
-    resume.appendChild(el('p', 'acc-line', 'Tout débloqué : ' + (lu('flappo.adminAll', false) ? 'oui' : 'non')));
-    resume.appendChild(el('p', 'acc-line muted', 'Dernière sauvegarde : ' + (dateTexte(r.data.misAJour) || 'jamais')));
-    zone.appendChild(resume);
-
-    // écrit une clé (valeur null = effacer), puis réaffiche la sauvegarde
-    const ecrire = async (cle, valeur, ok) => {
-      const w = await appel('POST', '/api/moderation/cle', { pseudo: u.pseudo, cle: cle, valeur: valeur }, true);
-      if (w.status === 401) { expirer('Session expirée : reconnecte-toi.'); return; }
-      if (w.status !== 200) { setMsg(w.data.erreur || 'Action refusée.', true); return; }
-      setMsg(ok);
-      ouvrirSauvegarde(zone, u);
-    };
-
-    // donner ou retirer un cosmétique
-    const choix = el('select');
-    const groupes = [['bird', 'Oiseaux', A.BIRDS], ['acc', 'Accessoires', A.ACCESSORIES], ['pipe', 'Tuyaux', A.PIPES], ['bg', 'Décors', A.BACKGROUNDS]];
-    for (const [kind, label, liste] of groupes) {
-      const og = document.createElement('optgroup');
-      og.label = label;
-      for (const it of liste) {
-        const o = document.createElement('option');
-        o.value = kind + ':' + it.id;
-        o.textContent = (owned.includes(o.value) ? '[possédé] ' : '') + it.name;
-        og.appendChild(o);
-      }
-      choix.appendChild(og);
-    }
-    const champCosm = el('label', 'adm-field', 'Cosmétique');
-    champCosm.appendChild(choix);
-    zone.appendChild(champCosm);
-    const ligneC = el('div', 'adm-row acc-row');
-    ligneC.appendChild(bouton('Donner', () => {
-      if (owned.includes(choix.value)) { setMsg('Il le possède déjà.', true); return; }
-      ecrire('flappo.owned', JSON.stringify(owned.concat([choix.value])), 'Cosmétique donné.');
-    }));
-    ligneC.appendChild(bouton('Retirer', () => ecrire('flappo.owned',
-      JSON.stringify(owned.filter((x) => x !== choix.value)), 'Cosmétique retiré.'), 'danger'));
-    zone.appendChild(ligneC);
-
-    // meilleur score
-    const best = champ('Meilleur score (Flappo)', 'text', { inputmode: 'numeric', autocomplete: 'off', maxlength: '10' });
-    zone.appendChild(best.wrap);
-    zone.appendChild(bouton('Fixer le meilleur score', () => {
-      const t = best.input.value.trim();
-      if (!/^\d{1,9}$/.test(t)) { setMsg('Meilleur score : un nombre entier, sans espace.', true); return; }
-      ecrire('best.flappo', t, 'Meilleur score fixé : ' + t);
-    }, 'wide'));
-
-    // tout débloquer pour ce joueur (même effet que le panneau admin local)
-    const ligneT = el('div', 'adm-row acc-row');
-    ligneT.appendChild(bouton('Tout débloquer', () => ecrire('flappo.adminAll', 'true', 'Tout débloqué pour ' + u.pseudo)));
-    ligneT.appendChild(bouton('Remettre les verrous', () => ecrire('flappo.adminAll', 'false', 'Verrous remis pour ' + u.pseudo)));
-    zone.appendChild(ligneT);
-
-    // clé brute : pour tout le reste (la liste complète est en bas)
-    const cle = champ('Clé (ex. flappo.money, flappo.owned, best.flappo)', 'text', { autocomplete: 'off', maxlength: '70' });
-    const valeur = champ('Valeur (texte JSON : 1000, true, ["bird:x"])', 'text', { autocomplete: 'off', maxlength: '20000' });
-    zone.appendChild(cle.wrap);
-    zone.appendChild(valeur.wrap);
-    const ligneR = el('div', 'adm-row acc-row');
-    ligneR.appendChild(bouton('Écrire la clé', () => {
-      const k = cle.input.value.trim();
-      if (!/^(flappo|best)\.[A-Za-z0-9_.-]{1,60}$/.test(k)) { setMsg('Clé : flappo.nom ou best.nom, sans espace.', true); return; }
-      if (valeur.input.value === '') { setMsg('Valeur vide : écris par exemple 1000 ou true.', true); return; }
-      ecrire(k, valeur.input.value, 'Clé écrite : ' + k);
-    }));
-    ligneR.appendChild(bouton('Effacer la clé', () => {
-      const k = cle.input.value.trim();
-      if (!/^(flappo|best)\.[A-Za-z0-9_.-]{1,60}$/.test(k)) { setMsg('Clé : flappo.nom ou best.nom, sans espace.', true); return; }
-      ecrire(k, null, 'Clé effacée : ' + k);
-    }, 'danger'));
-    zone.appendChild(ligneR);
-
-    const tout = el('details', 'acc-list');
-    tout.appendChild(el('summary', 'acc-line', 'Toutes les clés de sa sauvegarde (' + Object.keys(d).length + ')'));
-    Object.keys(d).sort().forEach((k) => {
-      const t = String(d[k]);
-      tout.appendChild(el('p', 'acc-line muted', k + ' = ' + (t.length > 120 ? t.slice(0, 120) + '…' : t)));
-    });
-    zone.appendChild(tout);
-  }
-
-  function boiteModeration(moiRole, toutDeSuite) {
-    const b = el('section', 'adm-box adm-wide');
-    b.appendChild(el('h3', '', moiRole === 'admin' ? 'Modération (admin)' : 'Modération (modérateur)'));
-    const ligne = el('div', 'adm-row acc-row');
-    const saisie = champ('Chercher un pseudo (vide : les derniers inscrits)', 'text', { autocomplete: 'off', maxlength: '16' });
-    ligne.appendChild(saisie.wrap);
-    const liste = el('div', 'acc-list');
-    const lancer = async () => {
-      liste.textContent = 'Recherche…';
-      const q = saisie.input.value.trim();
-      const r = await appel('GET', '/api/moderation/utilisateurs?q=' + encodeURIComponent(q), undefined, true);
-      liste.textContent = '';
-      if (r.status === 401) { expirer('Session expirée : reconnecte-toi.'); return; }
-      if (r.status !== 200) { liste.textContent = r.data.erreur || 'Erreur.'; return; }
-      if (!r.data.utilisateurs.length) liste.textContent = 'Aucun joueur trouvé.';
-      r.data.utilisateurs.forEach((u) => liste.appendChild(ligneUtilisateur(u, moiRole, lancer)));
-    };
-    saisie.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') lancer(); });
-    ligne.appendChild(bouton('Chercher', lancer));
-    b.appendChild(ligne);
-    b.appendChild(liste);
-    if (toutDeSuite) lancer();
-    return b;
-  }
-
-  function boiteJournal() {
-    const b = el('section', 'adm-box adm-wide');
-    b.appendChild(el('h3', '', 'Journal des actions'));
-    const zone = el('div', 'acc-list');
-    const charger = async () => {
-      zone.textContent = 'Chargement…';
-      const r = await appel('GET', '/api/moderation/journal', undefined, true);
-      zone.textContent = '';
-      if (r.status === 401) { expirer('Session expirée : reconnecte-toi.'); return; }
-      if (r.status !== 200) { zone.textContent = r.data.erreur || 'Erreur.'; return; }
-      if (!r.data.entrees.length) zone.textContent = 'Rien pour l\'instant.';
-      r.data.entrees.forEach((e) => zone.appendChild(el('p', 'acc-line',
-        dateTexte(e.created_at) + ' · ' + e.actor + ' : ' + e.action + ' → ' + e.target)));
-    };
-    b.appendChild(bouton('Afficher le journal', charger));
-    b.appendChild(zone);
-    return b;
-  }
-
-  // Le panneau admin (onglet « Tous les comptes ») : tous les joueurs, leurs actions, le journal
-  function panneauServeur(zone) {
-    zone.textContent = '';
-    if (!state.session) { zone.appendChild(el('p', 'acc-line', 'Connecte-toi avec ton compte admin.')); return; }
-    if (roleActuel() !== 'admin') { zone.appendChild(el('p', 'acc-line', 'Réservé à l’admin.')); return; }
-    zone.appendChild(boiteModeration('admin', true));
-    zone.appendChild(boiteJournal());
-  }
-
   // ---------- Démarrage ----------
   // Toute écriture de la progression (store de l'app, sons, etc.) déclenche l'envoi
   const setItemOrigine = Storage.prototype.setItem;
@@ -692,11 +568,18 @@
   });
 
   state.session = lireSession();
+  demarrerPresence();
   verifier();
 
   window.FlappoCompte = {
-    render: render, touch: touch, role: roleActuel, connecte: () => !!state.session, panneauServeur: panneauServeur,
+    render: render, touch: touch, role: roleActuel, connecte: () => !!state.session,
+    pseudo: () => (state.session ? state.session.pseudo : ''),
+    expirer: expirer,
     // appel au serveur avec ton jeton (joueurs, profils) : renvoie { status, data }
-    api: (methode, chemin, corps) => appel(methode, chemin, corps, true)
+    api: (methode, chemin, corps) => appel(methode, chemin, corps, true),
+    // appel public, sans jeton (événement, etc.)
+    publique: (chemin) => appel('GET', chemin, undefined, false),
+    // relit la file de récompenses tout de suite (ex. après avoir récupéré un palier de trophées)
+    recompenses: () => recevoirRecompenses()
   };
 })();

@@ -86,6 +86,8 @@
       // 3 Flappo Money pour une victoire, 1 pour un match nul
       if (r === 'draw') api.reward(1);
       else if (r.p === 'X') api.reward(3);
+      window.Quetes.partie('morpion');
+      if (r !== 'draw' && r.p === 'X') window.Quetes.victoire('morpion');
     }
 
     function place(i, who) {

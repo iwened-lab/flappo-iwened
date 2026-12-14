@@ -10,13 +10,13 @@
   let scale = 1;                       // pixels d'écran par unité de jeu
   const fmt = (n) => n.toLocaleString('fr-FR');
   // Prix d'une fusion de deux oiseaux, en Flappo Money (la monnaie du jeu)
-  const FUSION_COST = 100000;
+  const FUSION_COST = 25000;
 
   const $ = (id) => document.getElementById(id);
   const canvas = $('game');
   const ctx = canvas.getContext('2d');
   const el = {
-    home: $('home'), calc: $('calc'), atelier: $('atelier'), shop: $('shop'), wheel: $('wheel'), admin: $('admin'), compte: $('compte'), joueurs: $('joueurs'), toast: $('toast'),
+    home: $('home'), calc: $('calc'), atelier: $('atelier'), shop: $('shop'), wheel: $('wheel'), admin: $('admin'), compte: $('compte'), joueurs: $('joueurs'), quetes: $('quetes'), codes: $('codes'), toast: $('toast'),
     tiles: $('tiles'), play: $('btnPlay'), goHome: $('btnHome'), full: $('btnFull'),
     lowPower: $('lowPower'), calcExpr: $('calcExpr'), calcOut: $('calcOut'), calcKeys: $('calcKeys'),
     pill: $('moneyPill'), pillAmount: $('pillAmount'), pillBoost: $('pillBoost'), pillCoin: $('pillCoin'), sound: $('soundOn')
@@ -24,6 +24,7 @@
   let shopTile = null;
   let adminTile = null;
   let joueursTile = null;
+  let quetesTile = null;
   // icône du bouton Admin : un terminal vert
   const ICON_ADMIN = '<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="4" width="19" height="16" rx="2.5" fill="#06180e" stroke="#2dff7a" stroke-width="1.6"/><path d="M6 9.2l3 2.6-3 2.6" fill="none" stroke="#2dff7a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.5 15.2h5.5" stroke="#2dff7a" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
@@ -91,7 +92,7 @@
   };
 
   // Ajoute de l'argent sans bonus (roue, achats, admin)
-  const MAX_MONEY = 1e9;      // plafond du solde : 1 milliard (évite les nombres absurdes comme 1e+25)
+  const MAX_MONEY = 9999999999;   // plafond du solde : 9 999 999 999 (évite les nombres absurdes comme 1e+25)
   const MAX_BEST = 1e9;       // plafond du meilleur score
   function credit(n) {
     prefs.money = Math.min(MAX_MONEY, Math.max(0, prefs.money + n));
@@ -151,7 +152,7 @@
     const pool = [];
     for (const [kind, list] of [['bird', A.BIRDS], ['acc', A.ACCESSORIES], ['pipe', A.PIPES], ['bg', A.BACKGROUNDS]]) {
       for (const it of list) {
-        if (it.r === rid && !isCode(it) && !isUnlocked(it, kind)) pool.push({ kind: kind, it: it });
+        if (it.r === rid && !isCode(it) && it.need !== 'event' && !isUnlocked(it, kind)) pool.push({ kind: kind, it: it });
       }
     }
     return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
@@ -169,6 +170,7 @@
 
   // Applique le résultat tiré : le message à afficher, et le cosmétique gagné (pour l'aperçu)
   function awardWheel(id) {
+    if (window.Quetes) window.Quetes.compteur('roue', 1);
     const cash = { fm10: 10, fm20: 20, fm50: 50 }[id];
     if (cash) {
       credit(cash);
@@ -185,6 +187,19 @@
       const loss = Math.min(30, prefs.money);
       credit(-loss);
       return { kind: 'malus', text: loss > 0 ? 'Malus : tu perds ' + loss + ' Flappo Money.' : 'Malus : tu n’as plus d’argent à perdre, ouf.' };
+    }
+    // Admin Abuse : un oiseau de l'événement, pas encore dans ton casier (sinon des pièces)
+    if (id === 'admin') {
+      const pool = A.BIRDS.filter((b) => b.need === 'event' && !isUnlocked(b, 'bird'));
+      if (!pool.length) {
+        credit(200);
+        return { kind: 'dup', text: 'Tu as déjà tous les oiseaux Admin Abuse : +200 Flappo Money à la place.' };
+      }
+      const it = pool[Math.floor(Math.random() * pool.length)];
+      prefs.owned.push('bird:' + it.id);
+      store.set('flappo.owned', prefs.owned);
+      needRedraw = true;
+      return { kind: 'bird', item: it, text: 'Oiseau Admin Abuse : ' + it.name + ' !' };
     }
     const rar = A.RARITY[id];
     const hit = pickNew(id);
@@ -349,14 +364,17 @@
   function setMode(m) {
     mode = m;
     el.home.classList.toggle('hidden', m !== 'home');
+    const pastilleTrophees = document.getElementById('trophyPill');
+    if (pastilleTrophees) pastilleTrophees.classList.toggle('hidden', m !== 'home');
     el.calc.classList.toggle('hidden', m !== 'calc');
     el.atelier.classList.toggle('hidden', m !== 'atelier');
     el.shop.classList.toggle('hidden', m !== 'shop');
     el.wheel.classList.toggle('hidden', m !== 'wheel');
     el.admin.classList.toggle('hidden', m !== 'admin');
-    if (m !== 'admin' && window.AdminFx) window.AdminFx.fermer();   // arrête la pluie et le texte
     el.compte.classList.toggle('hidden', m !== 'compte');
     el.joueurs.classList.toggle('hidden', m !== 'joueurs');
+    el.quetes.classList.toggle('hidden', m !== 'quetes');
+    el.codes.classList.toggle('hidden', m !== 'codes');
     el.goHome.classList.toggle('hidden', m !== 'game');
     needRedraw = true;
   }
@@ -383,6 +401,8 @@
     if (name === 'atelier') window.Atelier.render();
     if (name === 'shop') window.Shop.render();
     if (name === 'joueurs' && window.Joueurs) window.Joueurs.ouvrir();
+    if (name === 'quetes' && window.Quetes) window.Quetes.ouvrir();
+    if (name === 'codes') ouvrirCodes();
     if (name === 'wheel') window.Roue.render();
     if (name === 'admin') openAdminPanel();
     if (name === 'compte' && window.FlappoCompte) window.FlappoCompte.render();
@@ -413,6 +433,9 @@
     el.tiles.appendChild(shopTile);
     joueursTile = tile(U.icon('people'), 'Joueurs', () => openSheet('joueurs'));
     el.tiles.appendChild(joueursTile);
+    quetesTile = tile(U.icon('trophy'), 'Trophées', () => openSheet('quetes'));
+    el.tiles.appendChild(quetesTile);
+    el.tiles.appendChild(tile(U.icon('gift'), 'Codes', () => openSheet('codes')));
     el.tiles.appendChild(tile(U.icon('user'), 'Compte', () => openSheet('compte')));
     // le bouton Admin n'apparaît que pour le compte admin
     adminTile = tile(ICON_ADMIN, 'Admin', () => openSheet('admin'));
@@ -427,14 +450,54 @@
     const estCompte = !!window.FlappoCompte && window.FlappoCompte.connecte();
     if (shopTile) shopTile.classList.toggle('hidden', !(prefs.secret || estCompte));
     if (joueursTile) joueursTile.classList.toggle('hidden', !estCompte);
+    // toujours visible : l'écran des quêtes explique comment se connecter pour gagner des trophées
+    if (quetesTile) quetesTile.classList.remove('hidden');
   }
   window.addEventListener('flappo-session', refreshTuilesCompte);
 
-  // Le bouton Admin : visible seulement si le compte connecté est admin (le serveur vérifie de toute façon)
+  // Les codes cadeaux : le formulaire, puis la récompense arrive tout de suite
+  function ouvrirCodes() {
+    const zone = $('codesBody');
+    if (!window.FlappoCompte || !window.FlappoCompte.connecte()) {
+      zone.textContent = '';
+      const p = document.createElement('p');
+      p.className = 'code-aide';
+      p.textContent = 'Connecte-toi à ton compte pour utiliser un code cadeau.';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'code-go';
+      b.textContent = 'ME CONNECTER';
+      b.addEventListener('click', () => openSheet('compte'));
+      zone.appendChild(p);
+      zone.appendChild(b);
+      return;
+    }
+    window.FlappoCodes.monter(zone, {
+      envoyer: (code) => window.FlappoCompte.api('POST', '/api/codes/utiliser', { code: code }),
+      apres: async () => {
+        await window.FlappoCompte.recompenses();
+        if (window.Quetes) await window.Quetes.rafraichir();
+        if (Sound) Sound.coin(2);
+      }
+    });
+  }
+  window.FlappoOuvrir = openSheet;
+
+  // La barre des trophées de l'accueil ouvre le chemin
+  const trophyCard = document.getElementById('trophyCard');
+  if (trophyCard) trophyCard.addEventListener('click', () => openSheet('quetes'));
+
+  // La pastille des trophées (en haut à gauche) ouvre les quêtes
+  const trophyBtn = document.getElementById('trophyBtn');
+  if (trophyBtn) trophyBtn.addEventListener('click', () => openSheet('quetes'));
+
+  // Le bouton Admin : pour l'admin, et pour les modérateurs (qui n'ont que bannir). Le serveur vérifie de toute façon.
   function refreshAdminTile() {
     if (!adminTile) return;
-    const estAdmin = !!window.FlappoCompte && window.FlappoCompte.role() === 'admin';
-    adminTile.classList.toggle('hidden', !estAdmin);
+    const role = window.FlappoCompte ? window.FlappoCompte.role() : 'joueur';
+    adminTile.classList.toggle('hidden', role !== 'admin' && role !== 'modo');
+    const nom = adminTile.querySelector('.name');
+    if (nom) nom.textContent = role === 'modo' ? 'Modération' : 'Admin';
   }
   window.addEventListener('flappo-session', refreshAdminTile);
 
@@ -659,8 +722,44 @@
     award: awardWheel,
     intro: $('wheelIntro'),
     pick: $('wheelPick'),
-    luck: () => luckLeft() > 0
+    luck: () => luckLeft() > 0,
+    evenement: () => (window.Evenement ? window.Evenement.facteur() : 1)
   });
+
+  // Ce que le compte peut changer sur ce PC : les récompenses reçues (ajouts de l'admin, trophées)
+  window.FlappoJeu = {
+    appliquer: function (rec) {
+      if (rec.type === 'argent') prefs.money = Math.max(0, prefs.money + (Number(rec.valeur) || 0));
+      else if (rec.type === 'solde') prefs.money = Math.max(0, Number(rec.valeur) || 0);
+      else if (rec.type === 'cosmetique') {
+        if (prefs.owned.indexOf(rec.valeur) < 0) prefs.owned = prefs.owned.concat([rec.valeur]);
+      } else if (rec.type === 'retirer') {
+        prefs.owned = prefs.owned.filter((c) => c !== rec.valeur);
+      } else if (rec.type === 'cle') {
+        // une clé de sauvegarde écrite par l'admin : appliquée telle quelle (sauf la session et l'adresse du serveur)
+        let d = null;
+        try { d = JSON.parse(rec.valeur); } catch (e) { return; }
+        if (!d || typeof d.cle !== 'string' || !/^(flappo|best)\.[A-Za-z0-9_.-]{1,60}$/.test(d.cle)) return;
+        if (d.cle === 'flappo.session' || d.cle === 'flappo.api') return;
+        if (d.valeur === null) localStorage.removeItem(d.cle);
+        else localStorage.setItem(d.cle, d.valeur);
+        // l'argent et les cosmétiques se mettent à jour tout de suite ; un record prend effet au prochain chargement
+        if (d.cle === 'flappo.money' && d.valeur !== null) prefs.money = Math.max(0, Number(d.valeur) || 0);
+        if (d.cle === 'flappo.owned' && d.valeur !== null) {
+          try { prefs.owned = [].concat(JSON.parse(d.valeur) || []); } catch (e) { /* valeur illisible : ignorée */ }
+        }
+      } else if (rec.type === 'boost') {
+        // code « argent × 2 » : les minutes s'ajoutent à un boost déjà en cours
+        const min = Math.min(1440, Math.max(0, Number(rec.valeur) || 0));
+        prefs.boostUntil = Math.max(Date.now(), prefs.boostUntil) + min * 60000;
+        store.set('flappo.boostUntil', prefs.boostUntil);
+      } else return;
+      store.set('flappo.money', prefs.money);
+      store.set('flappo.owned', prefs.owned);
+      needRedraw = true;
+      refreshPill(0);
+    }
+  };
 
   // ---------- Panneau admin : ouvert par le code 222922 × 0 de la calculatrice ----------
   const ADMIN_GROUPS = [
@@ -677,32 +776,11 @@
   }
 
   // Ouvre le panneau (par le bouton Admin ou par le code de la calculatrice)
-  let admTab = 'local';
   function openAdminPanel() {
-    const role = window.FlappoCompte ? window.FlappoCompte.role() : 'joueur';
-    if (window.AdminFx) window.AdminFx.ouvrir([
-      '> connexion au noyau de Flappo...',
-      '> verification des droits ........ OK',
-      role === 'admin' ? '> role : ADMIN DU SERVEUR' : '> mode : CE PC UNIQUEMENT',
-      '> acces accorde_'
-    ]);
-    showAdminTab(admTab, true);
+    if (window.FlappoAdmin) window.FlappoAdmin.ouvrir();
   }
-
-  // « Ce PC » : les contrôles de cette partie. « Tous les comptes » : le serveur (admin seulement)
-  function showAdminTab(nom, sansEffet) {
-    admTab = nom;
-    $('admLocal').classList.toggle('hidden', nom !== 'local');
-    $('admServeur').classList.toggle('hidden', nom !== 'serveur');
-    $('admTabLocal').classList.toggle('on', nom === 'local');
-    $('admTabServeur').classList.toggle('on', nom === 'serveur');
-    if (nom === 'local') renderAdmin();
-    if (nom === 'serveur' && window.FlappoCompte) window.FlappoCompte.panneauServeur($('admServeur'));
-    if (!sansEffet && window.AdminFx) window.AdminFx.glitch($('admin').querySelector('.panel'));
-  }
-  document.querySelectorAll('[data-admtab]').forEach((b) => {
-    b.addEventListener('click', () => showAdminTab(b.dataset.admtab));
-  });
+  // l'onglet « Ce PC » du panneau affiche les réglages de cette partie
+  window.FlappoJeu.rendreAdmin = () => renderAdmin();
 
   // Un élément de la liste « Choisir un cosmétique » : { kind, item } ou null
   function adminChoice() {

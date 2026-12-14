@@ -73,6 +73,7 @@
         api.setBest('tour', best);
       }
       api.reward(score);   // 1 Flappo Money par bloc posé
+      window.Quetes.partie('tour');
     }
 
     // Le bloc touche la tour : on regarde ce qui reste dessus

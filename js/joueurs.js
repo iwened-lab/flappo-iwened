@@ -36,12 +36,16 @@
   const etat = {
     joueurs: [],        // la liste, telle que le serveur l'envoie
     filtre: '',
+    enLigneSeul: false,  // ne montrer que les joueurs connectés en ce moment
     triJoueurs: 'score',
     joueur: null,       // le joueur ouvert (sa ligne de la liste)
     profil: null,       // son casier complet (lu à l'ouverture)
     onglet: 'tout',
     triCasier: 'rare'
   };
+
+  let vue = null;              // la liste affichée (ses éléments), pour la mettre à jour sans tout redessiner
+  let rafraichissement = null; // minuterie qui relit la liste pendant qu'elle est ouverte
 
   const $ = (id) => document.getElementById(id);
   const rangDe = (r) => Math.max(0, RANKS.indexOf(r));
@@ -75,13 +79,6 @@
     };
   }
 
-  function videApercu() {
-    const d = document.createElement('div');
-    d.className = 'joueur-vide';
-    d.innerHTML = U.icon('lock');
-    return d;
-  }
-
   // Une carte de skin : son aperçu, sa rareté, son nom, et quelques lignes
   function carteSkin(o, cur, lignes) {
     const rar = U.rarityOf(o.item);
@@ -105,6 +102,27 @@
     return card;
   }
 
+  // Carte de secours : quand un aperçu ne peut pas être dessiné, on garde au moins le nom
+  function carteSecours(nom) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const titre = document.createElement('b');
+    titre.textContent = String(nom || '?');
+    const q = document.createElement('small');
+    q.textContent = 'Aperçu indisponible';
+    card.append(titre, q);
+    return card;
+  }
+
+  // « il y a 5 min », « il y a 2 h », ou la date
+  function depuis(ms) {
+    const min = Math.round((Date.now() - ms) / 60000);
+    if (min < 2) return 'à l’instant';
+    if (min < 60) return 'il y a ' + min + ' min';
+    if (min < 1440) return 'il y a ' + Math.round(min / 60) + ' h';
+    return 'le ' + new Date(ms).toLocaleDateString('fr-FR');
+  }
+
   // Une ligne de la liste des joueurs : son skin le plus rare, son pseudo, ses chiffres
   function carteJoueur(j) {
     const p = j.profil || {};
@@ -113,18 +131,24 @@
     card.type = 'button';
     card.className = 'card ' + rar.id;
     card.style.borderColor = p.plusRare ? rar.color : '#9aa3b2';
-    const o = objetDe(p.plusRare);
-    card.appendChild(o ? window.Atelier.preview(o.kind, o.item, curDe(null, null)) : videApercu());
+    // le skin le plus rare ; sinon le skin équipé déclaré ; sinon l'oiseau de base (jamais de cadenas)
+    const o = objetDe(p.plusRare) || (p.cosmetiqueCle ? objetDe({ k: p.cosmetiqueCle }) : null);
+    const apercu = o || { kind: 'bird', item: A.BIRDS[0] };
+    card.appendChild(window.Atelier.preview(apercu.kind, apercu.item, curDe(null, null)));
 
     const tag = document.createElement('i');
     tag.className = 'rar';
-    tag.style.color = p.plusRare ? rar.color : '#9aa3b2';
-    tag.textContent = p.plusRare ? rar.name : 'Aucun skin';
+    tag.style.color = o ? rar.color : '#9aa3b2';
+    tag.textContent = o ? rar.name : 'Aucun skin';
     const nom = document.createElement('b');
     nom.textContent = j.pseudo + (ROLES[j.role] ? ' · ' + ROLES[j.role] : '');
     const chiffres = document.createElement('small');
     chiffres.textContent = (p.nbCosmetiques || 0) + ' skin(s) · record ' + (p.meilleurScore || 0);
-    card.append(tag, nom, chiffres);
+    // en ligne, ou la dernière fois qu'il a été vu
+    const presence = document.createElement('small');
+    presence.className = 'presence' + (j.enLigne ? ' on' : '');
+    presence.textContent = j.enLigne ? '● En ligne' : 'Hors ligne' + (j.vuLe ? ' · vu ' + depuis(j.vuLe) : '');
+    card.append(tag, nom, chiffres, presence);
     card.addEventListener('click', () => ouvrirCasier(j));
     return card;
   }
@@ -145,6 +169,7 @@
 
   // ---------- Liste des joueurs ----------
   function vueListe() {
+    etat.joueur = null;
     $('joueursTitre').textContent = 'Joueurs';
     const corps = $('joueursBody');
     corps.innerHTML = '';
@@ -163,18 +188,36 @@
       etat.filtre = cherche.value.trim().toLowerCase();
       dessinerListe(grille);
     });
-    barre.append(cherche, select(TRIS_JOUEURS, etat.triJoueurs, (v) => {
+    const compte = document.createElement('p');
+    compte.className = 'muted joueurs-compte';
+    const enLigne = document.createElement('button');
+    enLigne.type = 'button';
+    enLigne.className = 'tab' + (etat.enLigneSeul ? ' on' : '');
+    enLigne.textContent = '● Connectés seulement';
+    enLigne.addEventListener('click', () => {
+      etat.enLigneSeul = !etat.enLigneSeul;
+      enLigne.classList.toggle('on', etat.enLigneSeul);
+      dessinerListe(grille);
+    });
+    barre.append(cherche, enLigne, select(TRIS_JOUEURS, etat.triJoueurs, (v) => {
       etat.triJoueurs = v;
       dessinerListe(grille);
     }));
-    corps.append(barre, grille);
+    corps.append(barre, compte, grille);
+    vue = { grille: grille, compte: compte };
     dessinerListe(grille);
   }
 
   function dessinerListe(grille) {
     U.live.length = 0;
     grille.innerHTML = '';
-    let liste = etat.joueurs.filter((j) => !etat.filtre || j.pseudo.toLowerCase().indexOf(etat.filtre) >= 0);
+    if (vue && vue.grille === grille) {
+      const n = etat.joueurs.filter((j) => j.enLigne).length;
+      vue.compte.textContent = n
+        ? n + (n > 1 ? ' joueurs connectés' : ' joueur connecté') + ' en ce moment'
+        : 'Aucun joueur connecté en ce moment';
+    }
+    let liste = etat.joueurs.filter((j) => (!etat.filtre || j.pseudo.toLowerCase().indexOf(etat.filtre) >= 0) && (!etat.enLigneSeul || j.enLigne));
     if (etat.triJoueurs === 'pseudo') {
       liste.sort((a, b) => a.pseudo.localeCompare(b.pseudo, 'fr'));
     } else {
@@ -192,7 +235,11 @@
       grille.appendChild(p);
       return;
     }
-    for (const j of liste) grille.appendChild(carteJoueur(j));
+    // une carte qui ne peut pas être dessinée ne doit pas arrêter toute la liste
+    for (const j of liste) {
+      try { grille.appendChild(carteJoueur(j)); }
+      catch (e) { console.error('Carte joueur impossible :', j.pseudo, e); grille.appendChild(carteSecours(j.pseudo)); }
+    }
   }
 
   // ---------- Casier d'un joueur ----------
@@ -246,7 +293,9 @@
     haut.className = 'joueur-haut';
     const cur = curDe(p.equipe, p.casier);
     const rare = objetDe(p.plusRare);
-    haut.appendChild(rare ? carteSkin(rare, cur, ['Son skin le plus rare']) : videApercu());
+    // sans skin rare identifiable : l'oiseau de base, avec la mention (jamais de cadenas)
+    haut.appendChild(carteSkin(rare || { kind: 'bird', item: A.BIRDS[0] }, cur,
+      [rare ? 'Son skin le plus rare' : 'Aucun skin connu']));
     const stats = document.createElement('div');
     stats.className = 'joueur-stats';
     const ligne = (texte) => { const q = document.createElement('p'); q.textContent = texte; stats.appendChild(q); };
@@ -295,10 +344,15 @@
     for (const x of items) {
       const equipe = (p.equipe || {})[x.o.kind] === x.o.item.id;
       const origine = ORIGINE[x.e.obt];
-      grille.appendChild(carteSkin(x.o, cur, [
-        origine ? 'Débloqué : ' + origine : '',
-        equipe ? 'Équipé' : ''
-      ]));
+      try {
+        grille.appendChild(carteSkin(x.o, cur, [
+          origine ? 'Débloqué : ' + origine : '',
+          equipe ? 'Équipé' : ''
+        ]));
+      } catch (e) {
+        console.error('Cosmétique impossible à dessiner :', x.e.k, e);
+        grille.appendChild(carteSecours(x.o.item.name || x.e.k));
+      }
     }
   }
 
@@ -315,6 +369,17 @@
     }
     etat.joueurs = r.data.joueurs || [];
     vueListe();
+    if (!rafraichissement) rafraichissement = setInterval(actualiser, 60 * 1000);
+  }
+
+  // Relit la liste pendant qu'elle est ouverte : qui est connecté change vite
+  async function actualiser() {
+    if (!vue || etat.joueur || $('joueurs').classList.contains('hidden')) return;
+    const r = await window.FlappoCompte.api('GET', '/api/joueurs');
+    if (r.status === 200 && vue) {
+      etat.joueurs = r.data.joueurs || [];
+      dessinerListe(vue.grille);
+    }
   }
 
   window.Joueurs = { ouvrir: ouvrir };

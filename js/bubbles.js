@@ -57,6 +57,7 @@
         api.setBest('bulles', best);
       }
       api.reward(Math.floor(score / 10));   // 1 Flappo Money par bulle
+      window.Quetes.partie('bulles');
     }
 
     // Éclate la bulle la plus haute sous le doigt

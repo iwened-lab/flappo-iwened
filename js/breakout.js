@@ -15,7 +15,7 @@
   function create(api) {
     let cols = 8;
     let bricks = [], paddleX = 0, ball = null;
-    let lives = 3, score = 0, level = 1, best = 0;
+    let lives = 3, score = 0, level = 1, best = 0, briques = 0;
     let state = 'serve', keys = { l: false, r: false }, pop = 0, overT = 0;
 
     const paddleW = () => clamp(api.W * 0.15, 100, 170);
@@ -43,6 +43,7 @@
       cols = clamp(Math.round((api.W - 2 * sideOf(api.W)) / 72), 5, 12);
       lives = 3;
       score = 0;
+      briques = 0;
       level = 1;
       pop = 0;
       overT = 0;
@@ -64,6 +65,8 @@
     function lose() {
       lives--;
       if (lives <= 0) {
+        window.Quetes.partie('breakout');
+        window.Quetes.compteur('briques', briques);
         state = 'over';
         overT = 0;
         if (score > best) {
@@ -106,6 +109,7 @@
             ball.y + BALL_R < q.y || ball.y - BALL_R > q.y + q.h) continue;
         b.alive = false;
         score += (ROWS - b.r) * 10;
+        briques++;
         pop = 1;
         const penL = ball.x + BALL_R - q.x;
         const penR = q.x + q.w - (ball.x - BALL_R);

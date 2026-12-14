@@ -7,6 +7,7 @@
   <meta name="description" content="Flappo Iwened : un Flappy Bird en dessin animé créé par IWENED, avec des petits jeux et une calculatrice secrète.">
   <meta name="author" content="IWENED">
   <meta name="google-site-verification" content="gWzFuglv36-kMpw0SbNe5a-_KhyAsqQfj-im-qHPQ10" />
+  <meta name="google-site-verification" content="7354PiDaLG5-rbmC3kfURhjXOhBNmZ6G6-KBiFCQugg" />
   <link rel="canonical" href="https://iwened-lab.github.io/flappo-iwened/">
   <link rel="me" href="https://www.youtube.com/@IWENED">
   <meta property="og:title" content="Flappo Iwened">
@@ -14,7 +15,10 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://iwened-lab.github.io/flappo-iwened/">
   <meta name="theme-color" content="#4cc9f0">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -30,10 +34,14 @@
   <!-- Politique de sécurité : la page ne charge que ses propres fichiers, et ne parle qu'à l'API du jeu -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://flappo-api.iwen-mahe-bzh.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <link rel="stylesheet" href="css/style.css?v=6">
-  <link rel="stylesheet" href="css/admin.css?v=2">
+  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/admin.css?v=3">
+  <link rel="stylesheet" href="css/codes.css?v=1">
+  <link rel="stylesheet" href="css/intro.css?v=1">
 </head>
 <body>
+
+  <script src="js/intro.js?v=1"></script>
 
   <canvas id="game" aria-label="Jeu Flappo Iwened"></canvas>
 
@@ -55,6 +63,7 @@
       <img class="logo" src="assets/logo.svg" alt="Flappo Iwened">
       <button id="btnPlay" class="play" type="button">JOUER</button>
       <p id="evenement" class="evt hidden" role="status"></p>
+      <button id="trophyCard" class="trophy-card" type="button" aria-label="Chemin des trophées"></button>
       <div class="diff">
         <div class="diff-head"><span>Difficulté de Flappo</span><b id="diffName">Dur</b></div>
         <input id="diffRange" type="range" min="0" max="3" step="1" value="2" aria-label="Difficulté de Flappo">
@@ -130,10 +139,21 @@
   <div id="quetes" class="screen hidden">
     <section class="panel wide" role="dialog" aria-label="Quêtes et trophées">
       <div class="head">
-        <h2>Quêtes et trophées</h2>
+        <h2>Trophées</h2>
         <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </div>
       <div id="quetesBody"></div>
+    </section>
+  </div>
+
+  <!-- Codes cadeaux : argent, skins, trophées, boosts -->
+  <div id="codes" class="screen hidden">
+    <section class="panel" role="dialog" aria-label="Codes cadeaux">
+      <div class="head">
+        <h2>Codes cadeaux</h2>
+        <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
+      </div>
+      <div id="codesBody"></div>
     </section>
   </div>
 
@@ -163,17 +183,13 @@
 
   <!-- Panneau admin : un bouton « Admin » à l'accueil (seulement pour le compte admin), ou le code de la calculatrice -->
   <div id="admin" class="screen hidden">
-    <section class="panel wide adm gamer" role="dialog" aria-label="Panneau admin">
+    <section class="panel wide adm" role="dialog" aria-label="Panneau admin">
       <div class="head">
-        <h2 class="gamer-titre">Panneau admin</h2>
+        <h2>Panneau admin</h2>
         <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </div>
-      <div class="gamer-tabs" role="tablist">
-        <button id="admTabLocal" class="gamer-tab on" type="button" role="tab" data-admtab="local">Ce PC</button>
-        <button id="admTabServeur" class="gamer-tab" type="button" role="tab" data-admtab="serveur">Tous les comptes</button>
-      </div>
-      <p id="admMsg" class="acc-status"></p>
-
+      <nav id="admNav" class="adm-nav" aria-label="Rubriques"></nav>
+      <p id="admMsg" class="acc-status" role="status"></p>
       <div id="admLocal">
       <p id="admStatus" class="muted"></p>
 
@@ -264,13 +280,13 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="js/core.js?v=3"></script>
+  <script src="js/core.js?v=4"></script>
   <script src="js/sound.js"></script>
   <script src="js/calculator.js"></script>
   <script src="js/atelier.js"></script>
-  <script src="js/shop.js?v=2"></script>
-  <script src="js/roue.js?v=3"></script>
-  <script src="js/flappo.js?v=2"></script>
+  <script src="js/shop.js?v=3"></script>
+  <script src="js/roue.js?v=4"></script>
+  <script src="js/flappo.js?v=3"></script>
   <script src="js/tower.js?v=2"></script>
   <script src="js/bubbles.js?v=2"></script>
   <script src="js/slice.js?v=2"></script>
@@ -279,10 +295,12 @@
   <script src="js/morpion.js?v=2"></script>
   <script src="js/attrape.js?v=1"></script>
   <script src="js/config.js"></script>
-  <script src="js/compte.js?v=7"></script>
+  <script src="js/compte.js?v=9"></script>
   <script src="js/evenement.js?v=3"></script>
-  <script src="js/quetes.js?v=3"></script>
+  <script src="js/quetes.js?v=4"></script>
   <script src="js/joueurs.js?v=3"></script>
-  <script src="js/app.js?v=7"></script>
+  <script src="js/codes.js?v=1"></script>
+  <script src="js/admin.js?v=1"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 </html>

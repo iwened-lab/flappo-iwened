@@ -56,6 +56,7 @@
         api.setBest('trancher', best);
       }
       api.reward(score);   // 1 Flappo Money par fruit tranché
+      window.Quetes.partie('trancher');
     }
 
     // Coupe les fruits touchés par le segment du doigt

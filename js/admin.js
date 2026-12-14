@@ -1,0 +1,673 @@
+/* Panneau admin : un accueil clair avec les chiffres, puis les joueurs, les codes, la sécurité,
+ * l'événement et les outils de ce PC. Le modérateur n'a que les joueurs (bannir) et le journal.
+ * Le serveur revérifie tous les droits : ici on affiche et on envoie seulement.
+ */
+(function () {
+  'use strict';
+
+  const A = window.ARCADE, U = A.util;
+  const $ = (id) => document.getElementById(id);
+  const ROLES = { joueur: 'Joueur', modo: 'Modérateur', admin: 'Admin' };
+  const TYPES = { invitation: 'Invitation', argent: 'Argent', cosmetique: 'Skin ou objet', trophees: 'Trophées', x2_argent: 'Argent × 2', x2_trophees: 'Trophées × 2' };
+  const GROUPES = [['bird', 'Oiseaux', A.BIRDS], ['acc', 'Accessoires', A.ACCESSORIES], ['pipe', 'Tuyaux', A.PIPES], ['bg', 'Décors', A.BACKGROUNDS]];
+  const ONGLETS = {
+    admin: [['accueil', '🏠', 'Accueil'], ['joueurs', '👥', 'Joueurs'], ['codes', '🎁', 'Codes'], ['securite', '🛡️', 'Sécurité'], ['evenement', '⚡', 'Événement'], ['pc', '💻', 'Ce PC']],
+    modo: [['joueurs', '👥', 'Joueurs'], ['journal', '📜', 'Journal']]
+  };
+
+  let onglet = 'accueil';
+  let dernierRole = 'admin';
+
+  // ---------- Outils ----------
+  function el(tag, cls, texte) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (texte !== undefined && texte !== null) e.textContent = texte;
+    return e;
+  }
+  function bouton(texte, action, cls) {
+    const b = el('button', 'adm-btn' + (cls ? ' ' + cls : ''), texte);
+    b.type = 'button';
+    b.addEventListener('click', () => action(b));
+    return b;
+  }
+  function champ(libelle, attributs, type) {
+    const wrap = el('label', 'adm-field', libelle);
+    const input = el(type || 'input');
+    Object.keys(attributs || {}).forEach((k) => input.setAttribute(k, attributs[k]));
+    wrap.appendChild(input);
+    return { wrap: wrap, input: input };
+  }
+  function carte(titre, cls) {
+    const c = el('section', 'adm-box' + (cls ? ' ' + cls : ''));
+    if (titre) c.appendChild(el('h3', '', titre));
+    return c;
+  }
+  function ligne(...enfants) {
+    const l = el('div', 'adm-row');
+    enfants.forEach((x) => l.appendChild(x));
+    return l;
+  }
+  const nombre = (n) => Number(n || 0).toLocaleString('fr-FR');
+  const date = (ms) => (ms ? new Date(ms).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—');
+
+  function message(texte, mauvais) {
+    const m = $('admMsg');
+    if (!m) return;
+    m.textContent = texte || '';
+    m.classList.toggle('bad', !!mauvais);
+  }
+  // Un appel au serveur : affiche l'erreur et renvoie les données, ou null
+  async function appel(methode, chemin, corps) {
+    const r = await window.FlappoCompte.api(methode, chemin, corps);
+    if (r.status === 401) { window.FlappoCompte.expirer('Session expirée : reconnecte-toi.'); return null; }
+    if (r.status !== 200 && r.status !== 201) { message(r.data.erreur || 'Action refusée.', true); return null; }
+    return r.data;
+  }
+
+  async function copier(texte, b) {
+    try {
+      await navigator.clipboard.writeText(texte);
+      const avant = b.textContent;
+      b.textContent = 'Copié ✓';
+      setTimeout(() => { b.textContent = avant; }, 1200);
+    } catch (e) {
+      message('Copie impossible ici : note le code à la main.', true);
+    }
+  }
+  function ligneCode(code, detail) {
+    const l = el('div', 'adm-code');
+    l.appendChild(el('code', '', code));
+    if (detail) l.appendChild(el('span', 'muted', detail));
+    l.appendChild(bouton('Copier', (b) => copier(code, b), 'petit'));
+    return l;
+  }
+
+  function oiseauDe(u) {
+    const id = (u.equipe && u.equipe.bird) || '';
+    return A.BIRDS.find((b) => b.id === id) || A.BIRDS[0];
+  }
+  function avatar(u) {
+    const cv = el('canvas', 'adm-avatar');
+    cv.width = 96;
+    cv.height = 96;
+    U.drawBird(cv.getContext('2d'), { x: 46, y: 52, r: 26, bird: oiseauDe(u), acc: 'aucun', flap: 0.3, t: 0 });
+    return cv;
+  }
+
+  // ---------- Navigation ----------
+  function ouvrir() {
+    const role = window.FlappoCompte ? window.FlappoCompte.role() : 'joueur';
+    if (role !== 'admin' && role !== 'modo') return;
+    dernierRole = role;
+    if (!ONGLETS[role].some((o) => o[0] === onglet)) onglet = ONGLETS[role][0][0];
+    const nav = $('admNav');
+    nav.textContent = '';
+    ONGLETS[role].forEach(([id, ico, nom]) => {
+      const b = el('button', 'adm-onglet');
+      b.type = 'button';
+      b.dataset.onglet = id;
+      b.appendChild(el('span', 'ico', ico));
+      b.appendChild(el('span', '', nom));
+      b.addEventListener('click', () => aller(id));
+      nav.appendChild(b);
+    });
+    aller(onglet);
+  }
+
+  function aller(id) {
+    onglet = id;
+    message('');
+    document.querySelectorAll('.adm-onglet').forEach((b) => b.classList.toggle('on', b.dataset.onglet === id));
+    const zone = $('admServeur'), pc = $('admLocal');
+    zone.textContent = '';
+    zone.classList.toggle('hidden', id === 'pc');
+    pc.classList.toggle('hidden', id !== 'pc');
+    if (id === 'pc') { if (window.FlappoJeu && window.FlappoJeu.rendreAdmin) window.FlappoJeu.rendreAdmin(); return; }
+    const vue = el('div', 'adm-vue');
+    zone.appendChild(vue);
+    VUES[id](vue);
+  }
+
+  // ---------- Accueil ----------
+  async function vueAccueil(vue) {
+    vue.appendChild(el('p', 'muted', 'Chargement…'));
+    const d = await appel('GET', '/api/moderation/resume');
+    vue.textContent = '';
+    if (!d) return;
+
+    const chiffres = el('div', 'adm-chiffres');
+    const stats = [['Joueurs', d.joueurs, 'joueurs'], ['En ligne', d.enLigne, 'joueurs'], ['Nouveaux (7 j)', d.nouveaux, 'joueurs'],
+      ['Bannis', d.bannis, 'joueurs'], ['Codes cadeaux libres', d.codesLibres, 'codes'], ['Invitations libres', d.invitationsLibres, 'codes']];
+    stats.forEach(([nom, val, vers]) => {
+      const c = el('button', 'adm-chiffre');
+      c.type = 'button';
+      c.appendChild(el('b', '', nombre(val)));
+      c.appendChild(el('span', '', nom));
+      c.addEventListener('click', () => aller(vers));
+      chiffres.appendChild(c);
+    });
+    vue.appendChild(chiffres);
+
+    const grille = el('div', 'adm-grid');
+    const g = d.reglages;
+    const secu = carte('Protection contre les multi-comptes');
+    const etats = [
+      [g.inscriptions !== 'ouvertes', g.inscriptions === 'code' ? 'Inscriptions sur invitation' : g.inscriptions === 'fermees' ? 'Inscriptions fermées' : 'Inscriptions ouvertes à tous'],
+      [g.vpn === 'bloque', g.vpn === 'bloque' ? 'VPN refusés' : 'VPN autorisés'],
+      [g.appareil === 'un', g.appareil === 'un' ? 'Un compte par appareil' : 'Plusieurs comptes par appareil']
+    ];
+    etats.forEach(([bon, texte]) => secu.appendChild(el('p', 'adm-etat ' + (bon ? 'ok' : 'attention'), texte)));
+    secu.appendChild(bouton('Régler la sécurité', () => aller('securite'), 'gris'));
+    grille.appendChild(secu);
+
+    const inv = carte('Inviter un ami');
+    inv.appendChild(el('p', 'muted', 'Un code d’invitation = un seul compte. Sans code, personne ne peut s’inscrire.'));
+    const sortie = el('div');
+    inv.appendChild(bouton('Créer un code d’invitation', async (b) => {
+      b.disabled = true;
+      const r = await appel('POST', '/api/moderation/codes', { type: 'invitation', usages: 1, nombre: 1 });
+      b.disabled = false;
+      if (r) sortie.appendChild(ligneCode(r.codes[0], 'à envoyer à ton ami'));
+    }));
+    inv.appendChild(sortie);
+    grille.appendChild(inv);
+    grille.appendChild(boiteNotifications());
+    vue.appendChild(grille);
+  }
+
+  function boiteNotifications() {
+    const b = carte('Notifications', 'adm-wide');
+    const titre = b.querySelector('h3');
+    const zone = el('div', 'adm-liste');
+    const charger = async () => {
+      const d = await appel('GET', '/api/moderation/notifications');
+      zone.textContent = '';
+      if (!d) return;
+      titre.textContent = 'Notifications' + (d.non_lues ? ' (' + d.non_lues + ' nouvelle' + (d.non_lues > 1 ? 's' : '') + ')' : '');
+      if (!d.notifications.length) zone.appendChild(el('p', 'muted', 'Rien à signaler.'));
+      d.notifications.slice(0, 12).forEach((n) => {
+        const p = el('p', 'adm-notif' + (n.lue ? ' lue' : ''));
+        p.appendChild(el('span', 'muted', date(n.date)));
+        p.appendChild(el('span', '', n.texte));
+        zone.appendChild(p);
+      });
+      if (d.non_lues) zone.appendChild(bouton('Tout marquer comme lu', async () => {
+        await appel('POST', '/api/moderation/notifications/lues', {});
+        charger();
+      }, 'gris'));
+    };
+    b.appendChild(zone);
+    charger();
+    return b;
+  }
+
+  // ---------- Joueurs ----------
+  function vueJoueurs(vue) {
+    const saisie = el('input', 'adm-recherche');
+    saisie.type = 'search';
+    saisie.setAttribute('placeholder', 'Chercher un pseudo…');
+    saisie.setAttribute('maxlength', '16');
+    saisie.setAttribute('aria-label', 'Chercher un pseudo');
+    const liste = el('div', 'adm-liste');
+    let delai = 0, tour = 0;
+    const lancer = async (ouvert) => {
+      const moi = ++tour;
+      const d = await appel('GET', '/api/moderation/utilisateurs?q=' + encodeURIComponent(saisie.value.trim()));
+      if (moi !== tour || !d) return;
+      liste.textContent = '';
+      if (!d.utilisateurs.length) liste.appendChild(el('p', 'muted', 'Aucun joueur trouvé.'));
+      d.utilisateurs.forEach((u) => liste.appendChild(ligneJoueur(u, () => lancer(u.pseudo), ouvert === u.pseudo)));
+    };
+    saisie.addEventListener('input', () => { clearTimeout(delai); delai = setTimeout(lancer, 250); });
+    vue.appendChild(saisie);
+    vue.appendChild(liste);
+    liste.appendChild(el('p', 'muted', 'Chargement…'));
+    lancer();
+  }
+
+  function ligneJoueur(u, rafraichir, ouvert) {
+    const bloc = el('article', 'adm-joueur' + (u.banni ? ' banni' : ''));
+    const tete = el('button', 'adm-joueur-tete');
+    tete.type = 'button';
+    tete.setAttribute('aria-expanded', 'false');
+    tete.appendChild(avatar(u));
+    const texte = el('span', 'adm-joueur-texte');
+    const nom = el('span', 'adm-joueur-nom');
+    nom.appendChild(el('b', '', u.pseudo));
+    if (u.enLigne) nom.appendChild(el('i', 'point'));
+    if (u.role !== 'joueur') nom.appendChild(el('span', 'adm-tag', ROLES[u.role] || u.role));
+    if (u.banni) nom.appendChild(el('span', 'adm-tag rouge', 'Banni'));
+    texte.appendChild(nom);
+    texte.appendChild(el('span', 'muted', '🏆 ' + nombre(u.trophees) + '  ·  💰 ' + nombre(u.argent) + '  ·  record ' + nombre(u.meilleurScore)));
+    tete.appendChild(texte);
+    tete.appendChild(el('span', 'adm-fleche', '›'));
+    const detail = el('div', 'adm-detail');
+    detail.hidden = true;
+    const basculer = () => {
+      detail.hidden = !detail.hidden;
+      tete.setAttribute('aria-expanded', String(!detail.hidden));
+      bloc.classList.toggle('ouvert', !detail.hidden);
+      if (!detail.hidden && !detail.childNodes.length) actions(detail, u, rafraichir);
+    };
+    tete.addEventListener('click', basculer);
+    bloc.appendChild(tete);
+    bloc.appendChild(detail);
+    if (ouvert) basculer();
+    return bloc;
+  }
+
+  function actions(zone, u, rafraichir) {
+    const admin = dernierRole === 'admin';
+    const monPseudo = window.FlappoCompte.pseudo();
+    const soi = admin && monPseudo === u.pseudo;       // son propre compte : seulement les cadeaux
+    if (u.role === 'admin' && !soi) { zone.appendChild(el('p', 'muted', 'Le compte admin ne se modifie pas d’ici.')); return; }
+
+    const agir = async (chemin, corps, reussite) => {
+      const d = await appel('POST', chemin, corps);
+      if (!d) return;
+      if (soi) {
+        await window.FlappoCompte.recompenses();
+        if (window.Quetes) window.Quetes.rafraichir();
+      }
+      message(typeof reussite === 'function' ? reussite(d) : reussite);
+      rafraichir();
+    };
+
+    if (admin) {
+      const infos = el('p', 'adm-infos muted');
+      infos.textContent = 'Inscrit le ' + date(u.inscrit) + (u.reseau ? ' · ' + u.reseau + (u.pays ? ' (' + u.pays + ')' : '') : '') +
+        (u.code ? ' · code ' + u.code : '') + ' · appareils : ' + u.appareils;
+      zone.appendChild(infos);
+
+      // --- Cadeaux ---
+      const cadeaux = carte('Cadeaux', 'plate');
+      const argent = champ('Flappo Money', { type: 'text', inputmode: 'numeric', maxlength: '10', autocomplete: 'off', placeholder: 'ex. 5000' });
+      const donnerArgent = (mode) => {
+        const t = argent.input.value.trim();
+        if (!/^\d{1,10}$/.test(t)) { message('Montant : un nombre entier, sans espace.', true); return; }
+        agir('/api/moderation/argent', { pseudo: u.pseudo, montant: Number(t), mode: mode },
+          (mode === 'fixer' ? 'Solde fixé pour ' : 'Argent ajouté pour ') + u.pseudo + (soi ? '.' : ' (reçu à sa prochaine ouverture du jeu).'));
+      };
+      cadeaux.appendChild(argent.wrap);
+      cadeaux.appendChild(ligne(bouton('Ajouter', () => donnerArgent('ajouter')), bouton('Fixer le solde', () => donnerArgent('fixer'), 'gris')));
+      const trophees = champ('Trophées', { type: 'text', inputmode: 'numeric', maxlength: '6', autocomplete: 'off', placeholder: 'ex. 10' });
+      cadeaux.appendChild(trophees.wrap);
+      cadeaux.appendChild(ligne(bouton('Donner les trophées', () => {
+        const t = trophees.input.value.trim();
+        if (!/^\d{1,6}$/.test(t) || Number(t) < 1 || Number(t) > 100000) { message('Trophées : entre 1 et 100 000.', true); return; }
+        agir('/api/moderation/trophees', { pseudo: u.pseudo, montant: Number(t) }, (d) => u.pseudo + ' a maintenant ' + d.trophees + ' trophées.');
+      })));
+      const objet = champ('Skin ou objet', {}, 'select');
+      remplirObjets(objet.input);
+      cadeaux.appendChild(objet.wrap);
+      cadeaux.appendChild(ligne(
+        bouton('Donner', () => agir('/api/moderation/cosmetique', { pseudo: u.pseudo, cle: objet.input.value, mode: 'donner' }, 'Objet donné à ' + u.pseudo + '.')),
+        bouton('Retirer', () => agir('/api/moderation/cosmetique', { pseudo: u.pseudo, cle: objet.input.value, mode: 'retirer' }, 'Objet retiré à ' + u.pseudo + '.'), 'gris')));
+      zone.appendChild(cadeaux);
+    }
+
+    if (soi) return;
+
+    if (admin) {
+      // --- Compte ---
+      const compte = pli('Compte : rôle, pseudo, mot de passe');
+      compte.corps.appendChild(ligne(u.role === 'modo'
+        ? bouton('Retirer le rôle modo', () => agir('/api/moderation/role', { pseudo: u.pseudo, role: 'joueur' }, 'Rôle retiré.'), 'gris')
+        : bouton('Nommer modérateur', () => agir('/api/moderation/role', { pseudo: u.pseudo, role: 'modo' }, u.pseudo + ' est modérateur.'), 'gris'),
+      bouton('Autoriser un nouveau compte sur son appareil', () => agir('/api/moderation/appareils/oublier', { pseudo: u.pseudo }, 'Appareil oublié.'), 'gris')));
+      const pseudo = champ('Nouveau pseudo', { type: 'text', maxlength: '16', autocomplete: 'off' });
+      compte.corps.appendChild(pseudo.wrap);
+      compte.corps.appendChild(ligne(bouton('Changer le pseudo', () => agir('/api/moderation/pseudo', { pseudo: u.pseudo, nouveau: pseudo.input.value.trim() }, 'Pseudo changé.'), 'gris')));
+      const mdp = champ('Nouveau mot de passe (8 caractères minimum)', { type: 'text', maxlength: '128', autocomplete: 'off' });
+      compte.corps.appendChild(mdp.wrap);
+      compte.corps.appendChild(ligne(bouton('Changer le mot de passe', () => agir('/api/moderation/mot-de-passe', { pseudo: u.pseudo, motDePasse: mdp.input.value }, 'Mot de passe changé.'), 'gris')));
+      zone.appendChild(compte.bloc);
+
+      const save = pli('Sauvegarde du joueur (avancé)');
+      save.bloc.addEventListener('toggle', () => { if (save.bloc.open && !save.corps.childNodes.length) sauvegarde(save.corps, u); });
+      zone.appendChild(save.bloc);
+    }
+
+    // --- Zone de danger ---
+    const danger = carte('Zone de danger', 'plate danger-zone');
+    danger.appendChild(ligne(bouton(u.banni ? 'Débannir' : 'Bannir', () => agir('/api/moderation/bannir', { pseudo: u.pseudo, banni: !u.banni },
+      (u.banni ? 'Débanni : ' : 'Banni : ') + u.pseudo), u.banni ? 'gris' : 'danger')));
+    if (admin) {
+      const confirme = champ('Pour supprimer le compte, retape « ' + u.pseudo + ' » (sans retour)', { type: 'text', maxlength: '16', autocomplete: 'off' });
+      danger.appendChild(confirme.wrap);
+      danger.appendChild(ligne(bouton('Supprimer le compte', () => agir('/api/moderation/supprimer',
+        { pseudo: u.pseudo, confirmation: confirme.input.value.trim() }, 'Compte supprimé : ' + u.pseudo), 'danger')));
+    }
+    zone.appendChild(danger);
+  }
+
+  function pli(titre) {
+    const bloc = el('details', 'adm-pli');
+    bloc.appendChild(el('summary', '', titre));
+    const corps = el('div');
+    bloc.appendChild(corps);
+    return { bloc: bloc, corps: corps };
+  }
+  function remplirObjets(select) {
+    GROUPES.forEach(([kind, label, liste]) => {
+      const og = document.createElement('optgroup');
+      og.label = label;
+      liste.forEach((it) => {
+        const o = document.createElement('option');
+        o.value = kind + ':' + it.id;
+        o.textContent = it.name + ' (' + U.rarityOf(it).name + ')';
+        og.appendChild(o);
+      });
+      select.appendChild(og);
+    });
+  }
+
+  // Ce qu'un joueur a sur son compte, et de quoi corriger une clé
+  async function sauvegarde(zone, u) {
+    zone.textContent = 'Chargement…';
+    const d = await appel('GET', '/api/moderation/sauvegarde?pseudo=' + encodeURIComponent(u.pseudo));
+    zone.textContent = '';
+    if (!d) return;
+    const donnees = d.donnees || {};
+    const lu = (cle, defaut) => {
+      try {
+        const v = JSON.parse(donnees[cle]);
+        return v === null || v === undefined ? defaut : v;
+      } catch (e) { return defaut; }
+    };
+    zone.appendChild(el('p', '', 'Solde ' + nombre(lu('flappo.money', 0)) + ' · record ' + lu('best.flappo', 0) +
+      ' · objets ' + [].concat(lu('flappo.owned', [])).length + ' · tout débloqué : ' + (lu('flappo.adminAll', false) ? 'oui' : 'non')));
+    zone.appendChild(el('p', 'muted', 'Dernière sauvegarde : ' + date(d.misAJour) + ((d.enAttente || []).length ? ' · ' + d.enAttente.length + ' cadeau(x) en attente' : '')));
+    const ecrire = async (cle, valeur, ok) => {
+      const r = await appel('POST', '/api/moderation/cle', { pseudo: u.pseudo, cle: cle, valeur: valeur });
+      if (!r) return;
+      message(ok);
+      sauvegarde(zone, u);
+    };
+    zone.appendChild(ligne(
+      bouton('Tout débloquer', () => ecrire('flappo.adminAll', 'true', 'Tout débloqué pour ' + u.pseudo), 'gris'),
+      bouton('Remettre les verrous', () => ecrire('flappo.adminAll', 'false', 'Verrous remis.'), 'gris')));
+    const best = champ('Meilleur score (Flappo)', { type: 'text', inputmode: 'numeric', maxlength: '10', autocomplete: 'off' });
+    zone.appendChild(best.wrap);
+    zone.appendChild(ligne(bouton('Fixer le meilleur score', () => {
+      const t = best.input.value.trim();
+      if (!/^\d{1,9}$/.test(t)) { message('Meilleur score : un nombre entier.', true); return; }
+      ecrire('best.flappo', t, 'Meilleur score fixé : ' + t);
+    }, 'gris')));
+    const cle = champ('Clé (ex. flappo.owned)', { type: 'text', maxlength: '70', autocomplete: 'off' });
+    const valeur = champ('Valeur (ex. 1000, true, ["bird:ange"])', { type: 'text', maxlength: '20000', autocomplete: 'off' });
+    zone.appendChild(cle.wrap);
+    zone.appendChild(valeur.wrap);
+    zone.appendChild(ligne(bouton('Écrire la clé', () => {
+      if (!/^(flappo|best)\.[A-Za-z0-9_.-]{1,60}$/.test(cle.input.value.trim()) || !valeur.input.value) { message('Clé ou valeur incorrecte.', true); return; }
+      ecrire(cle.input.value.trim(), valeur.input.value, 'Clé écrite.');
+    }, 'gris')));
+    const tout = pli('Toutes les clés (' + Object.keys(donnees).length + ')');
+    Object.keys(donnees).sort().forEach((k) => {
+      const t = String(donnees[k]);
+      tout.corps.appendChild(el('p', 'adm-brut', k + ' = ' + (t.length > 120 ? t.slice(0, 120) + '…' : t)));
+    });
+    zone.appendChild(tout.bloc);
+  }
+
+  // ---------- Codes ----------
+  function detailValeur(type, valeur) {
+    if (type === 'invitation') return 'un compte';
+    if (type === 'argent') return '+' + nombre(valeur) + ' Flappo Money';
+    if (type === 'trophees') return '+' + valeur + ' trophées';
+    if (type === 'x2_argent' || type === 'x2_trophees') return valeur + ' min';
+    const [kind, id] = String(valeur).split(':');
+    const g = GROUPES.find((x) => x[0] === kind);
+    const it = g && g[2].find((x) => x.id === id);
+    return it ? it.name : valeur;
+  }
+
+  function vueCodes(vue) {
+    const creer = carte('Créer des codes', 'adm-wide');
+    const type = champ('Ce que donne le code', {}, 'select');
+    Object.keys(TYPES).forEach((k) => {
+      const o = document.createElement('option');
+      o.value = k;
+      o.textContent = TYPES[k];
+      type.input.appendChild(o);
+    });
+    type.input.value = 'argent';
+    const zoneValeur = el('div');
+    let valeur = null;
+    const majValeur = () => {
+      zoneValeur.textContent = '';
+      const t = type.input.value;
+      if (t === 'invitation') { valeur = null; return; }
+      if (t === 'cosmetique') {
+        valeur = champ('Skin ou objet', {}, 'select');
+        remplirObjets(valeur.input);
+      } else {
+        const libelle = t === 'argent' ? 'Montant de Flappo Money' : t === 'trophees' ? 'Nombre de trophées' : 'Durée du × 2 (minutes)';
+        valeur = champ(libelle, { type: 'text', inputmode: 'numeric', maxlength: '7', autocomplete: 'off' });
+        valeur.input.value = t === 'argent' ? '1000' : t === 'trophees' ? '5' : '30';
+      }
+      zoneValeur.appendChild(valeur.wrap);
+    };
+    type.input.addEventListener('change', majValeur);
+    const usages = champ('Utilisable combien de fois ? (1 à 100)', { type: 'text', inputmode: 'numeric', maxlength: '3', autocomplete: 'off' });
+    usages.input.value = '1';
+    const nb = champ('Combien de codes ? (1 à 30)', { type: 'text', inputmode: 'numeric', maxlength: '2', autocomplete: 'off' });
+    nb.input.value = '1';
+    const sortie = el('div', 'adm-liste');
+    creer.appendChild(type.wrap);
+    creer.appendChild(zoneValeur);
+    creer.appendChild(usages.wrap);
+    creer.appendChild(nb.wrap);
+    creer.appendChild(ligne(bouton('Créer', async (b) => {
+      b.disabled = true;
+      const d = await appel('POST', '/api/moderation/codes', {
+        type: type.input.value, valeur: valeur ? valeur.input.value : '', usages: Number(usages.input.value), nombre: Number(nb.input.value)
+      });
+      b.disabled = false;
+      if (!d) return;
+      message(d.codes.length + ' code(s) créé(s).');
+      sortie.textContent = '';
+      d.codes.forEach((c) => sortie.appendChild(ligneCode(c)));
+      if (d.codes.length > 1) sortie.appendChild(bouton('Copier tous', (x) => copier(d.codes.join('\n'), x), 'gris'));
+      charger();
+    })));
+    creer.appendChild(sortie);
+    majValeur();
+    vue.appendChild(creer);
+
+    const liste = carte('Tous les codes', 'adm-wide');
+    const filtres = el('div', 'adm-filtres');
+    const zone = el('div', 'adm-liste');
+    let filtre = 'libres', codes = [];
+    const dessiner = () => {
+      zone.textContent = '';
+      const libres = (c) => c.actif && c.usages < c.usages_max;
+      const vus = codes.filter((c) => filtre === 'tous' || (filtre === 'libres' ? libres(c) : !libres(c)));
+      if (!vus.length) zone.appendChild(el('p', 'muted', 'Aucun code ici.'));
+      vus.forEach((c) => {
+        const l = ligneCode(c.code, TYPES[c.type] + ' · ' + detailValeur(c.type, c.valeur) + ' · ' + c.usages + '/' + c.usages_max + (c.par ? ' · ' + c.par : '') + (c.actif ? '' : ' · coupé'));
+        if (!libres(c)) l.classList.add('pris');
+        l.appendChild(bouton(c.actif ? 'Couper' : 'Réactiver', async () => {
+          if (await appel('POST', '/api/moderation/codes/etat', { code: c.code, actif: !c.actif })) charger();
+        }, 'petit gris'));
+        zone.appendChild(l);
+      });
+    };
+    for (const [id, nom] of [['libres', 'Libres'], ['finis', 'Utilisés ou coupés'], ['tous', 'Tous']]) {
+      const b = el('button', 'adm-filtre' + (id === filtre ? ' on' : ''), nom);
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        filtre = id;
+        filtres.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+        dessiner();
+      });
+      filtres.appendChild(b);
+    }
+    const charger = async () => {
+      const d = await appel('GET', '/api/moderation/codes');
+      if (!d) return;
+      codes = d.codes;
+      dessiner();
+    };
+    liste.appendChild(filtres);
+    liste.appendChild(zone);
+    vue.appendChild(liste);
+    charger();
+  }
+
+  // ---------- Sécurité ----------
+  async function vueSecurite(vue) {
+    vue.appendChild(el('p', 'muted', 'Chargement…'));
+    const d = await appel('GET', '/api/moderation/reglages');
+    vue.textContent = '';
+    if (!d) return;
+
+    const reglage = (titre, explication, cle, choix, actuel) => {
+      const c = carte(titre, 'adm-wide');
+      c.appendChild(el('p', 'muted', explication));
+      const groupe = el('div', 'adm-segments');
+      choix.forEach(([val, nom]) => {
+        const b = el('button', val === actuel ? 'on' : '', nom);
+        b.type = 'button';
+        b.addEventListener('click', async () => {
+          const r = await appel('POST', '/api/moderation/reglages', { cle: cle, valeur: val });
+          if (!r) return;
+          groupe.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+          message('Réglage enregistré.');
+        });
+        groupe.appendChild(b);
+      });
+      c.appendChild(groupe);
+      return c;
+    };
+    const g = d.reglages;
+    vue.appendChild(reglage('Qui peut créer un compte ?', 'Le vrai verrou : avec « Sur invitation », changer de Wi-Fi, de DNS ou de VPN ne sert à rien sans un code que toi seul fabriques.',
+      'inscriptions', [['code', 'Sur invitation'], ['ouvertes', 'Tout le monde'], ['fermees', 'Personne']], g.inscriptions));
+    vue.appendChild(reglage('VPN et relais', 'Refuse l’inscription à travers un VPN, Cloudflare WARP, Tor ou un serveur loué.',
+      'vpn', [['bloque', 'Refusés'], ['autorise', 'Autorisés']], g.vpn));
+    vue.appendChild(reglage('Comptes par appareil', 'Un téléphone ou un PC ne peut créer qu’un seul compte, même après suppression.',
+      'appareil', [['un', 'Un seul'], ['libre', 'Plusieurs']], g.appareil));
+
+    vue.appendChild(el('p', 'adm-fixe', 'Toujours actifs : 5 essais de mot de passe puis 15 minutes d’attente, 20 nouveaux comptes par jour au maximum, gains limités à 50 000 le premier jour, toutes les règles vérifiées par le serveur.'));
+
+    const adresses = carte('Adresses bloquées', 'adm-wide');
+    const zone = el('div', 'adm-liste');
+    const charger = async () => {
+      const r = await appel('GET', '/api/moderation/adresses');
+      if (!r) return;
+      zone.textContent = '';
+      if (!r.adresses.length) zone.appendChild(el('p', 'muted', 'Aucune adresse bloquée.'));
+      r.adresses.forEach((a) => {
+        const l = el('div', 'adm-code');
+        l.appendChild(el('code', '', a.ip));
+        l.appendChild(el('span', 'muted', a.motif));
+        l.appendChild(bouton('Débloquer', async () => {
+          if (await appel('POST', '/api/moderation/adresses', { ip: a.ip, action: 'retirer' })) charger();
+        }, 'petit gris'));
+        zone.appendChild(l);
+      });
+    };
+    const ip = champ('Ajouter une adresse IP', { type: 'text', maxlength: '50', autocomplete: 'off', placeholder: 'ex. 203.0.113.7' });
+    adresses.appendChild(zone);
+    adresses.appendChild(ip.wrap);
+    adresses.appendChild(ligne(bouton('Bloquer', async () => {
+      if (await appel('POST', '/api/moderation/adresses', { ip: ip.input.value.trim(), motif: 'ajoutée depuis le panneau' })) { ip.input.value = ''; charger(); }
+    }, 'danger')));
+    vue.appendChild(adresses);
+    charger();
+    vueJournal(vue);
+  }
+
+  // ---------- Journal ----------
+  function vueJournal(vue) {
+    const c = carte('Journal des actions', 'adm-wide');
+    const zone = el('div', 'adm-liste adm-journal');
+    c.appendChild(zone);
+    vue.appendChild(c);
+    appel('GET', '/api/moderation/journal').then((d) => {
+      if (!d) return;
+      if (!d.entrees.length) zone.appendChild(el('p', 'muted', 'Rien pour l’instant.'));
+      d.entrees.slice(0, 60).forEach((e) => {
+        const p = el('p', 'adm-notif');
+        p.appendChild(el('span', 'muted', date(e.created_at)));
+        p.appendChild(el('span', '', e.actor + ' : ' + e.action + ' → ' + e.target));
+        zone.appendChild(p);
+      });
+    });
+  }
+
+  // ---------- Admin Abuse ----------
+  function duree(ms) {
+    const min = Math.max(0, Math.round(ms / 60000));
+    const j = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
+    if (j > 0) return j + ' j ' + h + ' h';
+    if (h > 0) return h + ' h ' + String(m).padStart(2, '0');
+    return m + ' min';
+  }
+  function vueEvenement(vue) {
+    const c = carte('Admin Abuse', 'adm-wide adm-evt');
+    const scene = el('canvas', 'adm-evt-scene');
+    scene.width = 600;
+    scene.height = 200;
+    c.appendChild(scene);
+    const statut = el('p', 'adm-evt-statut', 'Chargement…');
+    const compteur = el('p', 'muted', '');
+    c.appendChild(statut);
+    c.appendChild(compteur);
+    // les trois oiseaux de l'événement, qui sautillent
+    const oiseaux = A.BIRDS.filter((b) => b.need === 'event');
+    const g = scene.getContext('2d');
+    const animer = (ms) => {
+      if (!scene.isConnected && ms > debutScene + 500) return;
+      g.clearRect(0, 0, scene.width, scene.height);
+      oiseaux.forEach((b, i) => {
+        const t = ms / 1000 + i * 0.7;
+        U.drawBird(g, { x: 600 * (i + 1) / (oiseaux.length + 1), y: 115 + Math.sin(t * 4) * 12, r: 34, bird: b, acc: 'aucun', flap: Math.sin(t * 14), t: t, vy: Math.cos(t * 4) * 320 });
+      });
+      requestAnimationFrame(animer);
+    };
+    const debutScene = performance.now();
+    requestAnimationFrame(animer);
+
+    let donnees = null, recu = 0;
+    const afficher = () => {
+      if (!donnees) return;
+      const ms = donnees.serveur + (Date.now() - recu);
+      if (donnees.actif) {
+        statut.textContent = '🟢 En cours' + (donnees.force === 'lancer' ? ' (lancé par toi)' : '') + ' · chances × ' + donnees.chance;
+        compteur.textContent = 'Encore ' + duree(donnees.fin - ms);
+      } else {
+        statut.textContent = donnees.force === 'arreter' ? '⏸️ Arrêté par toi' : '⚪ Pas en cours';
+        compteur.textContent = 'Prochain dans ' + duree(donnees.debut - ms) + ' (samedi 18 h à 22 h, heure de Paris)';
+      }
+    };
+    const charger = async () => {
+      const d = await appel('GET', '/api/evenement');
+      if (!d) return;
+      donnees = d;
+      recu = Date.now();
+      afficher();
+    };
+    const agir = async (corps, texte) => {
+      if (!(await appel('POST', '/api/moderation/evenement', corps))) return;
+      message(texte);
+      if (window.Evenement) window.Evenement.rafraichir();
+      charger();
+    };
+    c.appendChild(ligne(
+      bouton('Lancer 30 min', () => agir({ action: 'lancer', minutes: 30 }, 'Admin Abuse lancé pour 30 min.')),
+      bouton('Lancer 1 h', () => agir({ action: 'lancer', minutes: 60 }, 'Admin Abuse lancé pour 1 h.')),
+      bouton('Lancer 2 h', () => agir({ action: 'lancer', minutes: 120 }, 'Admin Abuse lancé pour 2 h.'))));
+    c.appendChild(ligne(
+      bouton('Arrêter', () => agir({ action: 'arreter' }, 'Admin Abuse arrêté.'), 'danger'),
+      bouton('Revenir au calendrier', () => agir({ action: 'auto' }, 'Retour au calendrier.'), 'gris')));
+    vue.appendChild(c);
+    const minuteur = setInterval(() => { if (!c.isConnected) { clearInterval(minuteur); return; } afficher(); }, 15000);
+    charger();
+  }
+
+  const VUES = { accueil: vueAccueil, joueurs: vueJoueurs, codes: vueCodes, securite: vueSecurite, evenement: vueEvenement, journal: vueJournal };
+
+  window.FlappoAdmin = { ouvrir: ouvrir };
+})();
