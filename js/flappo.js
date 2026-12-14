@@ -316,7 +316,7 @@
       if (key === ' ' || key === 'Enter' || key === 'ArrowUp' || key === 'w' || key === 'W' || key === 'z' || key === 'Z') tap();
     }
 
-    return { reset: reset, update: update, draw: draw, onDown: onDown, onKey: onKey };
+    return { reset: reset, update: update, draw: draw, onDown: onDown, onKey: onKey, joue: () => state === PLAY };
   }
 
   // Les niveaux de difficulté, lus par l'accueil (jauge)

@@ -152,7 +152,7 @@
     const pool = [];
     for (const [kind, list] of [['bird', A.BIRDS], ['acc', A.ACCESSORIES], ['pipe', A.PIPES], ['bg', A.BACKGROUNDS]]) {
       for (const it of list) {
-        if (it.r === rid && !isCode(it) && it.need !== 'event' && !isUnlocked(it, kind)) pool.push({ kind: kind, it: it });
+        if (it.r === rid && !isCode(it) && it.need !== 'event' && it.need !== 'trophee' && !isUnlocked(it, kind)) pool.push({ kind: kind, it: it });
       }
     }
     return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
@@ -585,6 +585,12 @@
   const GAME_KEYS = [' ', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
   window.addEventListener('keydown', (e) => {
+    // une annonce de cadeau est ouverte : Entrée ou Espace appuient sur « Merci ! », le jeu ne bouge pas
+    const annonce = document.querySelector('.cadeau-ok');
+    if (annonce) {
+      if (e.key === 'Escape') annonce.click();
+      return;
+    }
     if (e.key === 'Escape') {
       if (mode !== 'home') showHome();
       return;
@@ -729,8 +735,8 @@
   // Ce que le compte peut changer sur ce PC : les récompenses reçues (ajouts de l'admin, trophées)
   window.FlappoJeu = {
     appliquer: function (rec) {
-      if (rec.type === 'argent') prefs.money = Math.max(0, prefs.money + (Number(rec.valeur) || 0));
-      else if (rec.type === 'solde') prefs.money = Math.max(0, Number(rec.valeur) || 0);
+      if (rec.type === 'argent') prefs.money = Math.min(MAX_MONEY, Math.max(0, prefs.money + (Number(rec.valeur) || 0)));
+      else if (rec.type === 'solde') prefs.money = Math.min(MAX_MONEY, Math.max(0, Number(rec.valeur) || 0));
       else if (rec.type === 'cosmetique') {
         if (prefs.owned.indexOf(rec.valeur) < 0) prefs.owned = prefs.owned.concat([rec.valeur]);
       } else if (rec.type === 'retirer') {
@@ -743,11 +749,13 @@
         if (d.cle === 'flappo.session' || d.cle === 'flappo.api') return;
         if (d.valeur === null) localStorage.removeItem(d.cle);
         else localStorage.setItem(d.cle, d.valeur);
-        // l'argent et les cosmétiques se mettent à jour tout de suite ; un record prend effet au prochain chargement
-        if (d.cle === 'flappo.money' && d.valeur !== null) prefs.money = Math.max(0, Number(d.valeur) || 0);
+        // l'argent, les cosmétiques, « tout débloqué » et les records changent tout de suite
+        if (d.cle === 'flappo.money' && d.valeur !== null) prefs.money = Math.min(MAX_MONEY, Math.max(0, Number(d.valeur) || 0));
         if (d.cle === 'flappo.owned' && d.valeur !== null) {
           try { prefs.owned = [].concat(JSON.parse(d.valeur) || []); } catch (e) { /* valeur illisible : ignorée */ }
         }
+        if (d.cle === 'flappo.adminAll') prefs.adminAll = d.valeur === 'true';
+        if (d.cle.indexOf('best.') === 0) bests[d.cle.slice(5)] = Math.max(0, Number(d.valeur) || 0);
       } else if (rec.type === 'boost') {
         // code « argent × 2 » : les minutes s'ajoutent à un boost déjà en cours
         const min = Math.min(1440, Math.max(0, Number(rec.valeur) || 0));
@@ -758,6 +766,20 @@
       store.set('flappo.owned', prefs.owned);
       needRedraw = true;
       refreshPill(0);
+    },
+    // une partie est en cours : les annonces attendent
+    enPartie: () => mode === 'game' && !!current && (current.joue ? current.joue() : true),
+    toast: (texte) => toast(texte, 4000),
+    // ce qui est affiché se redessine avec les nouvelles données, sans recharger le site
+    actualiser: () => {
+      needRedraw = true;
+      refreshPill(0);
+      applyTheme();
+      if (mode === 'atelier' || mode === 'shop') {
+        U.live.length = 0;
+        if (mode === 'atelier') window.Atelier.render(); else window.Shop.render();
+      } else if (mode === 'wheel') window.Roue.render();
+      else if (mode === 'admin' && !$('admLocal').classList.contains('hidden')) renderAdmin();
     }
   };
 
@@ -814,6 +836,8 @@
         const tags = [U.rarityOf(it).name];
         if (isCode(it)) tags.push('code secret');
         else if (it.need === 'none') tags.push('boutique ou roue');
+        else if (it.need === 'event') tags.push('Admin Abuse');
+        else if (it.need === 'trophee') tags.push('trophées');
         o.textContent = (isOwned(kind, it.id) ? '[possédé] ' : '') + it.name + ' · ' + tags.join(', ');
         og.appendChild(o);
       }
@@ -858,6 +882,18 @@
     credit(n);
     toast('+' + fmt(n) + ' Flappo Money');
     renderAdmin();
+  });
+
+  // Les trophées sont comptés par le serveur : il faut être connecté avec le compte admin
+  $('admTropheesBtn').addEventListener('click', async () => {
+    const n = parseWhole($('admTrophees').value, 100000);
+    if (n === null || n < 1) { toast('Trophées : entre 1 et 100 000'); return; }
+    const c = window.FlappoCompte;
+    if (!c || !c.connecte()) { toast('Connecte-toi à ton compte pour recevoir des trophées'); return; }
+    const r = await c.api('POST', '/api/moderation/trophees', { pseudo: c.pseudo(), montant: n });
+    if (r.status !== 200) { toast(r.data.erreur || 'Impossible pour l’instant'); return; }
+    toast('Tu as maintenant ' + r.data.trophees + ' trophées');
+    if (window.Quetes) window.Quetes.rafraichir();
   });
 
   // Multiplier le solde : par × 2, × 10, × 100, ou par le facteur tapé (2, 1,5…)

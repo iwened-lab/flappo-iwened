@@ -965,3 +965,61 @@ body {
   .palier .quete-btn { padding: 6px 9px; font-size: 13px; }
 }
 @media (max-width: 520px) { .joueur-haut { grid-template-columns: 1fr; } }
+
+/* Annonce d'un cadeau : « IWENED vous a donné ceci » */
+.cadeau-fond {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(30, 27, 50, 0.55);
+}
+.cadeau {
+  width: min(92vw, 380px);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 20px;
+  text-align: center;
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 26px;
+  box-shadow: 0 18px 40px rgba(20, 18, 34, 0.35);
+  animation: cadeau-entre 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes cadeau-entre { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.cadeau-ruban { font-size: 46px; line-height: 1; }
+.cadeau h2 { margin: 8px 0 14px; font-size: 22px; }
+.cadeau-liste { display: flex; flex-direction: column; gap: 10px; }
+.cadeau-ligne {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  text-align: left;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+}
+.cadeau-image { flex: none; width: 72px; height: 64px; border-radius: 12px; }
+.cadeau-ok {
+  margin-top: 16px;
+  width: 100%;
+  padding: 12px;
+  font: 900 20px var(--font);
+  color: #ffffff;
+  background: #22a355;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  cursor: pointer;
+}
+html.calm .cadeau { animation: none; }
+
+/* Fiche joueur : ce qu'il porte, en grand */
+.joueur-porte { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.joueur-porte canvas { width: 200px; max-width: 100%; height: auto; border: 3px solid var(--ink); border-radius: 18px; }
+.joueur-porte b { font-size: 17px; }
+.joueur-porte small { text-align: center; }
+.card.equipe { outline: 3px solid #22a355; outline-offset: 2px; }

@@ -118,6 +118,8 @@
         state.innerHTML = U.icon('lock') + ' Code secret';
       } else if (item.need === 'event') {
         state.innerHTML = U.icon('lock') + ' Admin Abuse seulement';
+      } else if (item.need === 'trophee') {
+        state.textContent = '🏆 Chemin des trophées';
       } else if (item.need === 'none') {
         state.innerHTML = U.icon('wheel') + ' Roue uniquement';
       } else {
@@ -132,6 +134,8 @@
             ? 'Ce cosmétique se débloque avec un code secret'
             : item.need === 'event'
               ? 'Ce cosmétique sort pendant l’événement Admin Abuse'
+              : item.need === 'trophee'
+              ? 'Ce cosmétique se gagne avec les trophées (quêtes)'
               : item.need === 'none'
               ? 'Ce cosmétique sort à la Roue'
               : 'Atteins ' + item.need + ' au meilleur score de Flappo');

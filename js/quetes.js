@@ -142,7 +142,7 @@
     const r = await api('POST', '/api/trophees/reclamer', { palier: p.i });
     if (r.status === 200) {
       recevoir(r.data);
-      message = '🎉 ' + p.nom + ' récupéré !';
+      message = r.data.deja ? 'Tu avais déjà ' + p.nom + ' : +2 000 Flappo Money à la place.' : '🎉 ' + p.nom + ' récupéré !';
       // la récompense est dans la file : on la reçoit tout de suite, sans attendre le prochain chargement
       if (window.FlappoCompte && window.FlappoCompte.recompenses) await window.FlappoCompte.recompenses();
     } else {
@@ -214,6 +214,9 @@
 
   function vueQuetes(corps) {
     const maintenantMs = Date.now() + decalage;
+    const fois = etat.x2Jusqu > Date.now() ? 2 : 1;
+    const reste = (periode) => etat.quetes.filter((q) => q.periode === periode && !q.fini).reduce((s, q) => s + q.trophees * fois, 0);
+    corps.appendChild(el('p', 'quetes-msg', 'À gagner : ' + reste('jour') + ' 🏆 aujourd’hui, ' + reste('semaine') + ' 🏆 cette semaine.'));
     corps.appendChild(el('h3', 'quetes-titre', 'Aujourd’hui · encore ' + duree(etat.fins.jour - maintenantMs)));
     etat.quetes.filter((q) => q.periode === 'jour').forEach((q) => corps.appendChild(ligneQuete(q)));
     corps.appendChild(el('h3', 'quetes-titre', 'Cette semaine · encore ' + duree(etat.fins.semaine - maintenantMs)));
@@ -275,7 +278,14 @@
   majAccueil();
   if (connecte()) chargerEtat().then(majAccueil);
 
+  // La lecture en direct donne le total : s'il a changé (cadeau, autre appareil), on relit tout
+  function trophees(total) {
+    if (!etat || typeof total !== 'number' || total === etat.trophees) return;
+    chargerEtat().then(dessinerSiOuvert);
+  }
+
   window.Quetes = {
+    trophees: trophees,
     ouvrir: ouvrir,
     envoyer: envoyer,
     rafraichir: chargerEtat,

@@ -1,6 +1,6 @@
-/* Joueurs : la liste des comptes (avec le skin le plus rare de chacun) et le casier d'un joueur,
- * trié comme tu veux (rareté, ordre d'obtention, nom). Connexion requise.
- * Les données viennent du serveur : chaque joueur y envoie son casier à chaque sauvegarde.
+/* Joueurs : la liste des comptes (avec ce que chacun porte) et le casier d'un joueur, comme le tien :
+ * oiseaux, accessoires, tuyaux, décors, trié comme tu veux. Connexion requise.
+ * Le serveur donne la sauvegarde utile du joueur : son casier est reconstruit avec les mêmes règles que le tien.
  * Les aperçus sont dessinés avec les mêmes fonctions que ton casier (Atelier.preview).
  */
 (function () {
@@ -13,11 +13,11 @@
   const ORIGINE = { score: 'score', code: 'code secret', fusion: 'fusion', 'roue ou boutique': 'roue ou boutique' };
 
   const ONGLETS = [
-    { id: 'tout', label: 'Tout', icon: 'drawer' },
     { id: 'bird', label: 'Oiseaux', icon: 'bird' },
     { id: 'acc', label: 'Accessoires', icon: 'hat' },
     { id: 'pipe', label: 'Tuyaux', icon: 'pipe' },
-    { id: 'bg', label: 'Décor', icon: 'sunset' }
+    { id: 'bg', label: 'Décor', icon: 'sunset' },
+    { id: 'tout', label: 'Tout', icon: 'drawer' }
   ];
   const TRIS_CASIER = [
     { id: 'rare', label: 'Plus rare d’abord' },
@@ -40,7 +40,9 @@
     triJoueurs: 'score',
     joueur: null,       // le joueur ouvert (sa ligne de la liste)
     profil: null,       // son casier complet (lu à l'ouverture)
-    onglet: 'tout',
+    casier: [],         // ses objets, reconstruits comme dans ton casier : { kind, item, o, obt }
+    cur: null,          // ce qu'il porte : { bird, acc, pipe, bg }
+    onglet: 'bird',
     triCasier: 'rare'
   };
 
@@ -49,8 +51,6 @@
 
   const $ = (id) => document.getElementById(id);
   const rangDe = (r) => Math.max(0, RANKS.indexOf(r));
-  const rareDe = (r) => A.RARITY[r] || A.RARITY.commun;
-  const nomPour = (a, b) => String(a.o.item.name || '').localeCompare(String(b.o.item.name || ''), 'fr');
 
   // L'objet d'une entrée du casier : la liste de base, ou l'oiseau fusionné envoyé avec l'entrée
   function objetDe(entree) {
@@ -63,20 +63,65 @@
     return item ? { kind: kind, item: item } : null;
   }
 
-  // Ce que le joueur a équipé, seulement si c'est dans son casier ; sinon le modèle de base
-  function curDe(equipe, casier) {
+  // Ce que porte un joueur dans la liste : son choix, sinon le modèle de base
+  function porte(j) {
+    const e = j.equipe || (j.profil && j.profil.equipe) || {};
+    const trouve = (kind) => LISTES[kind].find((x) => x.id === e[kind]) || LISTES[kind][0];
+    const fusion = j.fusion && j.fusion.id === e.bird ? j.fusion : null;
+    return { bird: fusion || trouve('bird'), acc: trouve('acc'), pipe: trouve('pipe'), bg: trouve('bg') };
+  }
+
+  // Le casier d'un joueur, avec les mêmes règles que le tien (achats, score, codes, fusions, tout débloqué)
+  function casierDe(garde, profil) {
+    if (!garde) {
+      return ((profil && profil.casier) || []).map((e) => {
+        const o = objetDe(e);
+        return o ? { kind: o.kind, item: o.item, o: e.o, obt: e.obt } : null;
+      }).filter(Boolean);
+    }
+    const sortie = [];
+    for (const kind of Object.keys(LISTES)) {
+      for (const item of LISTES[kind]) {
+        const rang = garde.owned.indexOf(kind + ':' + item.id);
+        const parScore = A.unlocked(item, garde.record, garde.secret, garde.secret2);
+        if (rang < 0 && !parScore && !garde.tout) continue;
+        let obt = 'roue ou boutique';
+        if (rang < 0 && (item.need === 'secret' || item.need === 'secret2')) obt = 'code secret';
+        else if (rang < 0 && typeof item.need === 'number' && garde.record >= item.need) obt = 'score';
+        else if (rang < 0 || item.need === 'event' || item.need === 'trophee') obt = '';
+        sortie.push({ kind: kind, item: item, o: rang, obt: obt });
+      }
+    }
+    for (const f of garde.fusions) sortie.push({ kind: 'bird', item: f, o: -1, obt: 'fusion' });
+    return sortie;
+  }
+
+  // Ce qu'il porte, pris dans son casier ; sinon le modèle de base
+  function curDe(choix, casier) {
     const trouve = (kind) => {
-      const id = equipe ? equipe[kind] : '';
-      const e = id && casier ? casier.find((x) => x.k === kind + ':' + id) : null;
-      const o = e ? objetDe(e) : null;
-      return o ? o.item : null;
+      const e = casier.find((x) => x.kind === kind && x.item.id === (choix || {})[kind]);
+      return e ? e.item : LISTES[kind][0];
     };
-    return {
-      bird: trouve('bird') || A.BIRDS[0],
-      acc: trouve('acc') || A.ACCESSORIES[0],
-      pipe: trouve('pipe') || A.PIPES[0],
-      bg: trouve('bg') || A.BACKGROUNDS[0]
+    return { bird: trouve('bird'), acc: trouve('acc'), pipe: trouve('pipe'), bg: trouve('bg') };
+  }
+
+  // Son oiseau tel qu'il le joue : son décor, ses tuyaux, son accessoire
+  function scene(cur) {
+    const fond = window.Atelier.preview('bg', cur.bg, cur);
+    const c = U.canvasOf(320, 240), g = c.getContext('2d');
+    const paint = (t) => {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.drawImage(fond, 0, 0);
+      g.setTransform(2, 0, 0, 2, 0, 0);
+      U.drawTube(g, 124, 0, 24, 26, cur.pipe, false);
+      U.drawCap(g, 120, 24, 32, 12, cur.pipe, false);
+      U.drawTube(g, 124, 92, 24, 28, cur.pipe, false);
+      U.drawCap(g, 120, 82, 32, 12, cur.pipe, false);
+      U.drawBird(g, { x: 70, y: 62, r: 31, bird: cur.bird, acc: cur.acc.id, flap: Math.sin(t * 9), t: t });
     };
+    paint(0);
+    if (U.motion) U.live.push({ draw: paint });
+    return c;
   }
 
   // Une carte de skin : son aperçu, sa rareté, son nom, et quelques lignes
@@ -123,27 +168,25 @@
     return 'le ' + new Date(ms).toLocaleDateString('fr-FR');
   }
 
-  // Une ligne de la liste des joueurs : son skin le plus rare, son pseudo, ses chiffres
+  // Une ligne de la liste des joueurs : ce qu'il porte, son pseudo, ses chiffres
   function carteJoueur(j) {
     const p = j.profil || {};
-    const rar = rareDe(p.cosmetiqueRar);
+    const cur = porte(j);
+    const rar = U.rarityOf(cur.bird);
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'card ' + rar.id;
-    card.style.borderColor = p.plusRare ? rar.color : '#9aa3b2';
-    // le skin le plus rare ; sinon le skin équipé déclaré ; sinon l'oiseau de base (jamais de cadenas)
-    const o = objetDe(p.plusRare) || (p.cosmetiqueCle ? objetDe({ k: p.cosmetiqueCle }) : null);
-    const apercu = o || { kind: 'bird', item: A.BIRDS[0] };
-    card.appendChild(window.Atelier.preview(apercu.kind, apercu.item, curDe(null, null)));
+    card.style.borderColor = rar.color;
+    card.appendChild(window.Atelier.preview('bird', cur.bird, cur));
 
     const tag = document.createElement('i');
     tag.className = 'rar';
-    tag.style.color = o ? rar.color : '#9aa3b2';
-    tag.textContent = o ? rar.name : 'Aucun skin';
+    tag.style.color = rar.color;
+    tag.textContent = cur.bird.name || 'Oiseau fusionné';
     const nom = document.createElement('b');
     nom.textContent = j.pseudo + (ROLES[j.role] ? ' · ' + ROLES[j.role] : '');
     const chiffres = document.createElement('small');
-    chiffres.textContent = (p.nbCosmetiques || 0) + ' skin(s) · record ' + (p.meilleurScore || 0);
+    chiffres.textContent = (p.nbCosmetiques || 0) + ' skin(s) · record ' + (p.meilleurScore || 0) + ' · ' + (j.trophees || 0) + ' 🏆';
     // en ligne, ou la dernière fois qu'il a été vu
     const presence = document.createElement('small');
     presence.className = 'presence' + (j.enLigne ? ' on' : '');
@@ -181,6 +224,7 @@
     cherche.placeholder = 'Chercher un pseudo';
     cherche.maxLength = 16;
     cherche.autocomplete = 'off';
+    cherche.name = 'chercher-joueur';
     cherche.value = etat.filtre;
     const grille = document.createElement('div');
     grille.className = 'atelier-grid';
@@ -245,6 +289,7 @@
   // ---------- Casier d'un joueur ----------
   async function ouvrirCasier(j) {
     const corps = $('joueursBody');
+    U.live.length = 0;
     corps.textContent = 'Chargement du casier…';
     const r = await window.FlappoCompte.api('GET', '/api/profil/' + encodeURIComponent(j.pseudo));
     if (r.status !== 200) {
@@ -252,33 +297,37 @@
       return;
     }
     etat.joueur = j;
-    etat.profil = r.data.profil || {};
-    etat.onglet = 'tout';
+    etat.profil = Object.assign({ trophees: r.data.trophees }, r.data.profil || {});
+    etat.casier = casierDe(r.data.garde, etat.profil);
+    etat.cur = curDe((r.data.garde && r.data.garde.choix) || etat.profil.equipe, etat.casier);
+    etat.record = r.data.garde ? r.data.garde.record : (etat.profil.meilleurScore || 0);
+    etat.onglet = 'bird';
     vueCasier();
   }
 
   function comparateur() {
-    const rang = (x) => rangDe(x.o.item.r);
+    const rang = (x) => rangDe(x.item.r);
+    const nom = (a, b) => String(a.item.name || '').localeCompare(String(b.item.name || ''), 'fr');
     const parOrdre = (sens) => (a, b) => {
-      const oa = a.e.o, ob = b.e.o;
-      if (oa < 0 && ob < 0) return (rang(b) - rang(a)) || nomPour(a, b);   // ni achetés ni gagnés : par rareté
-      if (oa < 0) return 1;                                                 // les sans rang à la fin
-      if (ob < 0) return -1;
-      return sens * (oa - ob);
+      if (a.o < 0 && b.o < 0) return (rang(b) - rang(a)) || nom(a, b);   // ni achetés ni gagnés : par rareté
+      if (a.o < 0) return 1;                                             // les sans rang à la fin
+      if (b.o < 0) return -1;
+      return sens * (a.o - b.o);
     };
     switch (etat.triCasier) {
-      case 'commun': return (a, b) => (rang(a) - rang(b)) || nomPour(a, b);
+      case 'commun': return (a, b) => (rang(a) - rang(b)) || nom(a, b);
       case 'premier': return parOrdre(1);
       case 'dernier': return parOrdre(-1);
-      case 'nom': return nomPour;
-      default: return (a, b) => (rang(b) - rang(a)) || nomPour(a, b);
+      case 'nom': return nom;
+      default: return (a, b) => (rang(b) - rang(a)) || nom(a, b);
     }
   }
 
   function vueCasier() {
-    const j = etat.joueur, p = etat.profil;
+    const j = etat.joueur, p = etat.profil, cur = etat.cur;
     $('joueursTitre').textContent = 'Casier de ' + j.pseudo;
     const corps = $('joueursBody');
+    U.live.length = 0;
     corps.innerHTML = '';
 
     const retour = document.createElement('button');
@@ -288,32 +337,39 @@
     retour.addEventListener('click', () => vueListe());
     corps.appendChild(retour);
 
-    // en-tête : son skin le plus rare, et ses chiffres
+    // en-tête : exactement ce qu'il porte, et ses chiffres
     const haut = document.createElement('div');
     haut.className = 'joueur-haut';
-    const cur = curDe(p.equipe, p.casier);
-    const rare = objetDe(p.plusRare);
-    // sans skin rare identifiable : l'oiseau de base, avec la mention (jamais de cadenas)
-    haut.appendChild(carteSkin(rare || { kind: 'bird', item: A.BIRDS[0] }, cur,
-      [rare ? 'Son skin le plus rare' : 'Aucun skin connu']));
+    const porteBloc = document.createElement('div');
+    porteBloc.className = 'joueur-porte';
+    porteBloc.appendChild(scene(cur));
+    const nom = document.createElement('b');
+    nom.textContent = cur.bird.name || 'Oiseau fusionné';
+    const detail = document.createElement('small');
+    detail.className = 'muted';
+    detail.textContent = [cur.acc.name, cur.pipe.name, cur.bg.name].filter(Boolean).join(' · ');
+    porteBloc.append(nom, detail);
+    haut.appendChild(porteBloc);
     const stats = document.createElement('div');
     stats.className = 'joueur-stats';
     const ligne = (texte) => { const q = document.createElement('p'); q.textContent = texte; stats.appendChild(q); };
     ligne('Rôle : ' + (ROLES[j.role] || 'Joueur'));
-    ligne('Meilleur score : ' + (p.meilleurScore || 0));
-    ligne('Skins débloqués : ' + (p.nbCosmetiques || 0));
+    ligne('Meilleur score : ' + (etat.record || 0));
+    ligne('Trophées : ' + (p.trophees || 0) + ' 🏆');
+    ligne('Skins débloqués : ' + etat.casier.length);
     if (j.inscrit) ligne('Inscrit le ' + new Date(j.inscrit).toLocaleDateString('fr-FR'));
     haut.appendChild(stats);
     corps.appendChild(haut);
 
-    // onglets (oiseaux, accessoires, tuyaux, décor) et tri
+    // onglets (oiseaux, accessoires, tuyaux, décor, tout) et tri
     const onglets = document.createElement('div');
     onglets.className = 'tabs';
     for (const t of ONGLETS) {
+      const n = etat.casier.filter((x) => t.id === 'tout' || x.kind === t.id).length;
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'tab' + (t.id === etat.onglet ? ' on' : '');
-      b.innerHTML = U.icon(t.icon) + ' ' + t.label;
+      b.innerHTML = U.icon(t.icon) + ' ' + t.label + ' (' + n + ')';
       b.addEventListener('click', () => { etat.onglet = t.id; vueCasier(); });
       onglets.appendChild(b);
     }
@@ -322,17 +378,14 @@
     barre.className = 'joueurs-bar';
     const grille = document.createElement('div');
     grille.className = 'atelier-grid';
-    barre.appendChild(select(TRIS_CASIER, etat.triCasier, (v) => { etat.triCasier = v; dessinerCasier(grille, cur); }));
+    barre.appendChild(select(TRIS_CASIER, etat.triCasier, (v) => { etat.triCasier = v; vueCasier(); }));
     corps.append(barre, grille);
     dessinerCasier(grille, cur);
   }
 
   function dessinerCasier(grille, cur) {
-    U.live.length = 0;
-    grille.innerHTML = '';
-    const p = etat.profil;
-    let items = (p.casier || []).map((e) => ({ e: e, o: objetDe(e) })).filter((x) => x.o);
-    if (etat.onglet !== 'tout') items = items.filter((x) => x.o.kind === etat.onglet);
+    let items = etat.casier.slice();
+    if (etat.onglet !== 'tout') items = items.filter((x) => x.kind === etat.onglet);
     items.sort(comparateur());
     if (!items.length) {
       const q = document.createElement('p');
@@ -342,16 +395,18 @@
       return;
     }
     for (const x of items) {
-      const equipe = (p.equipe || {})[x.o.kind] === x.o.item.id;
-      const origine = ORIGINE[x.e.obt];
+      const equipe = cur[x.kind].id === x.item.id;
+      const origine = ORIGINE[x.obt] || x.obt;
       try {
-        grille.appendChild(carteSkin(x.o, cur, [
-          origine ? 'Débloqué : ' + origine : '',
-          equipe ? 'Équipé' : ''
-        ]));
+        const carte = carteSkin(x, cur, [
+          equipe ? '✓ Équipé' : '',
+          origine ? 'Débloqué : ' + origine : ''
+        ]);
+        if (equipe) carte.classList.add('equipe');
+        grille.appendChild(carte);
       } catch (e) {
-        console.error('Cosmétique impossible à dessiner :', x.e.k, e);
-        grille.appendChild(carteSecours(x.o.item.name || x.e.k));
+        console.error('Cosmétique impossible à dessiner :', x.kind, x.item.id, e);
+        grille.appendChild(carteSecours(x.item.name || x.item.id));
       }
     }
   }

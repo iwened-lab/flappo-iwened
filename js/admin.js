@@ -209,6 +209,9 @@
     saisie.setAttribute('placeholder', 'Chercher un pseudo…');
     saisie.setAttribute('maxlength', '16');
     saisie.setAttribute('aria-label', 'Chercher un pseudo');
+    // sinon le téléphone remplit la recherche avec ton pseudo, et il ne reste que toi dans la liste
+    saisie.setAttribute('autocomplete', 'off');
+    saisie.setAttribute('name', 'chercher-joueur');
     const liste = el('div', 'adm-liste');
     let delai = 0, tour = 0;
     const lancer = async (ouvert) => {
@@ -287,7 +290,7 @@
         const t = argent.input.value.trim();
         if (!/^\d{1,10}$/.test(t)) { message('Montant : un nombre entier, sans espace.', true); return; }
         agir('/api/moderation/argent', { pseudo: u.pseudo, montant: Number(t), mode: mode },
-          (mode === 'fixer' ? 'Solde fixé pour ' : 'Argent ajouté pour ') + u.pseudo + (soi ? '.' : ' (reçu à sa prochaine ouverture du jeu).'));
+          (mode === 'fixer' ? 'Solde fixé pour ' : 'Argent ajouté pour ') + u.pseudo + (soi ? '.' : ' (reçu tout de suite s’il joue, sinon à sa prochaine ouverture).'));
       };
       cadeaux.appendChild(argent.wrap);
       cadeaux.appendChild(ligne(bouton('Ajouter', () => donnerArgent('ajouter')), bouton('Fixer le solde', () => donnerArgent('fixer'), 'gris')));
@@ -615,7 +618,7 @@
     const compteur = el('p', 'muted', '');
     c.appendChild(statut);
     c.appendChild(compteur);
-    // les trois oiseaux de l'événement, qui sautillent
+    // les oiseaux de l'événement, qui sautillent
     const oiseaux = A.BIRDS.filter((b) => b.need === 'event');
     const g = scene.getContext('2d');
     const animer = (ms) => {

@@ -19,7 +19,7 @@
   };
 
   // Chaque cosmétique porte : r = rareté, need = meilleur score requis (ou 'secret', 'secret2' pour les codes,
-  // 'none' pour boutique ou roue seulement), price = prix à la Boutique (0 = pas en vente).
+  // 'none' pour boutique ou roue seulement, 'event' Admin Abuse, 'trophee' chemin des trophées), price = prix à la Boutique (0 = pas en vente).
   const BIRDS = [
     { id: 'jaune', name: 'Jaune', r: 'commun', need: 0, price: 0, body: '#ffd43b', belly: '#fff3b0', wing: '#ffffff', tail: '#f08c00' },
     { id: 'bleu', name: 'Bleu ciel', r: 'commun', need: 5, price: 60, body: '#4cc9f0', belly: '#e6f9ff', wing: '#ffffff', tail: '#2a8fc4' },
@@ -54,10 +54,14 @@
     { id: 'gamer', name: 'Gamer', r: 'intergalactique', need: 'none', price: 25000, body: '#1e1b4b', belly: '#f2c9a0', wing: '#312e81', tail: '#0f0d2e', pattern: 'glow', dot: '#22d3ee', stars: true, look: 'headset' },
     // Dessins de Iwen (raretés et prix provisoires) : le diable (cornes), Myshoo l'ange (auréole), Guignolo (lunettes et cheveux noirs)
     { id: 'diable', name: 'Diable', r: 'superrare', need: 'none', price: 4000, body: '#ed1c24', belly: '#ffc2c2', wing: '#b5121b', tail: '#7a0a10', look: 'diable' },
-    { id: 'ange', name: 'Myshoo', r: 'superrare', need: 'event', price: 0, body: '#ffa86a', belly: '#ffd2a6', wing: '#ffc08a', tail: '#e8905a', look: 'ange', beak: '#ffa86a' },
-    { id: 'guignolo', name: 'Guignolo', r: 'epique', need: 'event', price: 0, body: '#ffa366', belly: '#ffd2a8', wing: '#ff9150', tail: '#c06a35', look: 'guignolo', beak: '#ffa366' },
+    { id: 'ange', name: 'Myshoo', r: 'superrare', need: 'trophee', price: 0, body: '#ffa86a', belly: '#ffd2a6', wing: '#ffc08a', tail: '#e8905a', look: 'ange', beak: '#ffa86a' },
+    { id: 'guignolo', name: 'Guignolo', r: 'epique', need: 'trophee', price: 0, body: '#ffa366', belly: '#ffd2a8', wing: '#ff9150', tail: '#c06a35', look: 'guignolo', beak: '#ffa366' },
     // Dessin de Iwen : Renan, peau bronzée, grandes boucles noires qui partent derrière et mèche blonde
-    { id: 'renan', name: 'Renan', r: 'ultra', need: 'event', price: 0, body: '#b97a56', belly: '#cd9672', wing: '#a96b49', tail: '#8a5337', look: 'renan', beak: '#ff9f1c' }
+    { id: 'renan', name: 'Renan', r: 'ultra', need: 'trophee', price: 0, body: '#b97a56', belly: '#cd9672', wing: '#a96b49', tail: '#8a5337', look: 'renan', beak: '#ff9f1c' },
+    // Têtes dessinées en image (assets/skin-*.png) : JEF et Jean Fils. need 'event' : roue Admin Abuse ;
+    // need 'trophee' : chemin des trophées seulement (Myshoo, Guignolo, Renan)
+    { id: 'jef', name: 'JEF', r: 'ultra', need: 'event', price: 0, body: '#f7a046', belly: '#ffd7a6', wing: '#c9c6d2', tail: '#8f8b9c', look: 'image', img: 'assets/skin-jef.png' },
+    { id: 'jeanfils', name: 'Jean Fils', r: 'superrare', need: 'event', price: 0, body: '#ff9ed2', belly: '#ffe0f1', wing: '#4cc9f0', tail: '#2a8fc4', look: 'image', img: 'assets/skin-jeanfils.png' }
   ];
 
   const ACCESSORIES = [
@@ -210,7 +214,7 @@
 
   // need 'secret' = premier code ; 'secret2' = second code ; 'none' = jamais par le score ; sinon le meilleur score
   U.unlocked = function (item, best, secret, secret2) {
-    if (item.need === 'none') return false;
+    if (item.need === 'none' || item.need === 'event' || item.need === 'trophee') return false;
     if (item.need === 'secret') return !!secret;
     if (item.need === 'secret2') return !!secret2;
     return best >= item.need;
@@ -416,14 +420,42 @@
   const ANNEAUX_TETE = [[-0.52, -1.52, 0.1, 0.7], [0.4, -1.57, 0.1, 0.6], [0.92, -1.12, 0.1, 0.5]];
 
   // Position d'une boucle : en montant, les cheveux restent en arrière et en bas ; en tombant, ils se soulèvent
-  function placeBoucle(c, i, r, balance, t) {
+  // gros : en pleine partie, les boucles sont plus grosses et vont plus loin (loin = écart, gros = taille)
+  function placeBoucle(c, i, r, balance, t, g) {
     const f = c[3];
     const frisson = Math.sin(t * 11 + i * 1.7) * 0.024 * (0.35 + Math.abs(balance)) * f;
-    return [(c[0] - Math.abs(balance) * 0.08 * f + frisson * 0.6) * r, (c[1] - balance * 0.24 * f + frisson) * r, c[2] * r];
+    const loin = g ? g.loin : 1, gros = g ? g.gros : 1;
+    return [(c[0] * loin - Math.abs(balance) * 0.08 * f + frisson * 0.6) * r, (c[1] * loin - balance * 0.24 * f * gros + frisson * gros) * r, c[2] * r * gros];
   }
-  function anneaux(g, liste, r, balance, t, lw) {
+  // Un liseré doré autour de toute la chevelure (dessiné derrière tout) : les boucles noires ressortent sur tous les décors
+  function lueur(g, listes, r, balance, t, lw, grands) {
+    g.fillStyle = '#ffe27a';
+    for (const [liste, decalage, grand] of listes) {
+      liste.forEach((c, i) => {
+        const p = placeBoucle(c, i + decalage, r, balance, t, grands[grand]);
+        g.beginPath();
+        g.arc(p[0], p[1], p[2] + lw * 1.7, 0, Math.PI * 2);
+        g.fill();
+      });
+    }
+  }
+  // De longues mèches qui filent derrière, comme une traînée
+  function filantes(g, r, balance, t, lw) {
+    [[-0.95, -0.95, -2.55, -1.0, 0], [-1.2, -0.3, -2.9, -0.28, 2], [-1.05, 0.2, -2.45, 0.36, 4]].forEach(([x0, y0, x1, y1, phase]) => {
+      const onde = Math.sin(t * 13 + phase) * 0.22, chute = -balance * 0.45;
+      for (const [couleur, epais] of [['#ffe27a', lw * 2.3], ['#18141d', lw * 1.15]]) {
+        g.strokeStyle = couleur;
+        g.lineWidth = epais;
+        g.beginPath();
+        g.moveTo(x0 * r, y0 * r);
+        g.bezierCurveTo((x0 - 0.5) * r, (y0 - 0.25 + onde) * r, (x1 + 0.6) * r, (y1 + 0.25 - onde + chute) * r, x1 * r, (y1 + onde * 0.6 + chute) * r);
+        g.stroke();
+      }
+    });
+  }
+  function anneaux(g, liste, r, balance, t, lw, grand) {
     liste.forEach((c, i) => {
-      const p = placeBoucle(c, i + 3, r, balance, t);
+      const p = placeBoucle(c, i + 3, r, balance, t, grand);
       for (const trait of [[INK, lw * 1.7], ['#18141d', lw * 0.8]]) {
         g.strokeStyle = trait[0];
         g.lineWidth = trait[1];
@@ -434,8 +466,8 @@
     });
   }
   // Une masse de boucles : le contour d'abord, puis le remplissage par-dessus, puis le dessin de chaque boucle
-  function boucles(g, liste, r, balance, t, lw, couleur, reflet) {
-    const pts = liste.map((c, i) => placeBoucle(c, i, r, balance, t));
+  function boucles(g, liste, r, balance, t, lw, couleur, reflet, grand) {
+    const pts = liste.map((c, i) => placeBoucle(c, i, r, balance, t, grand));
     g.strokeStyle = INK;
     g.lineWidth = lw * 1.8;
     for (const p of pts) {
@@ -460,6 +492,216 @@
       g.arc(p[0] + Math.cos(a) * p[2] * 0.08, p[1] + Math.sin(a) * p[2] * 0.08, p[2] * 0.32, a + 1.6, a + Math.PI * 1.9);
       g.stroke();
     });
+  }
+
+  // ---------- Têtes en image (JEF, Jean Fils) ----------
+  const images = {};
+  function image(src) {
+    let im = images[src];
+    if (!im) {
+      im = images[src] = new Image();
+      // les dessins déjà faits sans l'image sont refaits dès qu'elle arrive
+      im.onload = () => { if (window.FlappoJeu && window.FlappoJeu.actualiser) window.FlappoJeu.actualiser(); };
+      im.src = src;
+    }
+    return im.complete && im.naturalWidth ? im : null;
+  }
+  // Une petite queue derrière, la tête dessinée, et une aile qui bat devant. false : image pas encore là
+  function teteImage(g, b, r, flap, lw, mort) {
+    const im = image(b.img);
+    if (!im) return false;
+    g.fillStyle = b.tail;
+    g.beginPath();
+    g.moveTo(-r * 0.75, r * 0.05);
+    g.lineTo(-r * 1.52, -r * 0.3);
+    g.lineTo(-r * 1.3, r * 0.55);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    const w = r * 2.62, h = w * im.naturalHeight / im.naturalWidth;
+    g.save();
+    if (mort) g.filter = 'grayscale(0.8)';
+    g.drawImage(im, -w / 2, -h / 2 - r * 0.08, w, h);
+    g.restore();
+    g.save();
+    g.translate(-r * 0.82, r * 0.7);
+    g.rotate(-0.25 + flap * 0.65);
+    g.fillStyle = b.wing;
+    g.beginPath();
+    g.ellipse(0, 0, r * 0.52, r * 0.3, 0, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.restore();
+    return true;
+  }
+  image('assets/skin-jef.png');
+  image('assets/skin-jeanfils.png');
+
+  // ---------- Visages des dessins Paint : Myshoo et Guignolo ----------
+  // Petite queue derrière et petite aile devant, pour qu'ils restent des oiseaux sans cacher le visage
+  function queuePetite(g, b, r) {
+    g.fillStyle = b.tail;
+    g.beginPath();
+    g.moveTo(-r * 0.75, r * 0.1);
+    g.lineTo(-r * 1.55, -r * 0.2);
+    g.lineTo(-r * 1.3, r * 0.62);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+  function ailePetite(g, b, r, flap) {
+    g.save();
+    g.translate(-r * 0.84, r * 0.58);
+    g.rotate(-0.3 + flap * 0.65);
+    g.fillStyle = b.wing;
+    g.beginPath();
+    g.ellipse(0, 0, r * 0.46, r * 0.27, 0, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+  function croix(g, x, y, s) {
+    g.beginPath();
+    g.moveTo(x - s, y - s);
+    g.lineTo(x + s, y + s);
+    g.moveTo(x + s, y - s);
+    g.lineTo(x - s, y + s);
+    g.stroke();
+  }
+  function ovale(g, x, y, rx, ry, couleur, contour) {
+    g.beginPath();
+    g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    if (couleur) { g.fillStyle = couleur; g.fill(); }
+    if (contour !== false) g.stroke();
+  }
+
+  // Guignolo : tête ronde, cheveux noirs, gros sourcils fâchés, lunettes rectangles, bouche ouverte à l'envers
+  function visageGuignolo(g, b, r, flap, lw, mort) {
+    queuePetite(g, b, r);
+    for (const sx of [-1, 1]) ovale(g, sx * r * 1.02, -r * 0.06, r * 0.22, r * 0.28, b.body);
+    ovale(g, 0, 0, r * 1.04, r * 1.0, b.body);
+    // cheveux noirs sur le haut du crâne
+    g.fillStyle = '#17121a';
+    g.beginPath();
+    g.moveTo(-r * 0.98, -r * 0.38);
+    g.bezierCurveTo(-r * 0.95, -r * 1.3, r * 0.75, -r * 1.36, r * 0.98, -r * 0.4);
+    g.quadraticCurveTo(r * 0.68, -r * 0.7, r * 0.3, -r * 0.7);
+    g.quadraticCurveTo(-r * 0.3, -r * 0.84, -r * 0.98, -r * 0.38);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    // sourcils épais, qui descendent vers le milieu
+    g.lineWidth = lw * 1.7;
+    g.beginPath();
+    g.moveTo(-r * 0.6, -r * 0.58);
+    g.lineTo(-r * 0.08, -r * 0.4);
+    g.moveTo(r * 0.26, -r * 0.4);
+    g.lineTo(r * 0.76, -r * 0.58);
+    g.stroke();
+    // lunettes rectangles, avec les branches jusqu'aux oreilles
+    g.lineWidth = lw * 0.9;
+    g.beginPath();
+    g.moveTo(-r * 0.66, -r * 0.16);
+    g.lineTo(-r * 1.0, -r * 0.2);
+    g.moveTo(r * 0.82, -r * 0.16);
+    g.lineTo(r * 1.0, -r * 0.2);
+    g.moveTo(r * 0.02, -r * 0.16);
+    g.lineTo(r * 0.14, -r * 0.16);
+    g.stroke();
+    for (const [x, dx] of [[-0.66, 0], [0.14, 0.02]]) {
+      g.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      U.rr(g, r * x, -r * 0.3, r * 0.68, r * 0.38, r * 0.08);
+      g.fill();
+      g.stroke();
+      const cx = r * (x + 0.36 + dx), cy = -r * 0.11;
+      if (mort) croix(g, cx, cy, r * 0.11);
+      else ovale(g, cx, cy, r * 0.075, r * 0.11, INK, false);
+    }
+    // le nez devient un bec
+    g.lineWidth = lw * 0.8;
+    g.fillStyle = '#ff9f1c';
+    g.beginPath();
+    g.moveTo(r * 0.02, r * 0.06);
+    g.quadraticCurveTo(r * 0.4, r * 0.2, r * 0.44, r * 0.32);
+    g.quadraticCurveTo(r * 0.16, r * 0.4, -r * 0.08, r * 0.3);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    // la bouche ouverte, coins vers le bas : choqué et pas content
+    g.fillStyle = '#2a1016';
+    g.beginPath();
+    g.moveTo(-r * 0.4, r * 0.76);
+    g.bezierCurveTo(-r * 0.28, r * 0.42, r * 0.4, r * 0.4, r * 0.56, r * 0.72);
+    g.quadraticCurveTo(r * 0.1, r * 0.64, -r * 0.4, r * 0.76);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.lineWidth = lw;
+    ailePetite(g, b, r, flap);
+  }
+
+  // Myshoo : visage carré au menton rond, mèche blonde, yeux plissés, grand sourire, grandes oreilles
+  function visageMyshoo(g, b, r, flap, lw, mort) {
+    queuePetite(g, b, r);
+    for (const sx of [-1, 1]) {
+      ovale(g, sx * r * 0.98, -r * 0.02, r * 0.28, r * 0.36, b.body);
+      g.beginPath();
+      g.arc(sx * r * 1.04, -r * 0.02, r * 0.13, -Math.PI * 0.5, Math.PI * 0.5, sx < 0);
+      g.stroke();
+    }
+    g.fillStyle = b.body;
+    g.beginPath();
+    g.moveTo(-r * 0.86, -r * 0.76);
+    g.quadraticCurveTo(0, -r * 1.02, r * 0.86, -r * 0.76);
+    g.bezierCurveTo(r * 1.04, -r * 0.2, r * 0.94, r * 0.5, r * 0.66, r * 0.84);
+    g.quadraticCurveTo(0, r * 1.18, -r * 0.66, r * 0.84);
+    g.bezierCurveTo(-r * 0.94, r * 0.5, -r * 1.04, -r * 0.2, -r * 0.86, -r * 0.76);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    // la mèche blonde posée sur le dessus, qui part en pointe vers la droite
+    g.fillStyle = '#ffc61a';
+    g.beginPath();
+    g.moveTo(-r * 0.92, -r * 0.82);
+    g.quadraticCurveTo(-r * 0.82, -r * 1.14, -r * 0.3, -r * 1.14);
+    g.quadraticCurveTo(r * 0.35, -r * 1.18, r * 1.2, -r * 1.08);
+    g.quadraticCurveTo(r * 0.9, -r * 0.92, r * 0.72, -r * 0.72);
+    g.quadraticCurveTo(0, -r * 0.92, -r * 0.92, -r * 0.82);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    // yeux plissés : une paupière plate, l'air malin
+    g.lineWidth = lw * 0.65;
+    for (const [x, sens] of [[-0.36, 1], [0.46, -1]]) {
+      const cx = r * x, cy = -r * 0.2;
+      if (mort) { croix(g, cx, cy, r * 0.13); continue; }
+      g.fillStyle = '#ffffff';
+      g.beginPath();
+      g.moveTo(cx - r * 0.29, cy + (sens > 0 ? r * 0.08 : -r * 0.06));
+      g.quadraticCurveTo(cx, cy - r * 0.52, cx + r * 0.29, cy + (sens > 0 ? -r * 0.06 : r * 0.08));
+      g.closePath();
+      g.fill();
+      g.stroke();
+      ovale(g, cx + r * 0.05, cy - r * 0.1, r * 0.09, r * 0.09, INK, false);
+    }
+    // le nez devient un bec
+    g.fillStyle = '#ff9f1c';
+    g.beginPath();
+    g.moveTo(r * 0.06, -r * 0.16);
+    g.bezierCurveTo(r * 0.2, r * 0.02, r * 0.42, r * 0.24, r * 0.26, r * 0.3);
+    g.quadraticCurveTo(r * 0.06, r * 0.38, -r * 0.14, r * 0.28);
+    g.quadraticCurveTo(-r * 0.04, r * 0.08, r * 0.06, -r * 0.16);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    // grand sourire
+    g.lineWidth = lw * 1.2;
+    g.beginPath();
+    g.moveTo(-r * 0.42, r * 0.48);
+    g.quadraticCurveTo(r * 0.06, r * 0.96, r * 0.56, r * 0.46);
+    g.stroke();
+    g.lineWidth = lw;
+    ailePetite(g, b, r, flap);
   }
 
   // ---------- L'oiseau ----------
@@ -490,10 +732,22 @@
     // auras et étincelles de la rareté (derrière l'oiseau)
     U.aura(g, r, b.r, o.t || 0);
 
+    // skins dessinés en image : la tête remplace tout le corps (les accessoires se posent ensuite, comme d'habitude)
+    const ex = r * 0.42, ey = -r * 0.2, er = r * 0.36;     // l'oeil, repris par les lunettes
+    corps: {
+    if (look === 'image' && teteImage(g, b, r, flap, lw, o.dead)) break corps;
+    if (look === 'ange') { visageMyshoo(g, b, r, flap, lw, o.dead); break corps; }
+    if (look === 'guignolo') { visageGuignolo(g, b, r, flap, lw, o.dead); break corps; }
+
+    // en pleine partie (le jeu donne le ressort des cheveux), la chevelure de Renan est bien plus grosse
+    const enVol = look === 'renan' && o.hair !== undefined;
+    const dos = enVol ? { loin: 1.3, gros: 1.4 } : null, dessus = enVol ? { loin: 1.08, gros: 1.22 } : null;
     // cheveux de Renan qui partent derrière la tête (sous la queue et le corps)
     if (look === 'renan') {
-      anneaux(g, ANNEAUX_ARRIERE, r, balance, o.t || 0, lw);
-      boucles(g, BOUCLES_ARRIERE, r, balance, o.t || 0, lw, '#18141d', '#4d4360');
+      lueur(g, [[BOUCLES_ARRIERE, 0, 'dos'], [ANNEAUX_ARRIERE, 3, 'dos'], [BOUCLES_TETE, 0, 'dessus']], r, balance, o.t || 0, lw, { dos: dos, dessus: dessus });
+      if (enVol) filantes(g, r, balance, o.t || 0, lw);
+      anneaux(g, ANNEAUX_ARRIERE, r, balance, o.t || 0, lw, dos);
+      boucles(g, BOUCLES_ARRIERE, r, balance, o.t || 0, lw, '#18141d', '#6b5d86', dos);
       g.strokeStyle = INK;
       g.lineWidth = lw;
     }
@@ -714,9 +968,9 @@
 
     // le dessus des cheveux de Renan et sa mèche blonde (avant l'œil, qui reste bien visible)
     if (look === 'renan') {
-      anneaux(g, ANNEAUX_TETE, r, balance, o.t || 0, lw);
-      boucles(g, BOUCLES_TETE, r, balance, o.t || 0, lw, '#18141d', '#4d4360');
-      boucles(g, MECHE_BLONDE, r, balance, o.t || 0, lw * 0.6, '#ffc93c', '#fff3b0');
+      anneaux(g, ANNEAUX_TETE, r, balance, o.t || 0, lw, dessus);
+      boucles(g, BOUCLES_TETE, r, balance, o.t || 0, lw, '#18141d', '#6b5d86', dessus);
+      boucles(g, MECHE_BLONDE, r, balance, o.t || 0, lw * 0.6, '#ffc93c', '#fff3b0', enVol ? { loin: 1.1, gros: 1.45 } : null);
       g.strokeStyle = INK;
       g.lineWidth = lw;
     }
@@ -744,7 +998,6 @@
     }
 
     // œil (en X quand on est mort)
-    const ex = r * 0.42, ey = -r * 0.2, er = r * 0.36;
     if (o.dead) {
       g.beginPath();
       g.moveTo(ex - er * 0.6, ey - er * 0.6);
@@ -891,7 +1144,7 @@
       g.lineWidth = lw;
     }
 
-    // looks des oiseaux du dessin : diable (cornes), Myshoo (auréole), Guignolo (cheveux noirs et lunettes)
+    // look de l'oiseau diable du dessin (Myshoo et Guignolo sont dessinés à part : visageMyshoo, visageGuignolo)
     if (look === 'diable') {
       // queue de diable : un trait qui se termine en pointe, en bas à gauche
       g.fillStyle = '#e63946';
@@ -916,69 +1169,7 @@
       }
       g.restore();
     }
-    if (look === 'ange') {
-      // Myshoo : visage rond, oreilles sur les côtés, sourire, auréole dorée
-      g.fillStyle = b.body;
-      for (const sx of [-1, 1]) {
-        g.beginPath();
-        g.arc(sx * r * 0.98, -r * 0.1, r * 0.24, 0, Math.PI * 2);
-        g.fill();
-        g.stroke();
-      }
-      g.lineWidth = lw * 1.2;
-      g.beginPath();
-      g.moveTo(r * 0.08, r * 0.3);
-      g.quadraticCurveTo(r * 0.5, r * 0.62, r * 0.86, r * 0.22);
-      g.stroke();
-      g.strokeStyle = '#ffd43b';
-      g.lineWidth = lw * 2.6;
-      g.beginPath();
-      g.ellipse(0, -r * 1.2, r * 0.66, r * 0.17, 0, 0, Math.PI * 2);
-      g.stroke();
-      g.strokeStyle = '#fff3a0';
-      g.lineWidth = lw * 0.8;
-      g.beginPath();
-      g.ellipse(0, -r * 1.2, r * 0.66, r * 0.17, 0, Math.PI * 1.15, Math.PI * 1.6);
-      g.stroke();
-      g.strokeStyle = INK;
-      g.lineWidth = lw;
-    }
-    if (look === 'guignolo') {
-      // Guignolo : oreilles, cheveux noirs avec une frange, lunettes, bouche ouverte et choquée
-      g.fillStyle = b.body;
-      for (const sx of [-1, 1]) {
-        g.beginPath();
-        g.arc(sx * r * 0.98, -r * 0.1, r * 0.24, 0, Math.PI * 2);
-        g.fill();
-        g.stroke();
-      }
-      g.fillStyle = '#1f1b24';
-      g.beginPath();
-      g.moveTo(-r * 0.92, -r * 0.2);
-      g.quadraticCurveTo(-r * 1.0, -r * 1.2, 0, -r * 1.12);
-      g.quadraticCurveTo(r * 1.0, -r * 1.2, r * 0.92, -r * 0.2);
-      g.quadraticCurveTo(r * 0.7, -r * 0.6, r * 0.5, -r * 0.5);
-      g.quadraticCurveTo(r * 0.1, -r * 0.72, -r * 0.3, -r * 0.5);
-      g.quadraticCurveTo(-r * 0.6, -r * 0.6, -r * 0.92, -r * 0.2);
-      g.closePath();
-      g.fill();
-      g.stroke();
-      g.fillStyle = 'rgba(255, 255, 255, 0.4)';
-      g.lineWidth = lw * 1.5;
-      g.beginPath();
-      g.arc(ex, ey, er * 1.22, 0, Math.PI * 2);
-      g.fill();
-      g.stroke();
-      g.beginPath();
-      g.moveTo(ex - er * 1.22, ey);
-      g.lineTo(-r * 0.9, ey - r * 0.12);
-      g.stroke();
-      g.fillStyle = INK;
-      g.beginPath();
-      g.ellipse(r * 0.5, r * 0.5, r * 0.26, r * 0.12, 0, 0, Math.PI * 2);
-      g.fill();
-      g.lineWidth = lw;
-    }
+    }   // fin du corps dessiné à la main
 
     // accessoires
     const acc = o.acc || 'aucun';
@@ -2024,7 +2215,7 @@
     const ra = RANKS.indexOf(x.r), rb = RANKS.indexOf(y.r);
     // deux raretés identiques montent d'un cran (ultra + ultra = intergalactique), sans dépasser la plus haute
     const rank = Math.min(RANKS.length - 1, Math.max(ra, rb) + (ra === rb ? 1 : 0));
-    const looks = [x.look, y.look].filter(Boolean);
+    const looks = [x.look, y.look].filter((l) => l && l !== 'image');   // une tête en image ne se mélange pas
     const bird = {
       id: 'fus:' + x.id + '+' + y.id,
       name: x.name + ' × ' + y.name,

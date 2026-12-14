@@ -65,16 +65,26 @@
     return proche ? 60000 : 300000;
   }
 
+  // Les dates envoyées par le serveur (ici, ou avec la lecture en direct des cadeaux)
+  function recevoir(donnees) {
+    if (!donnees || typeof donnees.debut !== 'number') return;
+    const avant = info ? actif() : null;
+    info = donnees;
+    if (typeof donnees.serveur === 'number') decalage = donnees.serveur - Date.now();
+    dernier = maintenant();
+    afficher();
+    if (avant === null || avant === actif()) return;
+    // il vient de commencer ou de finir : on le dit, et l'écran ouvert se met à jour
+    if (actif() && window.Cadeaux) window.Cadeaux.evenement(info.chance || 1);
+    if (window.FlappoJeu && window.FlappoJeu.actualiser) window.FlappoJeu.actualiser();
+  }
+
   async function charger() {
     if (charge || !window.FlappoCompte || !window.FlappoCompte.publique) return;
     charge = true;
     try {
       const r = await window.FlappoCompte.publique('/api/evenement');
-      if (r.status === 200 && r.data && typeof r.data.debut === 'number') {
-        info = r.data;
-        if (typeof r.data.serveur === 'number') decalage = r.data.serveur - Date.now();
-        dernier = maintenant();
-      }
+      if (r.status === 200) recevoir(r.data);
     } catch (e) {
       // pas de réseau : on garde ce qu'on a
     } finally {
@@ -95,6 +105,6 @@
     if (!document.hidden) charger();
   });
 
-  window.Evenement = { actif: actif, facteur: facteur, restant: restant, info: () => info, rafraichir: charger };
+  window.Evenement = { actif: actif, facteur: facteur, restant: restant, info: () => info, rafraichir: charger, recevoir: recevoir };
   charger();
 })();

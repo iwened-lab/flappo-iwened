@@ -18,6 +18,7 @@
   const state = {
     session: null,       // { jeton, pseudo, role }
     applying: false,     // vrai pendant l'écriture de la sauvegarde reçue : pas de renvoi
+    chargement: false,   // vrai pendant qu'une connexion va chercher la sauvegarde du compte
     pending: false,      // des modifications attendent d'être envoyées
     sending: false,
     etat: '',            // état affiché : « Sauvegardé à 10:32 », « Envoi… », etc.
@@ -304,23 +305,45 @@
   function ecrireRecus(liste) {
     try { localStorage.setItem(cleRecus(), JSON.stringify(liste.slice(-300))); } catch (e) { /* stockage bloqué */ }
   }
-  async function recevoirRecompenses() {
-    if (!state.session || !window.FlappoJeu) return;
+  // Les lectures se suivent une par une : deux en même temps appliqueraient deux fois le même cadeau
+  let lecture = Promise.resolve();
+  function recevoirRecompenses() {
+    lecture = lecture.then(lireEnDirect).catch((e) => console.error('Cadeaux illisibles :', e));
+    return lecture;
+  }
+  async function lireEnDirect() {
+    // pendant une connexion, la sauvegarde du compte va remplacer celle de ce PC : on attend
+    if (!state.session || !window.FlappoJeu || state.chargement) return;
+    const pseudo = state.session.pseudo;
     const r = await appel('GET', '/api/recompenses', undefined, true);
-    if (r.status !== 200 || !r.data || !Array.isArray(r.data.recompenses)) return;
+    if (r.status === 401 || r.status === 403) { expirer(r.data.erreur || 'Session terminée : reconnecte-toi.'); return; }
+    if (r.status !== 200 || !state.session || state.session.pseudo !== pseudo || state.chargement) return;
+    if (!r.data || !Array.isArray(r.data.recompenses)) return;
     const vus = lireRecus();
-    let nouvelles = false;
+    const nouvelles = [];
     r.data.recompenses.forEach((rec) => {
       if (vus.indexOf(rec.id) < 0) {
         window.FlappoJeu.appliquer(rec);
         vus.push(rec.id);
-        nouvelles = true;
+        nouvelles.push(rec);
       }
       if (state.recus.indexOf(rec.id) < 0) state.recus.push(rec.id);
     });
-    if (nouvelles) ecrireRecus(vus);
+    if (nouvelles.length) {
+      ecrireRecus(vus);
+      if (window.Cadeaux) window.Cadeaux.annoncer(nouvelles, pseudo);
+      if (window.FlappoJeu.actualiser) window.FlappoJeu.actualiser();
+    }
+    // en direct : l'Admin Abuse et les trophées suivent sans recharger le site
+    if (window.Evenement && window.Evenement.recevoir) window.Evenement.recevoir(r.data.evenement);
+    if (window.Quetes && window.Quetes.trophees) window.Quetes.trophees(r.data.trophees);
     if (state.recus.length) touch();
   }
+
+  // Toutes les 12 secondes tant que la page est visible, et dès qu'on y revient
+  const DIRECT_MS = 12000;
+  setInterval(() => { if (!document.hidden) recevoirRecompenses(); }, DIRECT_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) recevoirRecompenses(); });
 
   // Après connexion : si le compte a déjà une sauvegarde, elle remplace celle de ce PC
   async function chargerSauvegarde() {
@@ -355,6 +378,7 @@
     if (nouveau && code) corps.code = code;
     const r = await appel('POST', nouveau ? '/api/inscription' : '/api/connexion', corps);
     if (r.status !== 200 && r.status !== 201) { setMsg(r.data.erreur || 'Connexion impossible.', true); return; }
+    state.chargement = !nouveau;
     ecrireSession({ jeton: r.data.jeton, pseudo: r.data.pseudo, role: r.data.role });
     setMsg('');
     if (nouveau) {
@@ -364,7 +388,10 @@
       render();
       return;
     }
-    await chargerSauvegarde();
+    // si la sauvegarde remplace celle de ce PC, la page se recharge et la lecture en direct repart
+    const ok = await chargerSauvegarde();
+    if (!ok || !state.applying) state.chargement = false;
+    if (ok && !state.applying) render();     // compte encore vide : la page reste, on montre qu'on est connecté
   }
 
   async function deconnecter() {

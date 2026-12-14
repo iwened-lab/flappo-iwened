@@ -41,7 +41,7 @@
       title: 'Cosmétique Super rare', desc: 'un cosmétique super rare, au hasard' },
     { id: 'ultra', label: 'Ultra rare', sub: '★★★★★', color: '#fbbf24', txt: INK, w: 7, level: 6, bird: 'soleil',
       title: 'Cosmétique Ultra rare', desc: 'un cosmétique ultra rare, au hasard' },
-    { id: 'admin', label: 'Admin', sub: 'Abuse', color: '#34c759', txt: '#ffffff', w: 1500, level: 5, bird: 'renan',
+    { id: 'admin', label: 'Admin', sub: 'Abuse', color: '#34c759', txt: '#ffffff', w: 1500, level: 5, bird: 'jef',
       title: 'Admin Abuse', desc: 'un oiseau de l’événement Admin Abuse (seulement pendant l’événement)' }
   ];
 
@@ -59,7 +59,7 @@
       title: 'Cosmétique Ultra rare', desc: 'un cosmétique ultra rare, au hasard' },
     { id: 'intergalactique', label: 'Intergal.', sub: '★★★★★★', color: '#22d3ee', txt: INK, w: 500, level: 6, bird: 'gamer',
       title: 'Cosmétique Intergalactique', desc: 'un cosmétique intergalactique, au hasard' },
-    { id: 'admin', label: 'Admin', sub: 'Abuse', color: '#34c759', txt: '#ffffff', w: 1000, level: 6, bird: 'renan',
+    { id: 'admin', label: 'Admin', sub: 'Abuse', color: '#34c759', txt: '#ffffff', w: 1000, level: 6, bird: 'jef',
       title: 'Admin Abuse', desc: 'un oiseau de l’événement Admin Abuse (seulement pendant l’événement)' }
   ];
 
@@ -335,7 +335,7 @@
     const all = [];
     for (const [kind, list] of [['bird', A.BIRDS], ['acc', A.ACCESSORIES], ['pipe', A.PIPES], ['bg', A.BACKGROUNDS]]) {
       for (const it of list) {
-        if (it.r === rid && !isCode(it) && it.need !== 'event') all.push({ kind: kind, item: it });
+        if (it.r === rid && !isCode(it) && it.need !== 'event' && it.need !== 'trophee') all.push({ kind: kind, item: it });
       }
     }
     const k = Math.min(n, all.length);
