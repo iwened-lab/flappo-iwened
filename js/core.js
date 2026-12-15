@@ -56,7 +56,7 @@
     { id: 'diable', name: 'Diable', r: 'superrare', need: 'none', price: 4000, body: '#ed1c24', belly: '#ffc2c2', wing: '#b5121b', tail: '#7a0a10', look: 'diable' },
     { id: 'ange', name: 'Myshoo', r: 'superrare', need: 'trophee', price: 0, body: '#ffa86a', belly: '#ffd2a6', wing: '#ffc08a', tail: '#e8905a', look: 'ange', beak: '#ffa86a' },
     { id: 'guignolo', name: 'Guignolo', r: 'epique', need: 'trophee', price: 0, body: '#ffa366', belly: '#ffd2a8', wing: '#ff9150', tail: '#c06a35', look: 'guignolo', beak: '#ffa366' },
-    // Dessin de Iwen : Renan, peau claire (éclaircie le 15/12 à la demande de Renan), grandes boucles noires qui partent derrière et mèche blonde
+    // Dessin de Iwen : Renan, peau claire, grandes boucles noires qui partent derrière et mèche blonde
     { id: 'renan', name: 'Renan', r: 'ultra', need: 'trophee', price: 0, body: '#dcae88', belly: '#edcaa9', wing: '#cc9873', tail: '#b0805a', look: 'renan', beak: '#ff9f1c' },
     // Têtes dessinées en image (assets/skin-*.png) : JEF et Jean Fils. need 'event' : roue Admin Abuse ;
     // need 'trophee' : chemin des trophées seulement (Myshoo, Guignolo, Renan)
