@@ -253,6 +253,8 @@
     if (!a || !b) note.textContent = 'Touche deux oiseaux de ton casier ci-dessous : le nouvel oiseau sera leur mélange.';
     else if (exists) note.textContent = 'Cette fusion existe déjà : tu la trouves dans ton casier.';
     else note.textContent = 'Fusionner coûte ' + fmt(h.cost) + ' Flappo Money. Les deux oiseaux restent dans ton casier.';
+    const gemmes = a && b && !exists && window.Tresor ? window.Tresor.manque(h.cost) : 0;
+    if (gemmes) note.textContent += ' Il te manque de l’argent : tu peux compléter avec ' + gemmes + ' gemme' + (gemmes > 1 ? 's' : '') + '.';
     box.appendChild(note);
 
     const go = document.createElement('button');
@@ -261,14 +263,18 @@
     go.textContent = 'FUSIONNER · ' + fmt(h.cost) + ' FM';
     go.disabled = !result || exists;
     go.addEventListener('click', () => {
-      const r = h.fuse(a, b);
-      h.toast(r.text, 3800);
-      if (r.ok) {
-        justMade = r.bird.id;
-        fusA = null;
-        fusB = null;
-      }
-      redraw();
+      const fini = (r) => {
+        h.toast(r.text, 3800);
+        if (r.ok) {
+          justMade = r.bird.id;
+          fusA = null;
+          fusB = null;
+        }
+        redraw();
+      };
+      // null : il manque de l'argent, la fenêtre « compléter avec des gemmes » répondra plus tard
+      const r = h.fuse(a, b, fini);
+      if (r) fini(r);
     });
     box.appendChild(go);
 

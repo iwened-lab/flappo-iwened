@@ -201,7 +201,7 @@
     const ligne = el('div', 'quete' + (q.fini ? ' fini' : ''));
     const haut = el('div', 'quete-ligne');
     haut.appendChild(el('span', '', (q.fini ? '✓ ' : '') + q.nom));
-    haut.appendChild(el('b', '', '+' + (q.trophees * (etat.x2Jusqu > Date.now() ? 2 : 1)) + ' 🏆'));
+    haut.appendChild(el('b', '', '+' + (q.trophees * (etat.x2Jusqu > Date.now() ? 2 : 1)) + ' 🏆 +' + (q.periode === 'semaine' ? 2 : 1) + ' 🎁'));
     ligne.appendChild(haut);
     const barre = el('div', 'quete-barre');
     const plein = el('i');

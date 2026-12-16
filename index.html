@@ -35,9 +35,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://flappo-api.iwen-mahe-bzh.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="stylesheet" href="css/style.css?v=9">
-  <link rel="stylesheet" href="css/admin.css?v=3">
+  <link rel="stylesheet" href="css/admin.css?v=4">
   <link rel="stylesheet" href="css/codes.css?v=1">
   <link rel="stylesheet" href="css/intro.css?v=1">
+  <link rel="stylesheet" href="css/tresor.css?v=1">
 </head>
 <body>
 
@@ -50,6 +51,7 @@
     <span id="pillCoin" class="pill-coin"></span>
     <b id="pillAmount">0</b>
     <span id="pillBoost" class="pill-boost hidden"></span>
+    <button id="pillGems" class="pill-gems hidden" type="button" title="Tes gemmes"></button>
   </div>
 
   <!-- Trophées : visibles sur l'accueil, un tap ouvre les quêtes -->
@@ -143,6 +145,28 @@
         <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </div>
       <div id="quetesBody"></div>
+    </section>
+  </div>
+
+  <!-- Boîtes : gagnées avec les quêtes, tirées au sort par le serveur, avec les chances affichées -->
+  <div id="boites" class="screen hidden">
+    <section class="panel wide" role="dialog" aria-label="Boîtes">
+      <div class="head">
+        <h2>Boîtes</h2>
+        <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
+      </div>
+      <div id="boitesBody"></div>
+    </section>
+  </div>
+
+  <!-- Mon style : animations achetées avec des gemmes, niveau de l'oiseau, réglages -->
+  <div id="style" class="screen hidden">
+    <section class="panel wide" role="dialog" aria-label="Mon style">
+      <div class="head">
+        <h2>Mon style</h2>
+        <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
+      </div>
+      <div id="styleBody"></div>
     </section>
   </div>
 
@@ -288,13 +312,14 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="js/core.js?v=6"></script>
+  <script src="js/core.js?v=7"></script>
   <script src="js/sound.js"></script>
   <script src="js/calculator.js"></script>
-  <script src="js/atelier.js"></script>
-  <script src="js/shop.js?v=4"></script>
-  <script src="js/roue.js?v=5"></script>
-  <script src="js/flappo.js?v=4"></script>
+  <script src="js/atelier.js?v=2"></script>
+  <script src="js/shop.js?v=5"></script>
+  <script src="js/roue.js?v=6"></script>
+  <script src="js/effets.js?v=1"></script>
+  <script src="js/flappo.js?v=5"></script>
   <script src="js/tower.js?v=2"></script>
   <script src="js/bubbles.js?v=2"></script>
   <script src="js/slice.js?v=2"></script>
@@ -303,13 +328,14 @@
   <script src="js/morpion.js?v=2"></script>
   <script src="js/attrape.js?v=1"></script>
   <script src="js/config.js"></script>
-  <script src="js/compte.js?v=10"></script>
-  <script src="js/cadeaux.js?v=1"></script>
-  <script src="js/evenement.js?v=4"></script>
-  <script src="js/quetes.js?v=5"></script>
+  <script src="js/compte.js?v=11"></script>
+  <script src="js/cadeaux.js?v=2"></script>
+  <script src="js/evenement.js?v=5"></script>
+  <script src="js/quetes.js?v=6"></script>
   <script src="js/joueurs.js?v=4"></script>
   <script src="js/codes.js?v=1"></script>
-  <script src="js/admin.js?v=2"></script>
-  <script src="js/app.js?v=10"></script>
+  <script src="js/admin.js?v=3"></script>
+  <script src="js/tresor.js?v=1"></script>
+  <script src="js/app.js?v=11"></script>
 </body>
 </html>

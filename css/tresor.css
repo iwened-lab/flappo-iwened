@@ -1,0 +1,149 @@
+/* Gemmes, boîtes, « Mon style » et messages de l'Admin Abuse */
+
+/* Les gemmes dans la pastille du haut (un tap ouvre les boîtes) */
+.pill-gems {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+  padding: 1px 10px 1px 6px;
+  font: 900 17px var(--font);
+  color: var(--ink);
+  background: #cffafe;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.gemme-ico { display: inline-block; vertical-align: -3px; }
+.prix-gemmes { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; }
+.prix-gemmes.en-plus { margin-left: 4px; color: #0e7490; font-weight: 900; }
+
+/* Le numéro sur le bouton « Boîtes » */
+.tile { position: relative; }
+.tile-badge {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  min-width: 24px;
+  padding: 2px 6px;
+  font: 900 13px var(--font);
+  color: #ffffff;
+  background: #e63946;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}
+
+/* Écran « Boîtes » */
+.tresor-tete { display: flex; justify-content: center; gap: 22px; margin-bottom: 10px; font-size: 22px; }
+.tresor-tete b { display: inline-flex; align-items: center; gap: 4px; }
+.tresor-chance { margin: 0 0 8px; padding: 8px; font-weight: 900; color: #ffffff; background: #e63946; border: 2px solid var(--ink); border-radius: 12px; }
+.boite-grande { display: block; width: min(100%, 320px); height: auto; margin: 0 auto; cursor: pointer; }
+.boite-go { width: 100%; margin: 8px 0; }
+.boite-go:disabled { opacity: 0.55; cursor: default; }
+.boites-offertes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0; }
+.boites-aide { margin: 8px 0; font-size: 13px; line-height: 1.45; }
+.boites-chances { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.boite-chance { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: #ffffff; border: 2px solid var(--ink); border-radius: 12px; }
+.boite-chance i { flex: none; width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--ink); }
+.boite-chance span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.boite-chance small { font-size: 12px; font-weight: 700; color: var(--muted); }
+.boite-chance em { font-style: normal; font-weight: 900; white-space: nowrap; }
+
+/* L'ouverture en plein écran */
+.ouverture-carte {
+  width: min(94vw, 400px);
+  max-height: 94vh;
+  overflow: auto;
+  padding: 18px;
+  text-align: center;
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 26px;
+  box-shadow: 0 0 0 5px var(--rarete, transparent), 0 18px 40px rgba(20, 18, 34, 0.35);
+}
+.ouverture-carte h2 { margin: 4px 0; font-size: 26px; }
+.ouverture-scene { display: block; width: 100%; height: auto; cursor: pointer; touch-action: manipulation; }
+.ouverture-aide { margin: 4px 0; font-weight: 900; color: var(--muted); }
+.ouverture-rarete { color: var(--rarete); -webkit-text-stroke: 1px var(--ink); animation: cadeau-entre 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.gain-image, .gain-skin { display: block; width: min(100%, 260px); height: auto; margin: 6px auto; border-radius: 16px; }
+.gain-skin { border: 3px solid var(--ink); }
+.ouverture-gain { margin: 8px 0 0; font-size: 19px; font-weight: 900; }
+.ouverture-carte .cadeau-non { margin-top: 8px; }
+
+/* Fenêtre oui / non */
+.cadeau-fond.question { z-index: 45; }
+.question-texte { margin: 0; font-weight: 800; }
+.paiement p { margin: 4px 0; font-weight: 800; }
+.paiement-gemmes { font-size: 18px; }
+.cadeau-non {
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  font: 900 16px var(--font);
+  color: var(--ink);
+  background: #e9edf3;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+/* « Mon style » */
+.style-vue { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto 10px; border: 3px solid var(--ink); border-radius: 18px; cursor: pointer; }
+.style-bloc { margin: 10px 0; padding: 10px 12px; background: #ffffff; border: 2px solid var(--line); border-radius: 16px; }
+.style-bloc h3 { margin: 0 0 4px; font-size: 16px; }
+.style-bloc p { margin: 4px 0; font-size: 13px; }
+.style-bloc .quete-btn { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; }
+.style-bloc .check { margin: 8px 0; font-size: 14px; font-weight: 800; text-align: left; }
+.style-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; margin-top: 6px; }
+.style-choix {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 9px 4px;
+  font-family: var(--font);
+  color: var(--ink);
+  background: #ffffff;
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.style-choix b { font-size: 13.5px; }
+.style-choix small { display: inline-flex; align-items: center; min-height: 18px; font-size: 12px; font-weight: 800; color: var(--muted); }
+.style-choix.on { border-color: #22a355; background: #e8f8ee; }
+.style-choix.a-vendre { background: #f1feff; }
+
+/* Le texte en grand (message de l'admin, cadeau reçu en pleine partie, début d'Admin Abuse) */
+.annonce {
+  position: fixed;
+  left: 50%;
+  top: 68px;
+  z-index: 60;
+  width: max-content;
+  max-width: min(94vw, 760px);
+  padding: 10px 22px;
+  font: 900 clamp(22px, 5.5vw, 42px) var(--font);
+  line-height: 1.2;
+  text-align: center;
+  color: #ffffff;
+  text-shadow: 0 3px 0 var(--ink), 0 -2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink);
+  background: linear-gradient(180deg, #ff6b6b, #c92a2a);
+  border: 4px solid var(--ink);
+  border-radius: 22px;
+  box-shadow: 0 10px 26px rgba(20, 18, 34, 0.4);
+  transform: translateX(-50%);
+  pointer-events: none;
+  overflow-wrap: anywhere;
+  animation: annonce-entre 0.45s cubic-bezier(0.2, 1.6, 0.4, 1), annonce-bat 1.2s ease-in-out 0.5s 4;
+}
+.annonce.evenement { background: linear-gradient(180deg, #ffd43b, #ff7a1a); }
+.annonce.cadeau-vite { font-size: clamp(15px, 3.6vw, 20px); background: linear-gradient(180deg, #51cf66, #2b8a3e); animation: annonce-entre 0.3s ease-out; }
+@keyframes annonce-entre { from { transform: translateX(-50%) translateY(-90px) scale(0.6); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
+@keyframes annonce-bat { 50% { transform: translateX(-50%) scale(1.05); } }
+html.calm .annonce, html.calm .ouverture-rarete { animation: none; }
+
+@media (max-width: 420px) {
+  .pill-gems { font-size: 14px; padding: 0 7px 0 4px; }
+}

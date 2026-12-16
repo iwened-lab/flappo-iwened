@@ -16,7 +16,7 @@
   const canvas = $('game');
   const ctx = canvas.getContext('2d');
   const el = {
-    home: $('home'), calc: $('calc'), atelier: $('atelier'), shop: $('shop'), wheel: $('wheel'), admin: $('admin'), compte: $('compte'), joueurs: $('joueurs'), quetes: $('quetes'), codes: $('codes'), toast: $('toast'),
+    home: $('home'), calc: $('calc'), atelier: $('atelier'), shop: $('shop'), wheel: $('wheel'), admin: $('admin'), compte: $('compte'), joueurs: $('joueurs'), quetes: $('quetes'), codes: $('codes'), boites: $('boites'), style: $('style'), toast: $('toast'),
     tiles: $('tiles'), play: $('btnPlay'), goHome: $('btnHome'), full: $('btnFull'),
     lowPower: $('lowPower'), calcExpr: $('calcExpr'), calcOut: $('calcOut'), calcKeys: $('calcKeys'),
     pill: $('moneyPill'), pillAmount: $('pillAmount'), pillBoost: $('pillBoost'), pillCoin: $('pillCoin'), sound: $('soundOn')
@@ -61,7 +61,9 @@
     luckUntil: Number(store.get('flappo.luckUntil', 0)) || 0,
     choice: store.get('flappo.choice', {}) || {},
     // oiseaux créés par fusion (objets complets, recalculés une fois pour toutes)
-    fusions: [].concat(store.get('flappo.fusions', []))
+    fusions: [].concat(store.get('flappo.fusions', [])),
+    // « Mon style » : animations équipées et réglages (les achats eux-mêmes sont gardés par le serveur)
+    anim: store.get('flappo.anim', {}) || {}
   };
 
   // Meilleurs scores gardés en mémoire
@@ -108,6 +110,8 @@
     el.pillAmount.textContent = fmt(prefs.money);
     const bl = boostLeft();
     const parts = [];
+    const fois = window.Evenement ? window.Evenement.argent() : 1;
+    if (fois > 1) parts.push('Abuse ×' + fois);
     if (bl > 0) parts.push('×2 ' + clock(bl));
     const ll = luckLeft();
     if (ll > 0) parts.push('Chance ' + clock(ll));
@@ -129,9 +133,17 @@
     }
   }
 
-  // Gain de jeu : doublé pendant un boost. Renvoie le montant gagné.
+  // Gain de jeu : boost ×2, Admin Abuse (argent réglé par l'admin) et niveau de l'oiseau porté.
+  // Les fractions sont gardées pour la suite (niveau 2 : une pièce en plus tous les 10 tuyaux). Renvoie le montant gagné.
+  function multiArgent() {
+    return (boostLeft() > 0 ? 2 : 1) * (window.Evenement ? window.Evenement.argent() : 1);
+  }
+  let fraction = 0;
   function earn(n) {
-    const got = n * (boostLeft() > 0 ? 2 : 1);
+    const bonus = window.Tresor ? window.Tresor.bonus(currentChoice().bird.id) : 1;
+    const exact = n * multiArgent() * bonus + fraction;
+    const got = Math.floor(exact + 1e-9);
+    fraction = Math.max(0, exact - got);
     credit(got);
     return got;
   }
@@ -140,7 +152,7 @@
   function reward(n) {
     if (n <= 0) return;
     const got = earn(n);
-    toast('+' + got + ' Flappo Money' + (boostLeft() > 0 ? ' (×2)' : ''), 2200);
+    toast('+' + got + ' Flappo Money' + (multiArgent() > 1 ? ' (×' + multiArgent() + ')' : ''), 2200);
     if (Sound) Sound.coin(got >= 20 ? 2 : got >= 8 ? 1 : 0);
   }
 
@@ -215,8 +227,16 @@
 
   // Potion de chance (Boutique) : 10 minutes de chances × 2 sur la roue, sauf le malus
   const POTION = { price: 500, minutes: 10 };
-  function buyPotion() {
+  // Pas assez d'argent mais assez de gemmes : on propose de compléter, puis on refait l'achat.
+  // Renvoie vrai si la fenêtre de paiement s'ouvre (l'achat se fera après la réponse).
+  function avecGemmes(cout, quoi, refaire) {
+    if (prefs.money >= cout || !window.Tresor || !window.Tresor.manque(cout)) return false;
+    window.Tresor.completer(cout, quoi).then((ok) => { if (ok) refaire(); });
+    return true;
+  }
+  function buyPotion(apres) {
     if (prefs.money < POTION.price) {
+      if (avecGemmes(POTION.price, 'Potion de chance', () => { buyPotion(); if (apres) apres(); })) return false;
       toast('Pas assez de Flappo Money : il te manque ' + fmt(POTION.price - prefs.money));
       return false;
     }
@@ -231,8 +251,10 @@
   }
 
   // Achat d'un cosmétique à la Boutique : renvoie true si c'est fait
-  function buyItem(kind, item, price) {
+  function buyItem(kind, item, price, apres) {
+    if (isOwned(kind, item.id)) return false;
     if (prefs.money < price) {
+      if (avecGemmes(price, item.name, () => { buyItem(kind, item, price); if (apres) apres(); })) return false;
       toast('Pas assez de Flappo Money : il te manque ' + (price - prefs.money));
       return false;
     }
@@ -247,12 +269,14 @@
   }
 
   // ---------- Fusion : deux oiseaux en un nouveau (FUSION_COST Flappo Money) ----------
-  // Renvoie { ok, text, bird } ; les deux oiseaux restent dans la collection
-  function fuseBirds(a, b) {
+  // Renvoie { ok, text, bird } ; les deux oiseaux restent dans la collection.
+  // Renvoie null si on attend la réponse « compléter avec des gemmes » : le résultat arrive alors dans « apres ».
+  function fuseBirds(a, b, apres) {
     const f = A.fuse(a, b);
     if (!f) return { ok: false, text: 'Choisis deux oiseaux différents.' };
     if (allBirds().some((x) => x.id === f.id)) return { ok: false, text: 'Cette fusion existe déjà.' };
     if (prefs.money < FUSION_COST) {
+      if (avecGemmes(FUSION_COST, 'Fusion : ' + f.name, () => { const r = fuseBirds(a, b); if (apres && r) apres(r); })) return null;
       return { ok: false, text: 'Il te faut ' + fmt(FUSION_COST) + ' Flappo Money pour fusionner (il te manque ' + fmt(FUSION_COST - prefs.money) + ').' };
     }
     prefs.money -= FUSION_COST;
@@ -322,8 +346,26 @@
     money: () => prefs.money,
     earn: earn,
     reward: reward,
-    boostLeft: boostLeft
+    boostLeft: boostLeft,
+    anim: equipeAnim,
+    niveau: (id) => (window.Tresor ? window.Tresor.niveau(id) : 1)
   };
+
+  // Les animations équipées (seulement celles qu'on possède) et les réglages
+  function equipeAnim() {
+    const out = { aura: prefs.anim.aura !== false, secousse: prefs.anim.secousse !== false };
+    for (const c of ['trainee', 'saut', 'chute']) {
+      const id = prefs.anim[c];
+      out[c] = id && window.Tresor && window.Tresor.possede(id) ? id : '';
+    }
+    return out;
+  }
+  function reglerAnim(cle, valeur) {
+    if (!['trainee', 'saut', 'chute', 'aura', 'secousse'].includes(cle)) return;
+    prefs.anim[cle] = valeur;
+    store.set('flappo.anim', prefs.anim);
+    needRedraw = true;          // la sauvegarde en ligne suit toute seule (compte.js surveille flappo.*)
+  }
 
   // ---------- Taille : le jeu remplit la fenêtre, à la résolution réelle de l'écran ----------
   function dpr() {
@@ -375,6 +417,8 @@
     el.joueurs.classList.toggle('hidden', m !== 'joueurs');
     el.quetes.classList.toggle('hidden', m !== 'quetes');
     el.codes.classList.toggle('hidden', m !== 'codes');
+    el.boites.classList.toggle('hidden', m !== 'boites');
+    el.style.classList.toggle('hidden', m !== 'style');
     el.goHome.classList.toggle('hidden', m !== 'game');
     needRedraw = true;
   }
@@ -403,6 +447,8 @@
     if (name === 'joueurs' && window.Joueurs) window.Joueurs.ouvrir();
     if (name === 'quetes' && window.Quetes) window.Quetes.ouvrir();
     if (name === 'codes') ouvrirCodes();
+    if (name === 'boites') window.Tresor.ouvrirBoites();
+    if (name === 'style') window.Tresor.ouvrirStyle();
     if (name === 'wheel') window.Roue.render();
     if (name === 'admin') openAdminPanel();
     if (name === 'compte' && window.FlappoCompte) window.FlappoCompte.render();
@@ -425,6 +471,14 @@
       if (g.id === 'flappo') continue;
       el.tiles.appendChild(tile(U.icon(g.icon), g.name, () => startGame(g)));
     }
+    // les boîtes à ouvrir (avec leur nombre) et la personnalisation de l'oiseau
+    const boites = tile(U.icon('box'), 'Boîtes', () => openSheet('boites'));
+    const badge = document.createElement('span');
+    badge.id = 'boitesBadge';
+    badge.className = 'tile-badge hidden';
+    boites.appendChild(badge);
+    el.tiles.appendChild(boites);
+    el.tiles.appendChild(tile(U.icon('sparkle'), 'Mon style', () => openSheet('style')));
     el.tiles.appendChild(tile(U.icon('calc'), 'Calculatrice', () => openSheet('calc')));
     el.tiles.appendChild(tile(U.icon('wheel'), 'Roue', () => openSheet('wheel')));
     // le casier (ce que tu as) est toujours là ; la boutique ne s'ouvre qu'avec le premier code
@@ -585,10 +639,10 @@
   const GAME_KEYS = [' ', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
   window.addEventListener('keydown', (e) => {
-    // une annonce de cadeau est ouverte : Entrée ou Espace appuient sur « Merci ! », le jeu ne bouge pas
-    const annonce = document.querySelector('.cadeau-ok');
-    if (annonce) {
-      if (e.key === 'Escape') annonce.click();
+    // une fenêtre par-dessus est ouverte (cadeau, question, boîte) : le jeu ne bouge pas
+    if (document.querySelector('.cadeau-fond')) {
+      const sortie = document.querySelector('.cadeau-non') || document.querySelector('.cadeau-ok');
+      if (e.key === 'Escape' && sortie) sortie.click();
       return;
     }
     if (e.key === 'Escape') {
@@ -770,6 +824,12 @@
     // une partie est en cours : les annonces attendent
     enPartie: () => mode === 'game' && !!current && (current.joue ? current.joue() : true),
     toast: (texte) => toast(texte, 4000),
+    // pour les gemmes et « Mon style »
+    argent: () => prefs.money,
+    crediter: (n) => credit(Number(n) || 0),
+    choix: currentChoice,
+    anim: () => Object.assign({ aura: true, secousse: true }, prefs.anim),
+    reglerAnim: reglerAnim,
     // ce qui est affiché se redessine avec les nouvelles données, sans recharger le site
     actualiser: () => {
       needRedraw = true;
@@ -1034,6 +1094,7 @@
     renderAdmin();
   });
 
+  window.Tresor.demarrer();          // gemmes et boîtes (compte connecté)
   showHome();
   requestAnimationFrame(frame);
 })();

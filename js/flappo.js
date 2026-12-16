@@ -64,6 +64,8 @@
       scrollH = 0;
       scrollG = 0;
       best = api.getBest('flappo');
+      style = api.anim();
+      effets.vider();
     }
 
     // Cheveux (skin Renan) : un ressort qui suit la vitesse de l'oiseau avec un peu de retard, et rebondit à chaque saut
@@ -73,7 +75,14 @@
       cheveuxV += ((vise - cheveux) * 170 - cheveuxV * 11) * Math.min(dt, 0.033);
       cheveux += cheveuxV * Math.min(dt, 0.033);
     }
-    function flap() { bird.vy = -FLAP; cheveuxV -= 5; }
+    // Animations achetées avec des gemmes (« Mon style ») : traînée, saut, chute. Rien en mode léger.
+    const effets = window.Effets.creer();
+    let style = { trainee: '', saut: '', chute: '', aura: true, secousse: true };
+    function flap() {
+      bird.vy = -FLAP;
+      cheveuxV -= 5;
+      if (!api.lowPower()) effets.saut(birdX(), bird.y, style.saut, api.choice().bird.body);
+    }
 
     function tap() {
       if (state === READY) { state = PLAY; flap(); }
@@ -126,6 +135,7 @@
         newRecord = score > 0;
       }
       burst(birdX(), bird.y, api.lowPower() ? 6 : 20, api.choice().bird.body);
+      if (!api.lowPower()) effets.chute(birdX(), bird.y, style.chute);
     }
 
     function update(dt) {
@@ -190,6 +200,9 @@
         deadT += dt;
       }
 
+      if (state === PLAY && !api.lowPower()) effets.trainee(birdX() - 14, bird.y, dt, style.trainee);
+      effets.update(dt);
+
       for (const q of particles) {
         q.vy += 1000 * dt;
         q.x += q.vx * dt;
@@ -237,7 +250,7 @@
       const L = U.backdrop(W, H, ch.bg);
 
       g.save();
-      if (shake > 0) {
+      if (shake > 0 && style.secousse) {
         const k = shake * 10;
         g.translate((Math.random() - 0.5) * k, (Math.random() - 0.5) * k);
       }
@@ -247,9 +260,13 @@
       drawPipes(g, ch, low, time);
       drawGround(g, L);
 
+      // la traînée passe derrière l'oiseau
+      if (!low) effets.derriere(g);
+
       // Le pigeon
       const dead = state === DEAD;
       U.drawBird(g, {
+        sansAura: !style.aura,
         x: birdX(),
         y: bird.y,
         r: BODY_R,
@@ -261,6 +278,9 @@
         dead: dead,
         t: low ? 0 : time          // le temps fait tourner les étincelles des raretés
       });
+      // les étoiles de niveau de l'oiseau, puis les effets de la chute
+      if (!dead) window.Effets.niveau(g, birdX(), bird.y, BODY_R, api.niveau(ch.bird.id), low ? 0 : time);
+      if (!low) effets.devant(g);
       drawParticles(g);
       g.restore();
 

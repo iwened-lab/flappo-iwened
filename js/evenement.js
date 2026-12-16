@@ -1,5 +1,6 @@
 // Admin Abuse : l'événement du samedi soir (18 h à 22 h, heure de Paris), ou lancé à la main par l'équipe.
-// Chances × 4 à la roue pendant l'événement. Le serveur donne les dates (il est la référence) ;
+// Pendant l'événement : chance (roue et boîtes) et argent multipliés selon les réglages de l'admin, qui peut
+// aussi afficher un message chez tout le monde. Le serveur donne les dates (il est la référence) ;
 // le navigateur compare seulement à l'heure de l'appareil, corrigée par l'heure du serveur.
 (function () {
   'use strict';
@@ -16,9 +17,23 @@
     return !!info && maintenant() >= info.debut && maintenant() < info.fin;
   }
 
-  // Le facteur de chance de la roue : × 4 pendant l'événement, × 1 sinon
+  // La chance de la roue pendant l'événement (réglée par l'admin), × 1 sinon
   function facteur() {
     return actif() ? (info.chance || 1) : 1;
+  }
+  // L'argent gagné en jouant est multiplié pendant l'événement, si l'admin l'a réglé
+  function argent() {
+    return actif() ? (info.argent || 1) : 1;
+  }
+
+  // Le message de l'admin : en grand à l'écran, une seule fois par message
+  function annonce(message) {
+    if (!message || !message.texte || !window.Cadeaux) return;
+    let vu = null;
+    try { vu = localStorage.getItem('annonce.vue'); } catch (e) { /* stockage bloqué */ }
+    if (vu === String(message.numero)) return;
+    try { localStorage.setItem('annonce.vue', String(message.numero)); } catch (e) { /* stockage bloqué */ }
+    window.Cadeaux.banniere(message.texte, 'message', 8000);
   }
 
   // Le temps qui reste à l'événement en cours, en ms (0 si rien en cours)
@@ -50,33 +65,37 @@
     el.classList.toggle('on', actif());
     if (actif()) {
       const lance = info.force === 'lancer' ? ' (lancé par l’équipe)' : '';
-      el.textContent = 'Admin Abuse en cours' + lance + ' ! Chances × ' + info.chance +
-        ' à la roue, jusqu’à ' + heure(info.fin) + ' · encore ' + duree(restant()) + '.';
+      el.textContent = 'Admin Abuse en cours' + lance + ' ! Chances × ' + info.chance + ' à la roue et dans les boîtes' +
+        (info.argent > 1 ? ', argent × ' + info.argent : '') + ', jusqu’à ' + heure(info.fin) + ' · encore ' + duree(restant()) + '.';
     } else {
       el.textContent = 'Prochain Admin Abuse : ' + jourEtHeure(info.debut) + ' (heure de Paris), dans ' +
-        duree(info.debut - maintenant()) + '. Chances × ' + info.chance + ' à la roue.';
+        duree(info.debut - maintenant()) + '. Chances × ' + info.chance + ' à la roue et dans les boîtes.';
     }
   }
 
-  // Pendant un événement, ou juste avant : toutes les minutes ; sinon toutes les cinq minutes
+  // Les joueurs sans compte : on redemande souvent, pour voir vite les messages et les lancements.
+  // (Les joueurs connectés reçoivent tout avec la lecture des cadeaux, toutes les quelques secondes.)
   function intervalle() {
     if (!info) return 60000;
     const proche = actif() || info.debut - maintenant() < 15 * 60000;
-    return proche ? 60000 : 300000;
+    return proche ? 20000 : 90000;
   }
 
   // Les dates envoyées par le serveur (ici, ou avec la lecture en direct des cadeaux)
   function recevoir(donnees) {
     if (!donnees || typeof donnees.debut !== 'number') return;
     const avant = info ? actif() : null;
+    const reglages = facteur() + '/' + argent();
     info = donnees;
     if (typeof donnees.serveur === 'number') decalage = donnees.serveur - Date.now();
     dernier = maintenant();
     afficher();
-    if (avant === null || avant === actif()) return;
-    // il vient de commencer ou de finir : on le dit, et l'écran ouvert se met à jour
-    if (actif() && window.Cadeaux) window.Cadeaux.evenement(info.chance || 1);
+    annonce(donnees.message);
+    if (avant === null || (avant === actif() && reglages === facteur() + '/' + argent())) return;
+    // il vient de commencer, de finir ou de changer : on le dit, et l'écran ouvert se met à jour
+    if (actif() && !avant && window.Cadeaux) window.Cadeaux.evenement(info.chance || 1, info.argent || 1);
     if (window.FlappoJeu && window.FlappoJeu.actualiser) window.FlappoJeu.actualiser();
+    if (window.Tresor) window.Tresor.rafraichir();
   }
 
   async function charger() {
@@ -93,18 +112,18 @@
     }
   }
 
-  // Toutes les 30 secondes : le texte se met à jour, et les dates sont redemandées au serveur selon l'intervalle
+  // Toutes les 10 secondes : le texte se met à jour, et les dates sont redemandées au serveur selon l'intervalle
   setInterval(() => {
-    if (info && maintenant() >= info.fin) charger();
-    else if (info && maintenant() - dernier >= intervalle()) charger();
+    if (document.hidden) return;
+    if (!info || maintenant() >= info.fin || maintenant() - dernier >= intervalle()) charger();
     afficher();
-  }, 30000);
+  }, 10000);
 
   // Quand l'onglet redevient visible, on se remet à l'heure tout de suite
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) charger();
   });
 
-  window.Evenement = { actif: actif, facteur: facteur, restant: restant, info: () => info, rafraichir: charger, recevoir: recevoir };
+  window.Evenement = { actif: actif, facteur: facteur, argent: argent, restant: restant, info: () => info, rafraichir: charger, recevoir: recevoir };
   charger();
 })();

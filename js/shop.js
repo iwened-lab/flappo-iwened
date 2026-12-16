@@ -31,6 +31,16 @@
     return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
   };
 
+  // Pas assez d'argent mais assez de gemmes : on le dit sur la carte (« + 3 gemmes »)
+  function avecGemmes(ou, prix) {
+    const n = window.Tresor ? window.Tresor.manque(prix) : 0;
+    if (!n) return;
+    const s = document.createElement('span');
+    s.className = 'prix-gemmes en-plus';
+    s.textContent = ' (+ ' + n + ' gemme' + (n > 1 ? 's' : '') + ')';
+    ou.appendChild(s);
+  }
+
   // Les potions : une seule pour l'instant (chance à la roue, 10 minutes)
   function renderPotions() {
     const left = host.luckLeft();
@@ -46,12 +56,13 @@
     const name = document.createElement('b');
     name.textContent = 'Potion de chance';
     const desc = document.createElement('small');
-    desc.textContent = '10 minutes : chances × 2 sur chaque case de la roue (le malus non)';
+    desc.textContent = '10 minutes : chances × 2 sur les cosmétiques de la roue';
     const state = document.createElement('small');
     state.append('Acheter · ', U.coin(14), ' ' + host.potionPrice);
+    avecGemmes(state, host.potionPrice);
     card.append(ico, name, desc, state);
 
-    card.addEventListener('click', () => { if (host.buyPotion()) render(); });
+    card.addEventListener('click', () => { if (host.buyPotion(render)) render(); });
     host.grid.appendChild(card);
 
     const info = document.createElement('p');
@@ -114,6 +125,7 @@
         state.textContent = '✓ Possédé';
       } else if (price) {
         state.append('Acheter · ', U.coin(14), ' ' + price);
+        avecGemmes(state, price);
       } else if (isCode(item)) {
         state.innerHTML = U.icon('lock') + ' Code secret';
       } else if (item.need === 'event') {
@@ -141,7 +153,7 @@
               : 'Atteins ' + item.need + ' au meilleur score de Flappo');
           return;
         }
-        if (host.buy(tab, item, price)) render();
+        if (host.buy(tab, item, price, render)) render();
       });
       host.grid.appendChild(card);
     }

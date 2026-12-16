@@ -115,6 +115,7 @@
 .adm .adm-btn.wide { display: block; width: 100%; margin-top: 8px; }
 .adm .adm-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
 .adm .adm-row .adm-btn { flex: 1 1 130px; }
+.adm .adm-row.adm-choix .adm-btn { flex: 1 1 56px; }
 
 /* Champs */
 .adm .adm-field { display: block; margin: 8px 0 0; font-size: 12.5px; font-weight: 700; color: var(--gris); text-transform: none; letter-spacing: 0; text-align: left; }

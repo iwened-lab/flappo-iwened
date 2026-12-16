@@ -31,6 +31,8 @@
     }
     if (rec.type === 'solde') return { kind: 'argent', texte: 'Ton solde : ' + nombre(v) + ' Flappo Money' };
     if (rec.type === 'trophees') return { kind: 'trophees', texte: '+' + nombre(v) + ' trophée' + (Number(v) > 1 ? 's' : '') };
+    if (rec.type === 'gemmes') return { kind: 'gemmes', texte: '+' + nombre(v) + ' gemme' + (Number(v) > 1 ? 's' : '') };
+    if (rec.type === 'boites') return { kind: 'boites', texte: '+' + nombre(v) + ' boîte' + (Number(v) > 1 ? 's' : '') + ' à ouvrir' };
     if (rec.type === 'boost') return { kind: 'boost', texte: 'Argent × 2 pendant ' + nombre(v) + ' minutes' };
     if (rec.type === 'cosmetique') {
       const i = v.indexOf(':');
@@ -55,20 +57,36 @@
       if (!ligne) continue;
       // ce que l'admin s'envoie à lui-même : un simple message suffit
       if (rec.par === monPseudo) { dire('Reçu : ' + ligne.texte); continue; }
-      // les codes et les paliers ont déjà leur propre message à l'écran
-      if (rec.par === 'Code' || rec.par === 'Trophées') continue;
+      // les codes, les paliers et les boîtes ont déjà leur propre message à l'écran
+      if (rec.par === 'Code' || rec.par === 'Trophées' || rec.par === 'Boîte') continue;
       const titre = titreDe(rec.par);
       if (!lots.has(titre)) lots.set(titre, []);
       lots.get(titre).push(ligne);
     }
+    // en pleine partie, la fenêtre attend : un bandeau prévient tout de suite, sans gêner le jeu
+    if (lots.size && enJeu()) banniere('Cadeau reçu ! Il s’ouvre à la fin de ta partie', 'cadeau-vite', 4000);
     lots.forEach((lignes, titre) => attente.push({ titre: titre, lignes: lignes }));
     montrer();
   }
 
   // L'Admin Abuse vient de commencer pendant que le site est ouvert
-  function evenement(chance) {
-    attente.push({ titre: 'Admin Abuse en cours !', lignes: [{ kind: 'boost', texte: 'Chances × ' + chance + ' à la roue, et les oiseaux Admin Abuse peuvent sortir.' }] });
+  function evenement(chance, argent) {
+    banniere('ADMIN ABUSE !', 'evenement', 5000);
+    const texte = 'Chances × ' + chance + ' à la roue et dans les boîtes' + (argent > 1 ? ', argent × ' + argent : '') + '. Les oiseaux Admin Abuse peuvent sortir.';
+    attente.push({ titre: 'Admin Abuse en cours !', lignes: [{ kind: 'boost', texte: texte }] });
     montrer();
+  }
+
+  // Un texte en grand en haut de l'écran, visible même pendant une partie (il ne bloque rien)
+  let bandeau = null, bandeauTimer = 0;
+  function banniere(texte, sorte, duree) {
+    if (bandeau) bandeau.remove();
+    clearTimeout(bandeauTimer);
+    // « ! » et « ? » restent collés au dernier mot (jamais seuls à la ligne)
+    bandeau = el('div', 'annonce' + (sorte ? ' ' + sorte : ''), String(texte).replace(/ ([!?:;])/g, String.fromCharCode(160) + '$1'));
+    bandeau.setAttribute('role', 'status');
+    document.body.appendChild(bandeau);
+    bandeauTimer = setTimeout(() => { if (bandeau) bandeau.remove(); bandeau = null; }, duree || 7000);
   }
 
   function dire(texte) {
@@ -86,6 +104,12 @@
         bird: ligne.kind === 'bird' ? ligne.item : A.BIRDS[0],
         acc: ligne.kind === 'acc' ? ligne.item.id : 'aucun'
       });
+    } else if (ligne.kind === 'gemmes') {
+      window.Effets.gemme(g, 46, 80, 22);
+      window.Effets.gemme(g, 102, 84, 20);
+      window.Effets.gemme(g, 72, 52, 34);
+    } else if (ligne.kind === 'boites') {
+      window.Effets.boite(g, 72, 70, 46, '#a855f7', 0);
     } else if (ligne.kind === 'argent') {
       U.drawCoin(g, 46, 80, 24);
       U.drawCoin(g, 100, 82, 24);
@@ -148,5 +172,5 @@
   // Une annonce gardée pendant une partie sort dès que la partie est finie
   setInterval(montrer, 1000);
 
-  window.Cadeaux = { annoncer: annoncer, evenement: evenement };
+  window.Cadeaux = { annoncer: annoncer, evenement: evenement, banniere: banniere };
 })();

@@ -337,12 +337,18 @@
     // en direct : l'Admin Abuse et les trophées suivent sans recharger le site
     if (window.Evenement && window.Evenement.recevoir) window.Evenement.recevoir(r.data.evenement);
     if (window.Quetes && window.Quetes.trophees) window.Quetes.trophees(r.data.trophees);
+    if (window.Tresor) window.Tresor.resume(r.data.tresor);
     if (state.recus.length) touch();
   }
 
-  // Toutes les 12 secondes tant que la page est visible, et dès qu'on y revient
-  const DIRECT_MS = 12000;
-  setInterval(() => { if (!document.hidden) recevoirRecompenses(); }, DIRECT_MS);
+  // Toutes les 6 secondes tant que la page est visible, et dès qu'on y revient
+  const DIRECT_MS = 6000;
+  let enLecture = false;
+  setInterval(() => {
+    if (document.hidden || enLecture) return;     // réseau lent : on n'empile pas les lectures
+    enLecture = true;
+    recevoirRecompenses().then(() => { enLecture = false; });
+  }, DIRECT_MS);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) recevoirRecompenses(); });
 
   // Après connexion : si le compte a déjà une sauvegarde, elle remplace celle de ce PC

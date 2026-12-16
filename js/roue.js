@@ -16,7 +16,7 @@
   const BULBS = 20;              // lumières du cadre
   const RIM = 40;                // marge entre le bord du dessin et le cercle des parts
   const CUT = SIZE / 2 - RIM;    // rayon des parts
-  const LUCK = 2;                // potion de chance : × 2 sur la chance de chaque case, sauf le malus
+  const LUCK = 2;                // potion de chance : × 2 sur la chance des belles cases (voir boostee)
 
   // Poids sur 100 000 : 42 000 = 42 %. level : force de la fanfare (0 à 6). txt : couleur du texte sur la part.
   // coins : pièces dessinées sur la part. bird : oiseau d'exemple. minus : case de malus.
@@ -97,17 +97,22 @@
   let wheel = WHEELS[0], outs = wheel.outcomes.filter((o) => o.id !== 'admin'), S = TAU / outs.length;
   let angle = 0, spinning = false, kick = 0, parts = [], fxRaf = 0, fxLast = 0;
 
-  // Facteur de chance : potion (× 2) et événement Admin Abuse (× 4), qui se cumulent. Le malus n'est jamais boosté.
+  // Facteur de chance : potion (× 2) et événement Admin Abuse (réglé par l'admin), qui se cumulent.
+  // Il porte sur les belles cases seulement : multiplier toutes les cases ne changerait rien aux chances.
   function facteurChance() {
     const potion = host && host.luck && host.luck() ? LUCK : 1;
     const evt = host && host.evenement ? Math.max(1, host.evenement()) : 1;
     return potion * evt;
   }
+  // Roue classique : tous les cosmétiques. Roue dorée (que des cosmétiques) : Atypique et mieux.
+  const seuilChance = () => (wheel.id === WHEELS[0].id ? 2 : 4);
+  const boostee = (o) => !o.coins && !o.bolt && !o.minus && o.level >= seuilChance();
+  const quoiEstBooste = () => (wheel.id === WHEELS[0].id ? 'les cosmétiques' : 'les Atypique et mieux');
 
-  // Les poids du tour, avec ce facteur sur chaque case sauf le malus
+  // Les poids du tour, avec ce facteur sur les belles cases
   function weightsNow() {
     const f = facteurChance();
-    return outs.map((o) => (f > 1 && o.id !== 'malus' ? o.w * f : o.w));
+    return outs.map((o) => (f > 1 && boostee(o) ? o.w * f : o.w));
   }
 
   // Tirage au sort selon les poids : renvoie l'indice de la case
@@ -292,7 +297,7 @@
     if (evt > 1) boosts.push('Admin Abuse' + (restant > 0 ? ' (encore ' + duree(restant) + ')' : ''));
     if (potion) boosts.push('potion de chance');
     introEl.textContent = wheel.intro + (boosts.length
-      ? ' Chances ×' + facteurChance() + ' : ' + boosts.join(' + ') + '. Le malus n’est jamais boosté.'
+      ? ' Chances ×' + facteurChance() + ' sur ' + quoiEstBooste() + ' (' + boosts.join(' + ') + ').'
       : '');
   }
 

@@ -8,7 +8,7 @@
   const A = window.ARCADE, U = A.util;
   const $ = (id) => document.getElementById(id);
   const ROLES = { joueur: 'Joueur', modo: 'Modérateur', admin: 'Admin' };
-  const TYPES = { invitation: 'Invitation', argent: 'Argent', cosmetique: 'Skin ou objet', trophees: 'Trophées', x2_argent: 'Argent × 2', x2_trophees: 'Trophées × 2' };
+  const TYPES = { invitation: 'Invitation', argent: 'Argent', cosmetique: 'Skin ou objet', trophees: 'Trophées', gemmes: 'Gemmes', boites: 'Boîtes à ouvrir', x2_argent: 'Argent × 2', x2_trophees: 'Trophées × 2' };
   const GROUPES = [['bird', 'Oiseaux', A.BIRDS], ['acc', 'Accessoires', A.ACCESSORIES], ['pipe', 'Tuyaux', A.PIPES], ['bg', 'Décors', A.BACKGROUNDS]];
   const ONGLETS = {
     admin: [['accueil', '🏠', 'Accueil'], ['joueurs', '👥', 'Joueurs'], ['codes', '🎁', 'Codes'], ['securite', '🛡️', 'Sécurité'], ['evenement', '⚡', 'Événement'], ['pc', '💻', 'Ce PC']],
@@ -272,6 +272,7 @@
       if (soi) {
         await window.FlappoCompte.recompenses();
         if (window.Quetes) window.Quetes.rafraichir();
+        if (window.Tresor) window.Tresor.rafraichir();
       }
       message(typeof reussite === 'function' ? reussite(d) : reussite);
       rafraichir();
@@ -300,6 +301,16 @@
         const t = trophees.input.value.trim();
         if (!/^\d{1,6}$/.test(t) || Number(t) < 1 || Number(t) > 100000) { message('Trophées : entre 1 et 100 000.', true); return; }
         agir('/api/moderation/trophees', { pseudo: u.pseudo, montant: Number(t) }, (d) => u.pseudo + ' a maintenant ' + d.trophees + ' trophées.');
+      })));
+      const gemmes = champ('Gemmes', { type: 'text', inputmode: 'numeric', maxlength: '6', autocomplete: 'off', placeholder: 'ex. 50' });
+      const boites = champ('Boîtes à ouvrir', { type: 'text', inputmode: 'numeric', maxlength: '3', autocomplete: 'off', placeholder: 'ex. 3' });
+      cadeaux.appendChild(gemmes.wrap);
+      cadeaux.appendChild(boites.wrap);
+      cadeaux.appendChild(ligne(bouton('Donner gemmes et boîtes', () => {
+        const g = gemmes.input.value.trim() || '0', b = boites.input.value.trim() || '0';
+        if (!/^\d{1,6}$/.test(g) || !/^\d{1,3}$/.test(b) || (!Number(g) && !Number(b))) { message('Écris un nombre de gemmes ou de boîtes.', true); return; }
+        agir('/api/moderation/tresor', { pseudo: u.pseudo, gemmes: Number(g), boites: Number(b) },
+          (d) => u.pseudo + ' a maintenant ' + d.gemmes + ' gemmes et ' + d.boites + ' boîte(s).');
       })));
       const objet = champ('Skin ou objet', {}, 'select');
       remplirObjets(objet.input);
@@ -419,6 +430,8 @@
     if (type === 'invitation') return 'un compte';
     if (type === 'argent') return '+' + nombre(valeur) + ' Flappo Money';
     if (type === 'trophees') return '+' + valeur + ' trophées';
+    if (type === 'gemmes') return '+' + valeur + ' gemmes';
+    if (type === 'boites') return '+' + valeur + ' boîte(s)';
     if (type === 'x2_argent' || type === 'x2_trophees') return valeur + ' min';
     const [kind, id] = String(valeur).split(':');
     const g = GROUPES.find((x) => x[0] === kind);
@@ -446,9 +459,9 @@
         valeur = champ('Skin ou objet', {}, 'select');
         remplirObjets(valeur.input);
       } else {
-        const libelle = t === 'argent' ? 'Montant de Flappo Money' : t === 'trophees' ? 'Nombre de trophées' : 'Durée du × 2 (minutes)';
+        const libelle = { argent: 'Montant de Flappo Money', trophees: 'Nombre de trophées', gemmes: 'Nombre de gemmes', boites: 'Nombre de boîtes' }[t] || 'Durée du × 2 (minutes)';
         valeur = champ(libelle, { type: 'text', inputmode: 'numeric', maxlength: '7', autocomplete: 'off' });
-        valeur.input.value = t === 'argent' ? '1000' : t === 'trophees' ? '5' : '30';
+        valeur.input.value = { argent: '1000', trophees: '5', gemmes: '20', boites: '2' }[t] || '30';
       }
       zoneValeur.appendChild(valeur.wrap);
     };
@@ -637,8 +650,9 @@
     const afficher = () => {
       if (!donnees) return;
       const ms = donnees.serveur + (Date.now() - recu);
+      marquer();
       if (donnees.actif) {
-        statut.textContent = '🟢 En cours' + (donnees.force === 'lancer' ? ' (lancé par toi)' : '') + ' · chances × ' + donnees.chance;
+        statut.textContent = '🟢 En cours' + (donnees.force === 'lancer' ? ' (lancé par toi)' : '') + ' · chance × ' + donnees.chance + ' · argent × ' + donnees.argent;
         compteur.textContent = 'Encore ' + duree(donnees.fin - ms);
       } else {
         statut.textContent = donnees.force === 'arreter' ? '⏸️ Arrêté par toi' : '⚪ Pas en cours';
@@ -653,10 +667,12 @@
       afficher();
     };
     const agir = async (corps, texte) => {
-      if (!(await appel('POST', '/api/moderation/evenement', corps))) return;
-      message(texte);
+      const d = await appel('POST', '/api/moderation/evenement', corps);
+      if (!d) return false;
+      message(typeof texte === 'function' ? texte(d) : texte);
       if (window.Evenement) window.Evenement.rafraichir();
       charger();
+      return true;
     };
     c.appendChild(ligne(
       bouton('Lancer 30 min', () => agir({ action: 'lancer', minutes: 30 }, 'Admin Abuse lancé pour 30 min.')),
@@ -666,6 +682,50 @@
       bouton('Arrêter', () => agir({ action: 'arreter' }, 'Admin Abuse arrêté.'), 'danger'),
       bouton('Revenir au calendrier', () => agir({ action: 'auto' }, 'Retour au calendrier.'), 'gris')));
     vue.appendChild(c);
+
+    // ----- Chance et argent : le choix reste jusqu'à ce que tu le changes -----
+    const choix = { chance: [], argent: [] };
+    const marquer = () => {
+      for (const cle of Object.keys(choix)) choix[cle].forEach(([v, b]) => b.classList.toggle('gris', v !== donnees[cle]));
+    };
+    const reglages = carte('Chance et argent pendant l’Admin Abuse', 'adm-wide');
+    const rangee = (cle, titre, valeurs, dit) => {
+      reglages.appendChild(el('p', 'muted', titre));
+      const l = ligne(...valeurs.map((v) => {
+        const b = bouton('× ' + v, () => agir({ action: 'reglages', [cle]: v }, dit + ' × ' + v + '.'), 'gris');
+        choix[cle].push([v, b]);
+        return b;
+      }));
+      l.classList.add('adm-choix');
+      reglages.appendChild(l);
+    };
+    rangee('chance', 'Chance (roue et boîtes)', [1, 2, 4, 10, 20], 'Chance réglée sur');
+    rangee('argent', 'Argent gagné en jouant', [1, 2, 3, 5], 'Argent réglé sur');
+    vue.appendChild(reglages);
+
+    // ----- Un texte en grand chez tout le monde -----
+    const texte = carte('Afficher un message à tous les joueurs', 'adm-wide');
+    const saisie = champ('Ton message (90 caractères)', { type: 'text', maxlength: '90', autocomplete: 'off', placeholder: 'ex. PLUIE DE CHANCE, TOUS À LA ROUE !' });
+    texte.appendChild(saisie.wrap);
+    const envoyer = async (t) => {
+      if (!t.trim()) { message('Écris un message.', true); return; }
+      if (await agir({ action: 'message', texte: t }, 'Message affiché chez tous les joueurs.')) saisie.input.value = '';
+    };
+    saisie.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') envoyer(saisie.input.value); });
+    texte.appendChild(ligne(bouton('AFFICHER', () => envoyer(saisie.input.value))));
+    texte.appendChild(el('p', 'muted', 'Messages tout prêts :'));
+    texte.appendChild(ligne(...['L’ADMIN EST LÀ !', 'CHANCE AU MAXIMUM !', 'ARGENT EN FOLIE !', 'DERNIÈRE MINUTE !'].map((t) => bouton(t, () => envoyer(t), 'gris'))));
+    vue.appendChild(texte);
+
+    // ----- Pluie de boîtes -----
+    const pluie = carte('Pluie de boîtes', 'adm-wide');
+    pluie.appendChild(el('p', 'muted', 'Tous les joueurs connectés en ce moment reçoivent des boîtes à ouvrir.'));
+    const dit = (d) => 'Pluie de boîtes : ' + d.servis + ' joueur(s) servi(s).';
+    pluie.appendChild(ligne(
+      bouton('🎁 1 boîte', () => agir({ action: 'pluie', boites: 1 }, dit)),
+      bouton('🎁 3 boîtes', () => agir({ action: 'pluie', boites: 3 }, dit)),
+      bouton('🎁 5 boîtes', () => agir({ action: 'pluie', boites: 5 }, dit))));
+    vue.appendChild(pluie);
     const minuteur = setInterval(() => { if (!c.isConnected) { clearInterval(minuteur); return; } afficher(); }, 15000);
     charger();
   }
