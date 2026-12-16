@@ -580,6 +580,7 @@
     ouvrirStyle: ouvrirStyle,
     manque: manque,
     completer: completer,
+    gemmes: solde,
     niveau: niveau,
     bonus: bonus,
     possede: possede

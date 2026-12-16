@@ -302,13 +302,13 @@
         if (!/^\d{1,6}$/.test(t) || Number(t) < 1 || Number(t) > 100000) { message('Trophées : entre 1 et 100 000.', true); return; }
         agir('/api/moderation/trophees', { pseudo: u.pseudo, montant: Number(t) }, (d) => u.pseudo + ' a maintenant ' + d.trophees + ' trophées.');
       })));
-      const gemmes = champ('Gemmes', { type: 'text', inputmode: 'numeric', maxlength: '6', autocomplete: 'off', placeholder: 'ex. 50' });
+      const gemmes = champ('Gemmes', { type: 'text', inputmode: 'numeric', maxlength: '10', autocomplete: 'off', placeholder: 'ex. 50' });
       const boites = champ('Boîtes à ouvrir', { type: 'text', inputmode: 'numeric', maxlength: '3', autocomplete: 'off', placeholder: 'ex. 3' });
       cadeaux.appendChild(gemmes.wrap);
       cadeaux.appendChild(boites.wrap);
       cadeaux.appendChild(ligne(bouton('Donner gemmes et boîtes', () => {
         const g = gemmes.input.value.trim() || '0', b = boites.input.value.trim() || '0';
-        if (!/^\d{1,6}$/.test(g) || !/^\d{1,3}$/.test(b) || (!Number(g) && !Number(b))) { message('Écris un nombre de gemmes ou de boîtes.', true); return; }
+        if (!/^\d{1,10}$/.test(g) || !/^\d{1,3}$/.test(b) || (!Number(g) && !Number(b))) { message('Écris un nombre de gemmes ou de boîtes.', true); return; }
         agir('/api/moderation/tresor', { pseudo: u.pseudo, gemmes: Number(g), boites: Number(b) },
           (d) => u.pseudo + ' a maintenant ' + d.gemmes + ' gemmes et ' + d.boites + ' boîte(s).');
       })));

@@ -881,8 +881,10 @@
     $('admStatus').textContent = 'Solde : ' + fmt(prefs.money) + ' Flappo Money · Record : ' + bestOf('flappo') +
       ' · Boost ×2 : ' + (bl > 0 ? 'oui (' + Math.ceil(bl / 60000) + ' min)' : 'non') +
       ' · Chance à la roue : ' + (ll > 0 ? 'oui (' + Math.ceil(ll / 60000) + ' min)' : 'non') +
-      ' · Fusions : ' + prefs.fusions.length + ' · Tout débloqué : ' + (prefs.adminAll ? 'oui' : 'non');
+      ' · Fusions : ' + prefs.fusions.length + ' · Tout débloqué : ' + (prefs.adminAll ? 'oui' : 'non') +
+      ' · Gemmes : ' + fmt(window.Tresor.gemmes());
     $('admMoney').value = String(prefs.money);
+    $('admGemsSet').value = String(window.Tresor.gemmes());
 
     // la liste des cosmétiques, avec ✓ pour ceux déjà possédés
     const sel = $('admItem'), keep = sel.value;
@@ -942,6 +944,34 @@
     credit(n);
     toast('+' + fmt(n) + ' Flappo Money');
     renderAdmin();
+  });
+
+  // Les gemmes sont comptées par le serveur : même plafond que la Flappo Money (MAX_MONEY)
+  async function mesGemmes(gemmes, mode) {
+    const c = window.FlappoCompte;
+    if (!c || !c.connecte()) { toast('Connecte-toi à ton compte pour avoir des gemmes'); return; }
+    const r = await c.api('POST', '/api/moderation/tresor', { pseudo: c.pseudo(), gemmes: gemmes, mode: mode });
+    if (r.status !== 200) { toast(r.data.erreur || 'Impossible pour l’instant'); return; }
+    await window.Tresor.rafraichir();
+    toast('Tu as maintenant ' + fmt(r.data.gemmes) + ' gemmes');
+    renderAdmin();
+    c.recompenses();
+  }
+  document.querySelectorAll('[data-gems]').forEach((b) => {
+    b.addEventListener('click', () => mesGemmes(Number(b.dataset.gems), 'ajouter'));
+  });
+  $('admGemsAddBtn').addEventListener('click', () => {
+    const n = parseWhole($('admGemsAdd').value, MAX_MONEY);
+    if (n === null || n < 1) { badNumber(); return; }
+    mesGemmes(n, 'ajouter');
+  });
+  $('admGemsSetBtn').addEventListener('click', () => {
+    const n = parseWhole($('admGemsSet').value, MAX_MONEY);
+    if (n === null) { badNumber(); return; }
+    mesGemmes(n, 'fixer');
+  });
+  document.querySelectorAll('[data-gmul]').forEach((b) => {
+    b.addEventListener('click', () => mesGemmes(Math.min(MAX_MONEY, window.Tresor.gemmes() * Number(b.dataset.gmul)), 'fixer'));
   });
 
   // Les trophées sont comptés par le serveur : il faut être connecté avec le compte admin
