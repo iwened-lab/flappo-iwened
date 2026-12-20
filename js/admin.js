@@ -237,7 +237,9 @@
     tete.appendChild(avatar(u));
     const texte = el('span', 'adm-joueur-texte');
     const nom = el('span', 'adm-joueur-nom');
-    nom.appendChild(el('b', '', u.pseudo));
+    const lien = el('b');
+    lien.appendChild(window.ARCADE.util.pseudo(u.pseudo, u.role));
+    nom.appendChild(lien);
     if (u.enLigne) nom.appendChild(el('i', 'point'));
     if (u.role !== 'joueur') nom.appendChild(el('span', 'adm-tag', ROLES[u.role] || u.role));
     if (u.banni) nom.appendChild(el('span', 'adm-tag rouge', 'Banni'));
@@ -702,6 +704,20 @@
     rangee('chance', 'Chance (roue et boîtes)', [1, 2, 4, 10, 20], 'Chance réglée sur');
     rangee('argent', 'Argent gagné en jouant', [1, 2, 3, 5], 'Argent réglé sur');
     vue.appendChild(reglages);
+
+    // ----- Le décor de Noël ou d'Halloween qui tombe du ciel, chez tout le monde -----
+    const decor = carte('Décor de fête', 'adm-wide');
+    decor.appendChild(el('p', 'muted', 'Des petites choses tombent derrière le jeu et l’oiseau porte un mini chapeau. ' +
+      '« Au calendrier » : Noël du 1er décembre au 6 janvier, Halloween du 29 octobre au 2 novembre. Chaque joueur peut le couper chez lui.'));
+    choix.fete = [];
+    const fetes = ligne(...[['', 'Au calendrier'], ['noel', '🎄 Noël'], ['halloween', '🎃 Halloween'], ['rien', 'Aucun']].map(([v, nom]) => {
+      const b = bouton(nom, () => agir({ action: 'fete', fete: v }, 'Décor de fête : ' + nom + '.'), 'gris');
+      choix.fete.push([v, b]);
+      return b;
+    }));
+    fetes.classList.add('adm-choix');
+    decor.appendChild(fetes);
+    vue.appendChild(decor);
 
     // ----- Un texte en grand chez tout le monde -----
     const texte = carte('Afficher un message à tous les joueurs', 'adm-wide');

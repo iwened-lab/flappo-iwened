@@ -91,6 +91,7 @@
     dernier = maintenant();
     afficher();
     annonce(donnees.message);
+    if (window.Fete && donnees.fete !== undefined) window.Fete.recevoir(donnees.fete);
     if (avant === null || (avant === actif() && reglages === facteur() + '/' + argent())) return;
     // il vient de commencer, de finir ou de changer : on le dit, et l'écran ouvert se met à jour
     if (actif() && !avant && window.Cadeaux) window.Cadeaux.evenement(info.chance || 1, info.argent || 1);

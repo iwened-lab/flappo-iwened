@@ -37,8 +37,15 @@
     U.drawLayer(g, L, ox + w, y);
   }
 
+  // ---------- La grande fête des 100 et des 1000 points ----------
+  const PALIERS = {
+    100: { duree: 3.4, texte: '100 !', dessous: 'INCROYABLE !', teintes: ['#ffd43b', '#ff9f1c', '#ffffff'], feux: 0.3, son: 4 },
+    1000: { duree: 6, texte: '1000 !!!', dessous: 'LÉGENDE ABSOLUE !', teintes: ['#ff5d5d', '#ff9f1c', '#ffd43b', '#6ddc8a', '#4cc9f0', '#b388ff'], feux: 0.14, son: 6 }
+  };
+
   function create(api) {
     let state, bird, pipes, score, best, dist, particles, shake, pop, deadT, t, sparkT, newRecord;
+    let palier = null;                                    // { p, t, feu, bouts } pendant la célébration
     let scrollC, scrollH, scrollG;
     let cfg = LEVELS[2];                                  // réglages du niveau choisi (Dur par défaut)
 
@@ -60,6 +67,7 @@
       t = 0;
       sparkT = 0;
       newRecord = false;
+      palier = null;
       scrollC = 0;
       scrollH = 0;
       scrollG = 0;
@@ -138,9 +146,90 @@
       if (!api.lowPower()) effets.chute(birdX(), bird.y, style.chute);
     }
 
+    function celebrer(p) {
+      palier = { p: p, t: 0, feu: 0, bouts: [] };
+      pop = 1;
+      Sound.fanfare(p.son);
+      // une pluie de confettis dès le départ
+      const n = api.lowPower() ? 0 : p.son * 20;
+      for (let i = 0; i < n; i++) {
+        palier.bouts.push({ x: Math.random() * api.W, y: -Math.random() * api.H * 0.7, vx: (Math.random() - 0.5) * 60, vy: 90 + Math.random() * 190,
+          g: 0, r: 4 + Math.random() * 4, vie: p.duree, c: p.teintes[i % p.teintes.length], confetti: true });
+      }
+    }
+    // un feu d'artifice en haut de l'écran, loin de l'oiseau
+    function artifice() {
+      const x = api.W * (0.12 + Math.random() * 0.76), y = api.H * (0.1 + Math.random() * 0.3);
+      const c = palier.p.teintes[Math.floor(Math.random() * palier.p.teintes.length)];
+      for (let i = 0; i < 26; i++) {
+        const a = i * Math.PI * 2 / 26, s = 90 + Math.random() * 150;
+        palier.bouts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 170, r: 2.5 + Math.random() * 2.5, vie: 0.8 + Math.random() * 0.5, c: c });
+      }
+    }
+    function avancerPalier(dt) {
+      if (!palier) return;
+      palier.t += dt;
+      palier.feu -= dt;
+      if (palier.feu <= 0 && palier.t < palier.p.duree - 1 && !api.lowPower()) { palier.feu = palier.p.feux; artifice(); }
+      for (const q of palier.bouts) {
+        q.vy += q.g * dt;
+        q.x += q.vx * dt;
+        q.y += q.vy * dt;
+        q.vie -= dt;
+      }
+      palier.bouts = palier.bouts.filter((q) => q.vie > 0 && q.y < api.H);
+      if (palier.t >= palier.p.duree) palier = null;
+    }
+    // Derrière les tuyaux : de grands rayons de fête
+    function fondPalier(g, W) {
+      if (!palier || api.lowPower()) return;
+      const force = Math.min(1, palier.t * 3, (palier.p.duree - palier.t) * 1.5);
+      g.save();
+      g.translate(W / 2, 110);
+      g.rotate(palier.t * 0.6);
+      g.globalAlpha = 0.28 * Math.max(0, force);
+      const rayon = Math.hypot(W, api.H), n = 16;
+      for (let i = 0; i < n; i++) {
+        g.fillStyle = palier.p.teintes[i % palier.p.teintes.length];
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.arc(0, 0, rayon, i * Math.PI * 2 / n, (i + 0.5) * Math.PI * 2 / n);
+        g.fill();
+      }
+      g.restore();
+    }
+    // Devant : feux d'artifice, confettis et le grand nombre (en transparence, on voit toujours les tuyaux)
+    function dessusPalier(g, W) {
+      if (!palier) return;
+      for (const q of palier.bouts) {
+        g.globalAlpha = Math.max(0, Math.min(0.9, q.vie * 1.6));
+        g.fillStyle = q.c;
+        if (q.confetti) g.fillRect(q.x, q.y, q.r * 1.3, q.r * (0.4 + Math.abs(Math.sin(palier.t * 6 + q.r * 5))));
+        else {
+          g.beginPath();
+          g.arc(q.x, q.y, q.r, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+      const force = Math.max(0, Math.min(1, palier.t * 5, (palier.p.duree - palier.t) * 1.5));
+      const zoom = palier.t < 0.45 ? 0.3 + 0.7 * (palier.t / 0.45) + Math.sin(palier.t / 0.45 * Math.PI) * 0.45 : 1 + Math.sin(palier.t * 7) * 0.04;
+      // en grand une seconde, puis plus petit et transparent pour laisser voir les tuyaux
+      const range = Math.max(0, Math.min(1, (palier.t - 1.1) * 3));
+      const taille = Math.min(1, W / 420) * (1 - 0.45 * range);
+      g.save();
+      g.globalAlpha = (0.9 - 0.3 * range) * force;
+      g.translate(W / 2, 214 - 34 * range);
+      g.scale(zoom * taille, zoom * taille);
+      U.label(g, palier.p.texte, 0, 0, 104, palier.p.teintes[Math.floor(palier.t * 8) % palier.p.teintes.length]);
+      U.label(g, palier.p.dessous, 0, 72, 34, '#ffffff');
+      g.restore();
+      g.globalAlpha = 1;
+    }
+
     function update(dt) {
       t += dt;
       bougerCheveux(dt);
+      avancerPalier(dt);
       if (shake > 0) shake = Math.max(0, shake - dt * 3);
       if (pop > 0) pop = Math.max(0, pop - dt * 4);
       const gy = groundY();
@@ -171,6 +260,7 @@
             score++;
             pop = 1;
             api.earn(1);          // 1 point = 1 Flappo Money
+            if (PALIERS[score]) celebrer(PALIERS[score]);
           }
         }
         while (pipes.length && pipes[0].x + PIPE_W + CAP_E < -4) pipes.shift();
@@ -257,8 +347,13 @@
       U.drawLayer(g, L.far, 0, 0);
       if (!low && ch.bg.clouds !== false) tile(g, L.clouds, scrollC, 0);
       tile(g, L.hills, scrollH, gy - 220);
+      // Noël ou Halloween : ce qui tombe du ciel reste derrière les tuyaux et l'oiseau
+      if (!low) window.Fete.dessiner(g, W, gy, time);
+      fondPalier(g, W);
       drawPipes(g, ch, low, time);
       drawGround(g, L);
+      // la fête des 100 et des 1000 points : devant les tuyaux, mais derrière l'oiseau (on le voit toujours)
+      if (state !== DEAD) dessusPalier(g, W);
 
       // la traînée passe derrière l'oiseau
       if (!low) effets.derriere(g);
@@ -276,6 +371,7 @@
         flap: dead ? 0 : Math.sin(time * 24),
         hair: cheveux,
         dead: dead,
+        fete: true,                // le tout petit chapeau de fête par-dessus l'accessoire
         t: low ? 0 : time          // le temps fait tourner les étincelles des raretés
       });
       // les étoiles de niveau de l'oiseau, puis les effets de la chute

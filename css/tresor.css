@@ -54,7 +54,7 @@
 .ouverture-carte {
   width: min(94vw, 400px);
   max-height: 94vh;
-  overflow: auto;
+  overflow: hidden auto;       /* les rayons derrière le lot dépassent : pas de barre de défilement pour eux */
   padding: 18px;
   text-align: center;
   color: var(--ink);
@@ -71,6 +71,24 @@
 .gain-skin { border: 3px solid var(--ink); }
 .ouverture-gain { margin: 8px 0 0; font-size: 19px; font-weight: 900; }
 .ouverture-carte .cadeau-non { margin-top: 8px; }
+/* le lot : des rayons qui tournent derrière, et il arrive en grossissant */
+.ouverture-lot { position: relative; isolation: isolate; overflow: hidden; padding: 4px 0; }
+.ouverture-lot::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 1; z-index: -1; border-radius: 50%;
+  translate: -50% -50%; opacity: 0.5;
+  background: repeating-conic-gradient(var(--rayons) 0 9deg, transparent 9deg 22deg);
+  -webkit-mask: radial-gradient(closest-side, #000 30%, transparent 98%); mask: radial-gradient(closest-side, #000 30%, transparent 98%);
+  animation: lot-tourne 9s linear infinite;
+}
+.ouverture-lot > canvas { animation: lot-entre 0.6s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
+.ouverture-carte.devoile .ouverture-gain { animation: lot-entre 0.5s 0.15s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+/* mythique et ultime : le cadre de la carte brille */
+.ouverture-carte.niveau-5, .ouverture-carte.niveau-6 { animation: lot-brille 0.9s ease-in-out infinite alternate; }
+.ouverture-pluie { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+@keyframes lot-tourne { to { rotate: 1turn; } }
+@keyframes lot-entre { from { transform: scale(0.1) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes lot-brille { from { box-shadow: 0 0 0 0 var(--rayons); } to { box-shadow: 0 0 34px 8px var(--rayons); } }
+html.calm .ouverture-lot::before, html.calm .ouverture-lot > canvas, html.calm .ouverture-carte { animation: none; }
 
 /* Fenêtre oui / non */
 .cadeau-fond.question { z-index: 45; }
@@ -139,6 +157,10 @@
   animation: annonce-entre 0.45s cubic-bezier(0.2, 1.6, 0.4, 1), annonce-bat 1.2s ease-in-out 0.5s 4;
 }
 .annonce.evenement { background: linear-gradient(180deg, #ffd43b, #ff7a1a); }
+/* le message d'un admin : sa couronne au-dessus, dans une pastille claire */
+.annonce.message > .pseudo { display: flex; justify-content: center; width: max-content; margin: 0 auto 6px; padding: 2px 14px; font-size: 0.5em; text-shadow: none; background: #fff8dc; border: 3px solid var(--ink); border-radius: 999px; }
+.pseudo-admin .pseudo-nom { text-shadow: none; }
+.cadeau h2 .pseudo { font-size: 1em; }
 .annonce.cadeau-vite { font-size: clamp(15px, 3.6vw, 20px); background: linear-gradient(180deg, #51cf66, #2b8a3e); animation: annonce-entre 0.3s ease-out; }
 @keyframes annonce-entre { from { transform: translateX(-50%) translateY(-90px) scale(0.6); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
 @keyframes annonce-bat { 50% { transform: translateX(-50%) scale(1.05); } }

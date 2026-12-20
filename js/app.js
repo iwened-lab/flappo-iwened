@@ -79,7 +79,9 @@
 
   // Un cosmétique est débloqué par le score, un code, un achat, une fusion ou le panneau admin
   const isOwned = (kind, id) => prefs.owned.includes(kind + ':' + id);
-  const isUnlocked = (item, kind) => prefs.adminAll || isOwned(kind, item.id) ||
+  // les skins des créateurs (need 'admin') : d'office pour les comptes admin
+  const estAdmin = () => !!window.FlappoCompte && window.FlappoCompte.role() === 'admin';
+  const isUnlocked = (item, kind) => prefs.adminAll || isOwned(kind, item.id) || (item.need === 'admin' && estAdmin()) ||
     A.unlocked(item, bestOf('flappo'), prefs.secret, prefs.secret2);
 
   // Tous les oiseaux : ceux du jeu et ceux créés par fusion
@@ -164,7 +166,7 @@
     const pool = [];
     for (const [kind, list] of [['bird', A.BIRDS], ['acc', A.ACCESSORIES], ['pipe', A.PIPES], ['bg', A.BACKGROUNDS]]) {
       for (const it of list) {
-        if (it.r === rid && !isCode(it) && it.need !== 'event' && it.need !== 'trophee' && !isUnlocked(it, kind)) pool.push({ kind: kind, it: it });
+        if (it.r === rid && !isCode(it) && it.need !== 'event' && it.need !== 'trophee' && it.need !== 'admin' && !isUnlocked(it, kind)) pool.push({ kind: kind, it: it });
       }
     }
     return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
@@ -835,6 +837,7 @@
       needRedraw = true;
       refreshPill(0);
       applyTheme();
+      if (window.Fete) window.Fete.afficher();
       if (mode === 'atelier' || mode === 'shop') {
         U.live.length = 0;
         if (mode === 'atelier') window.Atelier.render(); else window.Shop.render();
@@ -900,6 +903,7 @@
         else if (it.need === 'none') tags.push('boutique ou roue');
         else if (it.need === 'event') tags.push('Admin Abuse');
         else if (it.need === 'trophee') tags.push('trophées');
+        else if (it.need === 'admin') tags.push('créateurs');
         o.textContent = (isOwned(kind, it.id) ? '[possédé] ' : '') + it.name + ' · ' + tags.join(', ');
         og.appendChild(o);
       }

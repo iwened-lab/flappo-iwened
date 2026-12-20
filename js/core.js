@@ -148,6 +148,32 @@
 
   const U = {};
   U.scale = 1;   // pixels d'écran par unité de jeu, réglé par app.js : tout est dessiné à cette résolution, donc net
+  // dessins ajoutés par skins.js : corps d'oiseaux, accessoires et motifs de tuyaux
+  U.looks = {};
+  U.accs = {};
+  U.deco = {};
+  // Un pseudo écrit selon le rôle : admin en doré avec une couronne, modérateur en rouge, joueur en noir
+  U.pseudo = function (nom, role) {
+    const sorte = role === 'admin' || role === 'modo' ? role : 'joueur';
+    const e = document.createElement('span');
+    e.className = 'pseudo pseudo-' + sorte;
+    if (sorte === 'admin') {
+      const couronne = document.createElement('span');
+      couronne.className = 'couronne';
+      couronne.setAttribute('role', 'img');
+      couronne.setAttribute('aria-label', 'Admin');
+      couronne.innerHTML = '<svg viewBox="0 0 24 20" focusable="false" aria-hidden="true">' +
+        '<path d="M3 16 L2 4 L8 9 L12 2 L16 9 L22 4 L21 16 Z" fill="#ffd43b" stroke="#2d2a3e" stroke-width="2" stroke-linejoin="round"/>' +
+        '<rect x="3" y="16" width="18" height="3" rx="1" fill="#f59f00" stroke="#2d2a3e" stroke-width="1.6"/>' +
+        '<circle cx="12" cy="12" r="2" fill="#ef4444"/></svg>';
+      e.appendChild(couronne);
+    }
+    const texte = document.createElement('span');
+    texte.className = 'pseudo-nom';
+    texte.textContent = String(nom || '?');
+    e.appendChild(texte);
+    return e;
+  };
 
   U.canvasOf = function (w, h) {
     const c = document.createElement('canvas');
@@ -215,7 +241,7 @@
 
   // need 'secret' = premier code ; 'secret2' = second code ; 'none' = jamais par le score ; sinon le meilleur score
   U.unlocked = function (item, best, secret, secret2) {
-    if (item.need === 'none' || item.need === 'event' || item.need === 'trophee') return false;
+    if (item.need === 'none' || item.need === 'event' || item.need === 'trophee' || item.need === 'admin') return false;
     if (item.need === 'secret') return !!secret;
     if (item.need === 'secret2') return !!secret2;
     return best >= item.need;
@@ -537,6 +563,7 @@
   }
   image('assets/skin-jef.png');
   image('assets/skin-jeanfils.png');
+  U.image = image;
 
   // ---------- Visages des dessins Paint : Myshoo et Guignolo ----------
   // Petite queue derrière et petite aile devant, pour qu'ils restent des oiseaux sans cacher le visage
@@ -736,6 +763,7 @@
     // skins dessinés en image : la tête remplace tout le corps (les accessoires se posent ensuite, comme d'habitude)
     const ex = r * 0.42, ey = -r * 0.2, er = r * 0.36;     // l'oeil, repris par les lunettes
     corps: {
+    if (U.looks[look]) { U.looks[look](g, b, r, flap, lw, o); break corps; }     // skins.js
     if (look === 'image' && teteImage(g, b, r, flap, lw, o.dead)) break corps;
     if (look === 'ange') { visageMyshoo(g, b, r, flap, lw, o.dead); break corps; }
     if (look === 'guignolo') { visageGuignolo(g, b, r, flap, lw, o.dead); break corps; }
@@ -1566,7 +1594,11 @@
         g.arc(p[0] * r, p[1] * r, r * 0.07, 0, Math.PI * 2);
         g.fill();
       }
+    } else if (U.accs[acc]) {
+      U.accs[acc](g, r, lw, o.t || 0);
     }
+    // le mini bonnet de Noël, par-dessus ce que l'oiseau porte déjà (en jeu seulement, voir fete.js)
+    if (o.fete && U.miniBonnet) U.miniBonnet(g, r, lw, acc);
     // étincelles de l'accessoire porté, selon sa rareté
     U.accGlow(g, r, acc, o.t || 0);
     g.restore();
@@ -1582,6 +1614,7 @@
       g.fillStyle = p.dark;
       g.fillRect(x + w * 0.76, y, w * 0.12, h);
     }
+    if (p.deco && U.decoTuyau) U.decoTuyau(g, x, y, w, h, p);
     g.lineWidth = LW;
     g.strokeStyle = INK;
     g.strokeRect(x, y, w, h);
@@ -1597,6 +1630,7 @@
       g.fillStyle = p.dark;
       g.fillRect(x + w * 0.78, y + 6, w * 0.1, h - 12);
     }
+    if (p.deco && U.decoTuyau) U.decoTuyau(g, x, y, w, h, p);
     g.lineWidth = LW;
     g.strokeStyle = INK;
     U.rr(g, x, y, w, h, 8);
@@ -1956,6 +1990,7 @@
     retro: function (g, bg, W, H, R) { retro(g, bg, W, H, R); }
   };
 
+  U.themes = THEMES;        // skins.js en ajoute
   // Dessin du thème d'un décor, sur le ciel (R = taille de référence du soleil, 46 en plein écran)
   U.paintTheme = function (g, bg, W, H, R) {
     const f = bg.theme && THEMES[bg.theme];
@@ -2216,7 +2251,7 @@
     const ra = RANKS.indexOf(x.r), rb = RANKS.indexOf(y.r);
     // deux raretés identiques montent d'un cran (ultra + ultra = intergalactique), sans dépasser la plus haute
     const rank = Math.min(RANKS.length - 1, Math.max(ra, rb) + (ra === rb ? 1 : 0));
-    const looks = [x.look, y.look].filter((l) => l && l !== 'image');   // une tête en image ne se mélange pas
+    const looks = [x.look, y.look].filter((l) => l && l !== 'image' && l !== 'logo');   // une image ne se mélange pas
     const bird = {
       id: 'fus:' + x.id + '+' + y.id,
       name: x.name + ' × ' + y.name,

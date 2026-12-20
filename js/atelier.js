@@ -111,7 +111,7 @@
   function birdIcon(item) {
     const c = U.canvasOf(128, 128), g = c.getContext('2d');
     g.setTransform(2, 0, 0, 2, 0, 0);
-    U.drawBird(g, { x: 32, y: 34, r: 20, bird: item, acc: 'aucun', flap: 0.3, t: 0 });
+    U.drawBird(g, { x: 32, y: 34, r: item.look === 'logo' ? 14 : 20, bird: item, acc: 'aucun', flap: 0.3, t: 0 });   // place pour les ailes
     return c;
   }
 

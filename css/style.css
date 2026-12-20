@@ -519,6 +519,35 @@ body {
   border: 3px solid var(--ink);
   border-radius: 16px;
 }
+/* Couper ou remettre le décor de Noël ou d'Halloween */
+.fete-btn { display: inline-block; margin: 6px auto 0; padding: 4px 14px; font: 900 13px var(--font); color: var(--ink); background: #ffffff; border: 2px solid var(--ink); border-radius: 999px; cursor: pointer; }
+.fete-btn[aria-pressed="false"] { opacity: 0.6; }
+.fete-btn.hidden { display: none; }
+/* Les pseudos selon le rôle : admin doré avec sa couronne, modérateur rouge, joueur noir */
+.pseudo { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; vertical-align: bottom; font-weight: 900; }
+.pseudo-nom { overflow-wrap: anywhere; }
+.couronne { display: inline-flex; flex: none; width: 1.35em; }
+.couronne svg { display: block; width: 100%; height: auto; }
+.pseudo-joueur { color: #111111; }
+.pseudo-modo { color: #d90429; }
+.pseudo-admin .pseudo-nom {
+  color: #c98a00;
+  background: linear-gradient(100deg, #a86b00 0%, #d99a00 30%, #ffd43b 50%, #d99a00 70%, #a86b00 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(45, 42, 62, 0.55));
+  animation: or-brille 2.6s linear infinite;
+}
+@keyframes or-brille { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+html.calm .pseudo-admin .pseudo-nom { animation: none; }
+/* la carte d'un admin : un cadre doré qui brille */
+.card.createur { border-color: #f5b301 !important; background: linear-gradient(180deg, #fff8dc, #ffffff 60%); box-shadow: 0 0 0 2px rgba(245, 179, 1, 0.45), 0 0 16px rgba(245, 179, 1, 0.75); animation: none; }
+.card .pseudo { font-size: 15px; }
+.role-tag { font-style: normal; font-size: 11px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.joueur-titre { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.wheel-preview canvas.wheel-gagne { animation: roue-gain 0.75s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes roue-gain { from { transform: scale(0.05) rotate(-200deg); opacity: 0; } to { transform: none; opacity: 1; } }
+html.calm .wheel-preview canvas.wheel-gagne { animation: none; }
 .wheel-spin { font-size: 22px; margin-top: 6px; }
 .wheel-spin:disabled { opacity: 0.6; cursor: wait; }
 .odds-title { margin: 16px 0 4px; font-size: 16px; font-weight: 900; text-align: left; }

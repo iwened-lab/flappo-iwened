@@ -208,13 +208,14 @@
       if (it.fused) return 'fusion';
       if ((it.need === 'secret' && codeA) || (it.need === 'secret2' && codeB)) return 'code';
       if (typeof it.need === 'number' && best >= it.need) return 'score';
+      if (it.need === 'admin' && !owned.includes('bird:' + it.id)) return 'créateur';
       return 'roue ou boutique';
     }
     const ajouter = (kind, it) => trouves.push({ kind: kind, it: it, obt: obtention(it) });
     const lists = [['bird', A.BIRDS], ['acc', A.ACCESSORIES], ['pipe', A.PIPES], ['bg', A.BACKGROUNDS]];
     lists.forEach(([kind, liste]) => {
       liste.forEach((it) => {
-        if (owned.includes(kind + ':' + it.id) || A.unlocked(it, best, codeA, codeB)) ajouter(kind, it);
+        if (owned.includes(kind + ':' + it.id) || A.unlocked(it, best, codeA, codeB) || (it.need === 'admin' && roleActuel() === 'admin')) ajouter(kind, it);
       });
     });
     fusions.forEach((f) => ajouter('bird', f));
@@ -511,7 +512,7 @@
 
     const boite = el('section', 'adm-box');
     boite.appendChild(el('h3', '', 'Mon compte'));
-    boite.appendChild(el('p', 'acc-line', 'Pseudo : ' + moi.pseudo));
+    boite.appendChild(lignePseudo('Pseudo : ', moi.pseudo, role));
     boite.appendChild(el('p', 'acc-line', 'Rôle : ' + (ROLES[role] || role)));
     const sync = el('p', 'acc-line', 'Sauvegarde : ' + (state.etat || 'à jour'));
     sync.id = 'compteSync';
@@ -553,9 +554,15 @@
     return pli;
   }
 
+  function lignePseudo(avant, nom, role, apres) {
+    const p = el('p', 'acc-line');
+    p.append(avant, window.ARCADE.util.pseudo(nom, role), apres || '');
+    return p;
+  }
+
   function affichageProfil(zone, d) {
     const pr = d.profil || {};
-    zone.appendChild(el('p', 'acc-line', d.pseudo + (d.banni ? '  (banni)' : '')));
+    zone.appendChild(lignePseudo('', d.pseudo, d.role, d.banni ? '  (banni)' : ''));
     zone.appendChild(el('p', 'acc-line', 'Rôle : ' + (ROLES[d.role] || d.role)));
     zone.appendChild(el('p', 'acc-line', 'Inscrit le ' + dateTexte(d.inscrit)));
     zone.appendChild(el('p', 'acc-line', 'Meilleur score : ' + (pr.meilleurScore || 0)));

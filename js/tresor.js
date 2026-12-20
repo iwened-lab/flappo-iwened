@@ -15,7 +15,9 @@
     { id: 'rare', nom: 'Rare', couleur: '#3b82f6', contenu: 'Flappo Money, gemmes ou trophées' },
     { id: 'epique', nom: 'Épique', couleur: '#a855f7', contenu: 'gros lot, gemmes, animation ou skin épique' },
     { id: 'mega', nom: 'Méga', couleur: '#ec4899', contenu: 'skin super rare, animation ou beaucoup de gemmes' },
-    { id: 'legendaire', nom: 'Légendaire', couleur: '#fbbf24', contenu: 'skin ultra rare ou 80 gemmes' }
+    { id: 'legendaire', nom: 'Légendaire', couleur: '#fbbf24', contenu: 'skin ultra rare ou 80 gemmes' },
+    { id: 'mythique', nom: 'Mythique', couleur: '#ef4444', contenu: 'Mutant, Dragon, Licorne… ou 150 gemmes' },
+    { id: 'ultime', nom: 'Ultime', couleur: '#1f1147', rayons: '#fde047', contenu: 'un skin de créateur (Iwened ou D_nono44), ou 500 gemmes' }
   ];
   const GROUPES = { bird: A.BIRDS, acc: A.ACCESSORIES, pipe: A.PIPES, bg: A.BACKGROUNDS };
   const SORTES = { bird: 'Oiseau', acc: 'Accessoire', pipe: 'Tuyau', bg: 'Décor' };
@@ -308,47 +310,154 @@
     return cv;
   }
 
+  // Une pluie de confettis et d'étoiles par-dessus tout l'écran (belles boîtes)
+  function pluie(fond, couleur, combien) {
+    if (!U.motion) return;
+    const c = el('canvas', 'ouverture-pluie');
+    const W = (c.width = window.innerWidth), H = (c.height = window.innerHeight);
+    fond.appendChild(c);
+    const g = c.getContext('2d');
+    const teintes = [couleur, '#ffd43b', '#ffffff', '#4cc9f0', '#ff8fd0'];
+    const bouts = [];
+    for (let i = 0; i < combien; i++) {
+      bouts.push({ x: Math.random() * W, y: -Math.random() * H, v: 140 + Math.random() * 260, r: 5 + Math.random() * 7,
+        a: Math.random() * 6, w: (Math.random() - 0.5) * 9, c: teintes[i % teintes.length], etoile: i % 5 === 0 });
+    }
+    const debut = performance.now();
+    let avant = debut;
+    const image = (ms) => {
+      const dt = Math.min(0.05, (ms - avant) / 1000);
+      avant = ms;
+      if (!c.isConnected && ms > debut + 500) return;
+      g.clearRect(0, 0, W, H);
+      let reste = 0;
+      for (const b of bouts) {
+        b.y += b.v * dt;
+        b.a += b.w * dt;
+        if (b.y > H + 20) continue;
+        reste++;
+        if (b.etoile) U.star4(g, b.x, b.y, b.r * 1.6, b.c);
+        else {
+          g.save();
+          g.translate(b.x, b.y);
+          g.rotate(b.a);
+          g.fillStyle = b.c;
+          g.fillRect(-b.r / 2, -b.r / 3, b.r, b.r * 0.66 * Math.abs(Math.cos(b.a * 1.7)) + 1);
+          g.restore();
+        }
+      }
+      if (reste) requestAnimationFrame(image);
+      else c.remove();
+    };
+    requestAnimationFrame(image);
+  }
+
   function montrerOuverture(data) {
     const final = Math.max(0, RARETES.findIndex((x) => x.id === data.rarete));
     const fond = el('div', 'cadeau-fond ouverture');
     const carte = el('section', 'ouverture-carte');
     const titre = el('h2', '', 'Tape la boîte !');
-    const scene = toile(360, 300, 'ouverture-scene');
+    const scene = toile(360, 340, 'ouverture-scene');
     const ctx = scene.getContext('2d');
     const aide = el('p', 'ouverture-aide', 'Encore 3 tapes');
     carte.append(titre, scene, aide);
     fond.appendChild(carte);
     document.body.appendChild(fond);
 
-    let tapes = 0, secousse = 0, fini = false;
+    let tapes = 0, secousse = 0, flash = 0, mieux = 0, envol = 0, fini = false, ouvre = false;
     let montre = RARETES[0];
+    let bouts = [];
+    const eclater = (n, couleur, force) => {
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, s = force * (0.35 + Math.random());
+        bouts.push({ x: 180, y: 200, vx: Math.cos(a) * s, vy: Math.sin(a) * s - force * 0.5, r: 3 + Math.random() * 6,
+          c: Math.random() < 0.65 ? couleur : '#ffffff', vie: 0.6 + Math.random() * 0.7, etoile: i % 3 === 0 });
+      }
+    };
     const debut = performance.now();
+    let avant = debut;
     const peindre = (ms) => {
       if (!fond.isConnected && ms > debut + 500) return;
+      const dt = Math.min(0.05, (ms - avant) / 1000);
+      avant = ms;
       const t = ms / 1000;
-      secousse = Math.max(0, secousse - 0.03);
-      ctx.clearRect(0, 0, 360, 300);
-      // des rayons de la couleur de la rareté
+      secousse = Math.max(0, secousse - dt * 2);
+      flash = Math.max(0, flash - dt * 2.4);
+      mieux = Math.max(0, mieux - dt);
+      if (ouvre) envol = Math.min(1, envol + dt * 1.6);
+      const teinte = montre.rayons || montre.couleur;
+      ctx.clearRect(0, 0, 360, 340);
+      // des rayons de la couleur de la rareté, de plus en plus forts
       ctx.save();
-      ctx.translate(180, 170);
-      ctx.rotate(U.motion ? t * 0.5 : 0);
-      ctx.fillStyle = montre.couleur;
-      ctx.globalAlpha = 0.18 + tapes * 0.07;
-      for (let i = 0; i < 12; i++) {
-        ctx.rotate(Math.PI / 6);
+      ctx.translate(180, 200);
+      ctx.rotate(U.motion ? t * (0.4 + tapes * 0.35) : 0);
+      ctx.fillStyle = teinte;
+      ctx.globalAlpha = Math.min(0.6, 0.16 + tapes * 0.09 + envol * 0.2);
+      for (let i = 0; i < 14; i++) {
+        ctx.rotate(Math.PI / 7);
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(-24, -170);
-        ctx.lineTo(24, -170);
+        ctx.lineTo(-22, -230);
+        ctx.lineTo(22, -230);
         ctx.fill();
       }
       ctx.restore();
-      const angle = Math.sin(t * 60) * secousse * 0.25;
+      // le faisceau de lumière quand le couvercle s'envole
+      if (envol > 0) {
+        const lumiere = ctx.createLinearGradient(0, 190, 0, 0);
+        lumiere.addColorStop(0, teinte);
+        lumiere.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.save();
+        ctx.globalAlpha = envol * 0.85;
+        ctx.fillStyle = lumiere;
+        ctx.beginPath();
+        ctx.moveTo(120, 196);
+        ctx.lineTo(180 - 60 - envol * 110, 0);
+        ctx.lineTo(180 + 60 + envol * 110, 0);
+        ctx.lineTo(240, 196);
+        ctx.fill();
+        ctx.restore();
+      }
+      // la boîte : elle tremble, s'écrase et rebondit à chaque tape
+      const angle = Math.sin(t * 55) * secousse * 0.22;
+      const ecrase = Math.sin(secousse * Math.PI) * 0.16;
+      const respire = U.motion && !tapes ? Math.sin(t * 4) * 0.03 : 0;
       ctx.save();
-      ctx.translate(180, 180);
+      ctx.translate(180, 214);
       ctx.rotate(angle);
-      E.boite(ctx, 0, 0, 78 + tapes * 5, montre.couleur, 0);
+      ctx.scale(1 + ecrase - respire, 1 - ecrase + respire);
+      E.boite(ctx, 0, 0, 76 + tapes * 7, montre.couleur, envol);
       ctx.restore();
+      // les éclats
+      for (const b of bouts) {
+        b.vy += 520 * dt;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.vie -= dt;
+        ctx.globalAlpha = Math.max(0, Math.min(1, b.vie * 2));
+        if (b.etoile) U.star4(ctx, b.x, b.y, b.r * 1.7, b.c);
+        else {
+          ctx.fillStyle = b.c;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+      bouts = bouts.filter((b) => b.vie > 0);
+      if (mieux > 0) {
+        const k = 1 + Math.max(0, mieux - 0.6) * 1.2;
+        ctx.save();
+        ctx.translate(180, 46);
+        ctx.scale(k, k);
+        ctx.globalAlpha = Math.min(1, mieux * 2.5);
+        U.label(ctx, 'ENCORE MIEUX !', 0, 0, 30, '#ffffff');
+        ctx.restore();
+      }
+      if (flash > 0) {
+        ctx.fillStyle = 'rgba(255, 255, 255, ' + Math.min(0.9, flash) + ')';
+        ctx.fillRect(0, 0, 360, 340);
+      }
       if (!fini) requestAnimationFrame(peindre);
     };
     requestAnimationFrame(peindre);
@@ -358,10 +467,14 @@
       const r = RARETES[final];
       carte.textContent = '';
       carte.style.setProperty('--rarete', r.couleur);
+      carte.style.setProperty('--rayons', r.rayons || r.couleur);
+      carte.classList.add('devoile', 'niveau-' + final);
       const t = el('h2', 'ouverture-rarete', r.nom + ' !');
-      const image = imageDuGain(data.gain);
+      const zone = el('div', 'ouverture-lot');
+      zone.appendChild(imageDuGain(data.gain));
       const nom = el('p', 'ouverture-gain', nomDuGain(data.gain));
-      carte.append(t, image, nom);
+      carte.append(t, zone, nom);
+      if (final >= 2) pluie(fond, r.rayons || r.couleur, 40 + final * 45);
       const suite = async () => {
         fond.remove();
         occupe = false;
@@ -381,15 +494,24 @@
     };
 
     const taper = () => {
-      if (fini) return;
+      if (fini || ouvre) return;
       tapes++;
       secousse = 1;
+      const avantTape = montre;
       montre = RARETES[Math.min(final, Math.ceil(final * tapes / 3))];
+      const teinte = montre.rayons || montre.couleur;
+      eclater(16 + tapes * 8, teinte, 190 + tapes * 40);
+      if (montre !== avantTape) { mieux = 1; flash = 0.55; eclater(26, teinte, 320); }
       titre.textContent = montre.nom;
       titre.style.color = montre.couleur;
       aide.textContent = tapes >= 3 ? 'Elle s’ouvre…' : 'Encore ' + (3 - tapes) + ' tape' + (3 - tapes > 1 ? 's' : '');
       sonner(Math.min(2, tapes - 1));
-      if (tapes >= 3) setTimeout(reveler, U.motion ? 450 : 0);
+      if (tapes < 3) return;
+      // le couvercle s'envole, puis le lot apparaît
+      ouvre = true;
+      flash = 0.9;
+      eclater(70 + final * 18, teinte, 430);
+      setTimeout(reveler, U.motion ? 900 : 0);
     };
     scene.addEventListener('pointerdown', taper);
     if (!U.motion) reveler();

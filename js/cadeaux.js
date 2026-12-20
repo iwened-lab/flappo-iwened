@@ -84,6 +84,8 @@
     clearTimeout(bandeauTimer);
     // « ! » et « ? » restent collés au dernier mot (jamais seuls à la ligne)
     bandeau = el('div', 'annonce' + (sorte ? ' ' + sorte : ''), String(texte).replace(/ ([!?:;])/g, String.fromCharCode(160) + '$1'));
+    // le message écrit par un admin pendant l'Admin Abuse porte sa couronne
+    if (sorte === 'message') bandeau.prepend(U.pseudo('Admin', 'admin'));
     bandeau.setAttribute('role', 'status');
     document.body.appendChild(bandeau);
     bandeauTimer = setTimeout(() => { if (bandeau) bandeau.remove(); bandeau = null; }, duree || 7000);
@@ -150,7 +152,13 @@
     boite.setAttribute('aria-modal', 'true');
     boite.setAttribute('aria-label', lot.titre);
     boite.appendChild(el('div', 'cadeau-ruban', '🎁'));
-    boite.appendChild(el('h2', '', lot.titre));
+    const titre = el('h2', '', lot.titre);
+    // un cadeau d'une personne de l'équipe : son pseudo en doré, avec la couronne
+    if (lot.titre.endsWith(' vous a donné ceci')) {
+      titre.textContent = '';
+      titre.append(U.pseudo(lot.titre.slice(0, -' vous a donné ceci'.length), 'admin'), ' vous a donné ceci');
+    }
+    boite.appendChild(titre);
     const liste = el('div', 'cadeau-liste');
     for (const ligne of lot.lignes.slice(0, 12)) {
       const bloc = el('div', 'cadeau-ligne');

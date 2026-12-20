@@ -72,7 +72,7 @@
   }
 
   // Le casier d'un joueur, avec les mêmes règles que le tien (achats, score, codes, fusions, tout débloqué)
-  function casierDe(garde, profil) {
+  function casierDe(garde, profil, role) {
     if (!garde) {
       return ((profil && profil.casier) || []).map((e) => {
         const o = objetDe(e);
@@ -83,10 +83,12 @@
     for (const kind of Object.keys(LISTES)) {
       for (const item of LISTES[kind]) {
         const rang = garde.owned.indexOf(kind + ':' + item.id);
+        const createur = item.need === 'admin' && role === 'admin';
         const parScore = A.unlocked(item, garde.record, garde.secret, garde.secret2);
-        if (rang < 0 && !parScore && !garde.tout) continue;
+        if (rang < 0 && !parScore && !createur && !garde.tout) continue;
         let obt = 'roue ou boutique';
-        if (rang < 0 && (item.need === 'secret' || item.need === 'secret2')) obt = 'code secret';
+        if (rang < 0 && createur) obt = 'créateur';
+        else if (rang < 0 && (item.need === 'secret' || item.need === 'secret2')) obt = 'code secret';
         else if (rang < 0 && typeof item.need === 'number' && garde.record >= item.need) obt = 'score';
         else if (rang < 0 || item.need === 'event' || item.need === 'trophee') obt = '';
         sortie.push({ kind: kind, item: item, o: rang, obt: obt });
@@ -184,14 +186,20 @@
     tag.style.color = rar.color;
     tag.textContent = cur.bird.name || 'Oiseau fusionné';
     const nom = document.createElement('b');
-    nom.textContent = j.pseudo + (ROLES[j.role] ? ' · ' + ROLES[j.role] : '');
+    nom.appendChild(U.pseudo(j.pseudo, j.role));
+    if (j.role === 'admin') card.classList.add('createur');
+    const titre = document.createElement('i');
+    titre.className = 'role-tag';
+    titre.textContent = ROLES[j.role] || '';
     const chiffres = document.createElement('small');
     chiffres.textContent = (p.nbCosmetiques || 0) + ' skin(s) · record ' + (p.meilleurScore || 0) + ' · ' + (j.trophees || 0) + ' 🏆';
     // en ligne, ou la dernière fois qu'il a été vu
     const presence = document.createElement('small');
     presence.className = 'presence' + (j.enLigne ? ' on' : '');
     presence.textContent = j.enLigne ? '● En ligne' : 'Hors ligne' + (j.vuLe ? ' · vu ' + depuis(j.vuLe) : '');
-    card.append(tag, nom, chiffres, presence);
+    card.append(tag, nom);
+    if (titre.textContent) card.appendChild(titre);
+    card.append(chiffres, presence);
     card.addEventListener('click', () => ouvrirCasier(j));
     return card;
   }
@@ -272,6 +280,8 @@
       }[etat.triJoueurs] || ((j) => (j.profil.meilleurScore || 0));
       liste = liste.slice().sort((a, b) => (cle(b) - cle(a)) || a.pseudo.localeCompare(b.pseudo, 'fr'));
     }
+    // les admins passent devant, quel que soit le tri choisi
+    liste = liste.slice().sort((a, b) => (b.role === 'admin') - (a.role === 'admin'));
     if (!liste.length) {
       const p = document.createElement('p');
       p.className = 'muted casier-empty';
@@ -298,7 +308,7 @@
     }
     etat.joueur = j;
     etat.profil = Object.assign({ trophees: r.data.trophees }, r.data.profil || {});
-    etat.casier = casierDe(r.data.garde, etat.profil);
+    etat.casier = casierDe(r.data.garde, etat.profil, r.data.role);
     etat.cur = curDe((r.data.garde && r.data.garde.choix) || etat.profil.equipe, etat.casier);
     etat.record = r.data.garde ? r.data.garde.record : (etat.profil.meilleurScore || 0);
     etat.onglet = 'bird';
@@ -325,7 +335,10 @@
 
   function vueCasier() {
     const j = etat.joueur, p = etat.profil, cur = etat.cur;
-    $('joueursTitre').textContent = 'Casier de ' + j.pseudo;
+    const titre = document.createElement('span');
+    titre.className = 'joueur-titre';
+    titre.append('Casier de', U.pseudo(j.pseudo, j.role));
+    $('joueursTitre').replaceChildren(titre);
     const corps = $('joueursBody');
     U.live.length = 0;
     corps.innerHTML = '';

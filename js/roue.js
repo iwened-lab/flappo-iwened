@@ -96,6 +96,7 @@
       moneyEl = null, pointerEl = null, previewEl = null, introEl = null, pickEl = null, base = null;
   let wheel = WHEELS[0], outs = wheel.outcomes.filter((o) => o.id !== 'admin'), S = TAU / outs.length;
   let angle = 0, spinning = false, kick = 0, parts = [], fxRaf = 0, fxLast = 0;
+  let gagnant = -1, gagneA = 0, eclair = 0;          // la case gagnée (pour la faire briller) et l'éclair blanc
 
   // Facteur de chance : potion (× 2) et événement Admin Abuse (réglé par l'admin), qui se cumulent.
   // Il porte sur les belles cases seulement : multiplier toutes les cases ne changerait rien aux chances.
@@ -260,7 +261,33 @@
     g.rotate(angle);
     g.drawImage(base, -c, -c);
 
-    const blink = spinning && !host.lowPower();
+    // la case gagnée brille, les autres s'assombrissent
+    if (gagnant >= 0) {
+      const a0 = -Math.PI / 2 + gagnant * S, pulse = 0.5 + 0.5 * Math.sin((now - gagneA) / 130);
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.arc(0, 0, CUT, a0 + S, a0 + TAU);
+      g.closePath();
+      g.fillStyle = 'rgba(20, 16, 40, 0.42)';
+      g.fill();
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.arc(0, 0, CUT, a0, a0 + S);
+      g.closePath();
+      g.fillStyle = 'rgba(255, 255, 255, ' + (0.05 + 0.3 * pulse).toFixed(3) + ')';
+      g.fill();
+      g.lineJoin = 'round';
+      g.lineWidth = 12 + 8 * pulse;
+      g.strokeStyle = '#fff7b0';
+      g.stroke();
+      U.drawCoin(g, 0, 0, 42);
+      for (let i = 0; i < 3; i++) {
+        const a = a0 + S * (0.2 + 0.3 * i), d = CUT * (0.56 + 0.3 * ((i + 1) % 2));
+        U.star4(g, Math.cos(a) * d, Math.sin(a) * d, 10 + 18 * Math.abs(Math.sin((now - gagneA) / 170 + i * 2)), '#ffffff');
+      }
+    }
+
+    const blink = (spinning || gagnant >= 0) && !host.lowPower();
     const ring = CUT + 15;
     for (let i = 0; i < BULBS; i++) {
       const a = (i / BULBS) * TAU;
@@ -323,6 +350,7 @@
   function setWheel(id) {
     if (spinning) return;
     wheel = WHEELS.find((w) => w.id === id) || WHEELS[0];
+    gagnant = -1;
     outs = outcomesNow();
     S = TAU / outs.length;
     buildBase();
@@ -340,7 +368,7 @@
     const all = [];
     for (const [kind, list] of [['bird', A.BIRDS], ['acc', A.ACCESSORIES], ['pipe', A.PIPES], ['bg', A.BACKGROUNDS]]) {
       for (const it of list) {
-        if (it.r === rid && !isCode(it) && it.need !== 'event' && it.need !== 'trophee') all.push({ kind: kind, item: it });
+        if (it.r === rid && !isCode(it) && it.need !== 'event' && it.need !== 'trophee' && it.need !== 'admin') all.push({ kind: kind, item: it });
       }
     }
     const k = Math.min(n, all.length);
@@ -414,6 +442,14 @@
     fxLast = now;
     const g = fxCtx;
     g.clearRect(0, 0, fx.width, fx.height);
+    eclair = Math.max(0, eclair - dt * 2.2);
+    if (eclair > 0) {
+      const halo = g.createRadialGradient(300, 300, 30, 300, 300, 300);
+      halo.addColorStop(0, 'rgba(255, 255, 255, ' + eclair.toFixed(3) + ')');
+      halo.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      g.fillStyle = halo;
+      g.fillRect(0, 0, fx.width, fx.height);
+    }
     for (const q of parts) {
       q.vy += 900 * dt;
       q.vx *= 0.99;
@@ -431,7 +467,7 @@
       g.restore();
     }
     parts = parts.filter((q) => q.life > 0);
-    if (parts.length) {
+    if (parts.length || eclair > 0) {
       fxRaf = requestAnimationFrame(fxStep);
     } else {
       fxRaf = 0;
@@ -439,8 +475,34 @@
     }
   }
 
+  // Quelques étincelles sous le repère, quand une case passe au ralenti
+  function etincelles(couleur) {
+    for (let i = 0; i < 6; i++) {
+      parts.push({ x: 300 + (Math.random() - 0.5) * 16, y: 46, vx: (Math.random() - 0.5) * 300, vy: -60 - Math.random() * 160,
+        rot: Math.random() * TAU, vr: 8, w: 7, h: 7, c: i % 2 ? '#ffffff' : couleur, life: 0.5 });
+    }
+    lancerFx();
+  }
+  function lancerFx() {
+    if (fxRaf) return;
+    fxLast = performance.now();
+    fxRaf = requestAnimationFrame(fxStep);
+  }
+  // La case gagnée continue de briller quelques secondes
+  function celebrer(idx) {
+    gagnant = idx;
+    gagneA = performance.now();
+    const boucle = (now) => {
+      if (spinning || gagnant < 0 || !canvas.isConnected) return;
+      draw(now);
+      if (now - gagneA < 3600) requestAnimationFrame(boucle);
+      else { gagnant = -1; draw(now); }
+    };
+    requestAnimationFrame(boucle);
+  }
+
   // Le lot est tiré : la roue s'arrête sur sa part, puis on affiche le résultat
-  function land(o) {
+  function land(o, idx) {
     spinning = false;
     spinBtn.disabled = false;
     kick = 0;
@@ -457,13 +519,21 @@
     previewEl.replaceChildren();
     U.live.length = 0;                  // on oublie l'aperçu du tour précédent
     if (res.item) {
-      previewEl.appendChild(window.Atelier.preview(res.kind, res.item, host.choice()));
+      const apercu = window.Atelier.preview(res.kind, res.item, host.choice());
+      apercu.className = 'wheel-gagne';          // le lot arrive en tournoyant
+      previewEl.appendChild(apercu);
     }
 
     if (res.kind === 'malus') Sound.tick(0.2);
     else if (res.kind === 'cash' || res.kind === 'dup') Sound.coin(o.level);
     else Sound.fanfare(o.level);
-    if (o.level >= 3 && !host.lowPower()) burst(o.color, o.level);
+    if (!host.lowPower()) {
+      if (res.kind !== 'malus') {
+        celebrer(idx);
+        burst(o.color, Math.max(0, o.level));
+        if (o.level >= 3) { eclair = 0.9; setTimeout(() => burst(o.color, o.level), 350); setTimeout(() => burst('#ffd43b', o.level), 700); }
+      }
+    } else draw(0);
     buildOdds();                        // la potion peut s'être terminée pendant le tour
     refreshText();
   }
@@ -483,6 +553,7 @@
     let seg = Math.floor(start / S);
 
     spinning = true;
+    gagnant = -1;
     spinBtn.disabled = true;
     resultEl.className = 'wheel-result';
     resultEl.style.background = '';
@@ -491,22 +562,41 @@
     previewEl.replaceChildren();
     Sound.whoosh();
 
+    // trois temps : on recule pour prendre de l'élan, on tourne et on dépasse un peu, puis on revient se caler
+    const vif = !host.lowPower();
+    const ELAN = vif ? 320 : 0, RETOUR = vif ? 620 : 0;
+    const recul = vif ? 0.34 : 0, depasse = vif ? S * 0.32 : 0;
+    let lance = false;
     const step = (now) => {
-      const p = Math.min(1, (now - t0) / DURATION);
-      const e = 1 - Math.pow(1 - p, 4);          // part vite, puis ralentit petit à petit
-      angle = start + delta * e;
-      // une part passe sous le repère : tic, et le repère se courbe
+      const t = now - t0;
+      let p = 1;
+      if (t < ELAN) {
+        const q = Math.max(0, t / ELAN);
+        angle = start - recul * Math.sin(q * Math.PI / 2);
+        p = 0;
+      } else if (t < ELAN + DURATION) {
+        if (!lance) { lance = true; Sound.whoosh(); }
+        p = (t - ELAN) / DURATION;
+        const e = 1 - Math.pow(1 - p, 4);          // part vite, puis ralentit petit à petit
+        angle = start - recul + (delta + recul + depasse) * e;
+      } else {
+        const q = RETOUR ? Math.min(1, (t - ELAN - DURATION) / RETOUR) : 1;
+        angle = start + delta + depasse * (1 - q) * (1 - q) * Math.cos(q * Math.PI * 2);
+        if (q >= 1) { angle = start + delta; }
+      }
+      // une part passe sous le repère : tic, le repère se courbe, et quelques étincelles au ralenti
       const s = Math.floor(angle / S);
       if (s !== seg) {
         seg = s;
         kick = 1;
-        Sound.tick(1 - p * 0.7);
+        Sound.tick(Math.max(0.3, 1 - p * 0.7));
+        if (vif && p > 0.55 && p < 1) etincelles(outs[idx].color);
       }
       kick *= 0.86;
       pointerEl.style.transform = 'translateX(-50%) rotate(' + (-kick * 22).toFixed(1) + 'deg)';
       draw(now);
-      if (p < 1) requestAnimationFrame(step);
-      else land(o);
+      if (t < ELAN + DURATION + RETOUR) requestAnimationFrame(step);
+      else land(o, idx);
     };
     requestAnimationFrame(step);
   }
