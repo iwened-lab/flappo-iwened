@@ -362,6 +362,7 @@
       const dead = state === DEAD;
       U.drawBird(g, {
         sansAura: !style.aura,
+        enJeu: true,
         x: birdX(),
         y: bird.y,
         r: BODY_R,

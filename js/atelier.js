@@ -264,7 +264,7 @@
     else if (redessin) note.textContent = 'Tu as déjà cette fusion en version simple : l’IA peut la redessiner, gratuitement.';
     else if (deja) note.textContent = 'Cette fusion est dans ton casier.';
     else {
-      note.textContent = (ia ? 'Une IA va dessiner le mélange des deux. ' : 'Mélange simple (pas d’IA pour les skins spéciaux ni les anciennes fusions). ') +
+      note.textContent = (ia ? 'Une IA va dessiner le mélange des deux. ' : 'Mélange simple. ') +
         'Fusionner coûte ' + fmt(h.cost) + ' Flappo Money. Les deux oiseaux restent dans ton casier.';
     }
     const gemmes = a && b && !deja && !enCours && window.Tresor ? window.Tresor.manque(h.cost) : 0;

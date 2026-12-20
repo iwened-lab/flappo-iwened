@@ -16,7 +16,7 @@
   const canvas = $('game');
   const ctx = canvas.getContext('2d');
   const el = {
-    home: $('home'), calc: $('calc'), atelier: $('atelier'), shop: $('shop'), wheel: $('wheel'), admin: $('admin'), compte: $('compte'), joueurs: $('joueurs'), quetes: $('quetes'), codes: $('codes'), boites: $('boites'), style: $('style'), toast: $('toast'),
+    home: $('home'), calc: $('calc'), atelier: $('atelier'), shop: $('shop'), wheel: $('wheel'), admin: $('admin'), compte: $('compte'), joueurs: $('joueurs'), quetes: $('quetes'), codes: $('codes'), boites: $('boites'), style: $('style'), discussion: $('discussion'), toast: $('toast'),
     tiles: $('tiles'), play: $('btnPlay'), goHome: $('btnHome'), full: $('btnFull'),
     lowPower: $('lowPower'), calcExpr: $('calcExpr'), calcOut: $('calcOut'), calcKeys: $('calcKeys'),
     pill: $('moneyPill'), pillAmount: $('pillAmount'), pillBoost: $('pillBoost'), pillCoin: $('pillCoin'), sound: $('soundOn')
@@ -24,6 +24,7 @@
   let shopTile = null;
   let adminTile = null;
   let joueursTile = null;
+  let discussionTile = null;
   let quetesTile = null;
   // icône du bouton Admin : un terminal vert
   const ICON_ADMIN = '<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="4" width="19" height="16" rx="2.5" fill="#06180e" stroke="#2dff7a" stroke-width="1.6"/><path d="M6 9.2l3 2.6-3 2.6" fill="none" stroke="#2dff7a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.5 15.2h5.5" stroke="#2dff7a" stroke-width="1.8" stroke-linecap="round"/></svg>';
@@ -81,7 +82,8 @@
   const isOwned = (kind, id) => prefs.owned.includes(kind + ':' + id);
   // les skins des créateurs (need 'admin') : d'office pour les comptes admin
   const estAdmin = () => !!window.FlappoCompte && window.FlappoCompte.role() === 'admin';
-  const isUnlocked = (item, kind) => prefs.adminAll || isOwned(kind, item.id) || (item.need === 'admin' && estAdmin()) ||
+  // « Tout débloqué » n’inclut pas les skins des créateurs : on ne les a que s’ils sont donnés un par un
+  const isUnlocked = (item, kind) => (prefs.adminAll && item.need !== 'admin') || isOwned(kind, item.id) || (item.need === 'admin' && estAdmin()) ||
     A.unlocked(item, bestOf('flappo'), prefs.secret, prefs.secret2);
 
   // Tous les oiseaux : ceux du jeu et ceux créés par fusion
@@ -323,6 +325,53 @@
     return { ok: true, bird: f, text: 'Nouvel oiseau : ' + f.name + ' (' + U.rarityOf(f).name + ') !' };
   }
 
+  // Les deux oiseaux d'une fusion, retrouvés d'après son identifiant « fus:x+y »
+  function parentsDe(f) {
+    const tous = allBirds();
+    for (const a of tous) {
+      const debut = 'fus:' + a.id + '+';
+      if (f.id.indexOf(debut) !== 0) continue;
+      const b = tous.find((x) => x.id === f.id.slice(debut.length));
+      if (b && b !== a) return [a, b];
+    }
+    return null;
+  }
+  // Les fusions faites sans l'IA sont redessinées toutes seules, gratuitement, à la première visite.
+  // Les parents passent d'abord : une fusion de fusions a besoin de leur dessin.
+  let majEnCours = false;
+  async function majFusions() {
+    const compte = window.FlappoCompte;
+    if (majEnCours || !window.FusionIA || !compte || !compte.connecte()) return;
+    majEnCours = true;
+    let refaites = 0;
+    let avance = true;
+    const refusees = new Set();
+    while (avance) {
+      avance = false;
+      for (const f of prefs.fusions.filter((x) => !x.ia)) {
+        const p = parentsDe(f);
+        if (!p || refusees.has(f.id) || !window.FusionIA.possible(p[0], p[1])) continue;
+        const d = await window.FusionIA.creer(p[0], p[1]).catch(() => ({ ok: false }));
+        if (d.refus) { refusees.add(f.id); continue; }  // l’IA ne veut pas de celle-là : on passe aux autres
+        if (!d.ok) { avance = false; break; }          // quota atteint ou IA absente : on réessaiera
+        const actuelle = prefs.fusions.find((x) => x.id === f.id);
+        if (actuelle && !actuelle.ia) {
+          actuelle.ia = d.cle;
+          store.set('flappo.fusions', prefs.fusions);
+          refaites++;
+          avance = true;
+        }
+      }
+    }
+    majEnCours = false;
+    if (!refaites) return;
+    needRedraw = true;
+    window.FlappoJeu.actualiser();
+    toast('✨ L’IA a redessiné ' + (refaites > 1 ? refaites + ' de tes fusions' : 'une de tes fusions') + ' !', 4200);
+  }
+  window.addEventListener('flappo-session', () => setTimeout(majFusions, 2500));
+  setTimeout(majFusions, 4000);
+
   // Ce qui est réellement équipé (on revient au modèle de base si un choix n'est pas débloqué)
   function currentChoice() {
     const c = prefs.choice;
@@ -452,6 +501,7 @@
     el.codes.classList.toggle('hidden', m !== 'codes');
     el.boites.classList.toggle('hidden', m !== 'boites');
     el.style.classList.toggle('hidden', m !== 'style');
+    el.discussion.classList.toggle('hidden', m !== 'discussion');
     el.goHome.classList.toggle('hidden', m !== 'game');
     needRedraw = true;
   }
@@ -479,6 +529,7 @@
     if (name === 'shop') window.Shop.render();
     if (name === 'joueurs' && window.Joueurs) window.Joueurs.ouvrir();
     if (name === 'quetes' && window.Quetes) window.Quetes.ouvrir();
+    if (name === 'discussion' && window.Discussion) { setMode(name); window.Discussion.ouvrir(); return; }
     if (name === 'codes') ouvrirCodes();
     if (name === 'boites') window.Tresor.ouvrirBoites();
     if (name === 'style') window.Tresor.ouvrirStyle();
@@ -520,6 +571,9 @@
     el.tiles.appendChild(shopTile);
     joueursTile = tile(U.icon('people'), 'Joueurs', () => openSheet('joueurs'));
     el.tiles.appendChild(joueursTile);
+    discussionTile = tile(U.icon('chat'), 'Discussion', () => openSheet('discussion'));
+    el.tiles.appendChild(discussionTile);
+    if (window.Discussion) window.Discussion.brancher(discussionTile);
     quetesTile = tile(U.icon('trophy'), 'Trophées', () => openSheet('quetes'));
     el.tiles.appendChild(quetesTile);
     el.tiles.appendChild(tile(U.icon('gift'), 'Codes', () => openSheet('codes')));
@@ -537,6 +591,7 @@
     const estCompte = !!window.FlappoCompte && window.FlappoCompte.connecte();
     if (shopTile) shopTile.classList.toggle('hidden', !(prefs.secret || estCompte));
     if (joueursTile) joueursTile.classList.toggle('hidden', !estCompte);
+    if (discussionTile) discussionTile.classList.toggle('hidden', !estCompte);
     // toujours visible : l'écran des quêtes explique comment se connecter pour gagner des trophées
     if (quetesTile) quetesTile.classList.remove('hidden');
   }

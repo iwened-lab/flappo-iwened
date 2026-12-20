@@ -1074,3 +1074,28 @@ html.calm .cadeau { animation: none; }
 .joueur-porte b { font-size: 17px; }
 .joueur-porte small { text-align: center; }
 .card.equipe { outline: 3px solid #22a355; outline-offset: 2px; }
+
+/* Discussion entre joueurs */
+.tile { position: relative; }
+.tile.a-lire::after { content: ''; position: absolute; top: 6px; right: 8px; width: 13px; height: 13px; border-radius: 50%; background: #ef1a1a; border: 2px solid var(--ink); }
+.chat-regles { margin: 0 0 10px; font-size: 12px; line-height: 1.45; opacity: 0.8; }
+.chat-liste { list-style: none; margin: 0; padding: 8px; height: min(46vh, 380px); overflow-y: auto; background: #ffffff; border: 2px solid var(--line); border-radius: 14px; text-align: left; overscroll-behavior: contain; }
+.chat-msg { padding: 6px 8px; border-radius: 10px; cursor: pointer; }
+.chat-msg + .chat-msg { margin-top: 2px; }
+.chat-msg.moi { background: #fff6d6; }
+.chat-msg:hover, .chat-msg:focus-visible { background: #eef8fd; }
+.chat-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; }
+.chat-tete time { flex: none; font-size: 11px; opacity: 0.55; }
+.chat-texte { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.chat-vide { padding: 30px 10px; text-align: center; opacity: 0.6; font-size: 14px; }
+.chat-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chat-btn { font-family: var(--font); font-size: 12px; font-weight: 900; color: var(--ink); background: #ffffff; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.chat-btn.rouge { background: #ffe3e3; }
+.chat-btn.fermer { margin-bottom: 8px; }
+.chat-form { display: flex; gap: 8px; margin-top: 10px; }
+.chat-form input { flex: 1; min-width: 0; font-family: var(--font); font-size: 16px; color: var(--ink); background: #ffffff; border: 3px solid var(--ink); border-radius: 999px; padding: 9px 14px; user-select: text; -webkit-user-select: text; }
+.chat-form input:disabled { opacity: 0.55; }
+.chat-go { font-family: var(--font); font-weight: 900; font-size: 14px; color: var(--ink); background: #ff9f1c; border: 3px solid var(--ink); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+.chat-go:disabled { opacity: 0.55; cursor: default; }
+.chat-etat { min-height: 18px; margin: 6px 0 0; font-size: 13px; font-weight: 700; }
+.chat-etat.erreur { color: #d90429; }

@@ -85,7 +85,7 @@
         const rang = garde.owned.indexOf(kind + ':' + item.id);
         const createur = item.need === 'admin' && role === 'admin';
         const parScore = A.unlocked(item, garde.record, garde.secret, garde.secret2);
-        if (rang < 0 && !parScore && !createur && !garde.tout) continue;
+        if (rang < 0 && !parScore && !createur && !(garde.tout && item.need !== 'admin')) continue;
         let obt = 'roue ou boutique';
         if (rang < 0 && createur) obt = 'créateur';
         else if (rang < 0 && (item.need === 'secret' || item.need === 'secret2')) obt = 'code secret';

@@ -46,6 +46,7 @@
   // D'où ça vient : l'admin, un code, ou le chemin des trophées
   function titreDe(par) {
     if (par === 'Code') return 'Ton code t’a donné ceci';
+    if (par === 'Correction') return 'Correction de ton solde';
     if (par === 'Trophées') return 'Récompense du chemin des trophées';
     return String(par || 'L’admin').toUpperCase() + ' vous a donné ceci';
   }

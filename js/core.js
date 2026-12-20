@@ -229,6 +229,7 @@
     backspace: '<path d="M9.5 5H20.5v14H9.5L3.5 12Z" fill="#ff8fd0" stroke="#2d2a3e" stroke-width="1.6" stroke-linejoin="round"/><path d="M13 9.5l4.5 5M17.5 9.5l-4.5 5" stroke="#2d2a3e" stroke-width="2" stroke-linecap="round"/>',
     minus: '<circle cx="12" cy="12" r="9.5" fill="#ff5d5d" stroke="#2d2a3e" stroke-width="1.6"/><path d="M7.5 12h9" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>',
     user: '<circle cx="12" cy="8.2" r="4.6" fill="#ffe0c2" stroke="#2d2a3e" stroke-width="1.5"/><path d="M4 21.5c.8-4.6 4-6.6 8-6.6s7.2 2 8 6.6Z" fill="#4cc9f0" stroke="#2d2a3e" stroke-width="1.5" stroke-linejoin="round"/>',
+    chat: '<path d="M3 5.5A2.5 2.5 0 0 1 5.500 3h9A2.5 2.500 0 0 1 17 5.5v5a2.5 2.500 0 0 1-2.5 2.500H9l-4.500 3.500V13A2.5 2.500 0 0 1 3 10.500Z" fill="#4cc9f0" stroke="#2d2a3e" stroke-width="1.500" stroke-linejoin="round"/><path d="M19 9h0.500A1.800 1.800 0 0 1 21.300 10.800v5a1.800 1.800 0 0 1-1.800 1.800V21l-3.800-3.400h-4.200a1.800 1.800 0 0 1-1.600-1" fill="#ffd43b" stroke="#2d2a3e" stroke-width="1.500" stroke-linejoin="round"/><circle cx="6.800" cy="8" r="1.100" fill="#2d2a3e"/><circle cx="10" cy="8" r="1.100" fill="#2d2a3e"/><circle cx="13.200" cy="8" r="1.100" fill="#2d2a3e"/>',
     people: '<circle cx="8.4" cy="8.4" r="3.6" fill="#ffe0c2" stroke="#2d2a3e" stroke-width="1.4"/><circle cx="16.2" cy="9" r="3.2" fill="#ffd166" stroke="#2d2a3e" stroke-width="1.4"/><path d="M2.4 20.6c.6-3.8 3-5.6 6-5.6s5.4 1.8 6 5.6Z" fill="#4cc9f0" stroke="#2d2a3e" stroke-width="1.4" stroke-linejoin="round"/><path d="M12.6 20.6c.4-3 2.4-4.6 4.8-4.6 2.5 0 4.2 1.6 4.6 4.6Z" fill="#ff8fd0" stroke="#2d2a3e" stroke-width="1.4" stroke-linejoin="round"/>',
     brick: '<rect x="3" y="6" width="18" height="12" rx="1.5" fill="#ff8a3d" stroke="#2d2a3e" stroke-width="1.6"/><path d="M3 12h18M9 6v6M15 12v6" stroke="#2d2a3e" stroke-width="1.4"/>',
     ball: '<circle cx="12" cy="12" r="9" fill="#4cc9f0" stroke="#2d2a3e" stroke-width="1.6"/><ellipse cx="8.6" cy="8.4" rx="2.4" ry="1.6" fill="#ffffff" transform="rotate(-30 8.6 8.4)"/>',
@@ -793,7 +794,7 @@
     g.strokeStyle = INK;
 
     // auras et étincelles de la rareté (derrière l'oiseau)
-    if (!o.sansAura) U.aura(g, look === 'logo' ? r * 1.15 : r, b.r, o.t || 0);   // les logos sont plus larges      // « Mon style » permet d'enlever l'aura
+    if (!o.sansAura && !(o.enJeu && b.r === 'impossible')) U.aura(g, look === 'logo' ? r * 1.15 : r, b.r, o.t || 0);   // pas de flammes pendant la partie   // les logos sont plus larges      // « Mon style » permet d'enlever l'aura
 
     // skins dessinés en image : la tête remplace tout le corps (les accessoires se posent ensuite, comme d'habitude)
     const ex = r * 0.42, ey = -r * 0.2, er = r * 0.36;     // l'oeil, repris par les lunettes

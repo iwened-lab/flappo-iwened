@@ -4,8 +4,6 @@
 (function () {
   'use strict';
   const CLE_RE = /^[0-9a-f]{32}$/;
-  // skins inspirés de vraies personnes et logos des créateurs : jamais envoyés à l'IA
-  const EXCLUS = ['image', 'logo', 'ange', 'guignolo', 'renan', 'asterion'];
   const toiles = {};        // clé -> image détourée, prête à dessiner
   const demandes = {};      // clé -> chargement en cours
   const echecs = {};        // clé -> heure du dernier échec (on ne redemande pas à chaque image)
@@ -15,7 +13,7 @@
   function reference(b) {
     if (!b) return null;
     if (b.ia) return CLE_RE.test(b.ia) ? 'ia:' + b.ia : null;
-    if (b.fused || EXCLUS.indexOf(b.look) >= 0) return null;
+    if (b.fused) return null;           // une fusion d'avant l'IA : elle doit d'abord être redessinée
     return b.id;
   }
   const possible = (a, b) => !!(reference(a) && reference(b));
@@ -141,7 +139,7 @@
     const r = await compte.api('POST', '/api/fusion-ia', { a: reference(a), b: reference(b) });
     const d = r.data || {};
     if (r.status !== 200 || !CLE_RE.test(d.cle || '')) {
-      return { ok: false, text: (d.erreur || 'L’IA ne répond pas.') + ' Rien n’a été dépensé.' };
+      return { ok: false, refus: r.status === 422, text: (d.erreur || 'L’IA ne répond pas.') + ' Rien n’a été dépensé.' };
     }
     delete echecs[d.cle];
     if (!await charger(d.cle)) return { ok: false, text: 'Le dessin n’est pas arrivé. Rien n’a été dépensé : réessaie, il est déjà prêt.' };

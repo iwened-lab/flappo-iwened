@@ -34,7 +34,7 @@
   <!-- Politique de sécurité : la page ne charge que ses propres fichiers, et ne parle qu'à l'API du jeu -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://flappo-api.iwen-mahe-bzh.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=12">
   <link rel="stylesheet" href="css/admin.css?v=4">
   <link rel="stylesheet" href="css/codes.css?v=1">
   <link rel="stylesheet" href="css/intro.css?v=1">
@@ -135,6 +135,17 @@
         <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </div>
       <div id="joueursBody"></div>
+    </section>
+  </div>
+
+  <!-- Discussion entre joueurs : comptes connectés seulement -->
+  <div id="discussion" class="screen hidden">
+    <section class="panel wide" role="dialog" aria-label="Discussion">
+      <div class="head">
+        <h2>Discussion</h2>
+        <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
+      </div>
+      <div id="discussionBody"></div>
     </section>
   </div>
 
@@ -336,16 +347,16 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="js/core.js?v=9"></script>
+  <script src="js/core.js?v=10"></script>
   <script src="js/skins.js?v=2"></script>
   <script src="js/fete.js?v=1"></script>
   <script src="js/sound.js"></script>
   <script src="js/calculator.js"></script>
-  <script src="js/atelier.js?v=4"></script>
-  <script src="js/shop.js?v=6"></script>
+  <script src="js/atelier.js?v=5"></script>
+  <script src="js/shop.js?v=7"></script>
   <script src="js/roue.js?v=7"></script>
   <script src="js/effets.js?v=1"></script>
-  <script src="js/flappo.js?v=6"></script>
+  <script src="js/flappo.js?v=7"></script>
   <script src="js/tower.js?v=2"></script>
   <script src="js/bubbles.js?v=2"></script>
   <script src="js/slice.js?v=2"></script>
@@ -355,14 +366,15 @@
   <script src="js/attrape.js?v=1"></script>
   <script src="js/config.js"></script>
   <script src="js/compte.js?v=13"></script>
-  <script src="js/fusionia.js?v=1"></script>
-  <script src="js/cadeaux.js?v=3"></script>
+  <script src="js/fusionia.js?v=2"></script>
+  <script src="js/cadeaux.js?v=4"></script>
   <script src="js/evenement.js?v=6"></script>
   <script src="js/quetes.js?v=6"></script>
-  <script src="js/joueurs.js?v=6"></script>
+  <script src="js/joueurs.js?v=7"></script>
   <script src="js/codes.js?v=1"></script>
+  <script src="js/discussion.js?v=1"></script>
   <script src="js/admin.js?v=6"></script>
-  <script src="js/tresor.js?v=3"></script>
-  <script src="js/app.js?v=14"></script>
+  <script src="js/tresor.js?v=4"></script>
+  <script src="js/app.js?v=15"></script>
 </body>
 </html>

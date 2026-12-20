@@ -17,7 +17,7 @@
     { id: 'mega', nom: 'Méga', couleur: '#ec4899', contenu: 'skin super rare, animation ou beaucoup de gemmes' },
     { id: 'legendaire', nom: 'Légendaire', couleur: '#fbbf24', contenu: 'skin ultra rare ou 80 gemmes' },
     { id: 'mythique', nom: 'Mythique', couleur: '#ef4444', contenu: 'Mutant, Dragon, Licorne… ou 150 gemmes' },
-    { id: 'ultime', nom: 'Ultime', couleur: '#1f1147', rayons: '#fde047', contenu: 'un skin de créateur (Iwened ou D_nono44), ou 500 gemmes' }
+    { id: 'ultime', nom: 'Ultime', couleur: '#1f1147', rayons: '#fde047', contenu: 'le jackpot : 500 gemmes' }
   ];
   const GROUPES = { bird: A.BIRDS, acc: A.ACCESSORIES, pipe: A.PIPES, bg: A.BACKGROUNDS };
   const SORTES = { bird: 'Oiseau', acc: 'Accessoire', pipe: 'Tuyau', bg: 'Décor' };
@@ -543,7 +543,7 @@
       g.fillStyle = fond;
       g.fillRect(0, 0, W, H);
       effets.derriere(g);
-      U.drawBird(g, { x: x, y: y, r: 26, bird: choix.bird, acc: choix.acc.id, flap: Math.sin(t * 20), t: t, sansAura: s.aura === false });
+      U.drawBird(g, { x: x, y: y, r: 26, bird: choix.bird, acc: choix.acc.id, flap: Math.sin(t * 20), t: t, sansAura: s.aura === false, enJeu: true });
       E.niveau(g, x, y, 26, niveau(choix.bird.id), t);
       effets.devant(g);
     };
