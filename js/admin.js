@@ -17,6 +17,7 @@
 
   let onglet = 'accueil';
   let dernierRole = 'admin';
+  let createur = false;        // le créateur du jeu peut aussi modifier les autres admins
 
   // ---------- Outils ----------
   function el(tag, cls, texte) {
@@ -218,6 +219,7 @@
       const moi = ++tour;
       const d = await appel('GET', '/api/moderation/utilisateurs?q=' + encodeURIComponent(saisie.value.trim()));
       if (moi !== tour || !d) return;
+      createur = !!d.createur;
       liste.textContent = '';
       if (!d.utilisateurs.length) liste.appendChild(el('p', 'muted', 'Aucun joueur trouvé.'));
       d.utilisateurs.forEach((u) => liste.appendChild(ligneJoueur(u, () => lancer(u.pseudo), ouvert === u.pseudo)));
@@ -266,7 +268,7 @@
     const admin = dernierRole === 'admin';
     const monPseudo = window.FlappoCompte.pseudo();
     const soi = admin && monPseudo === u.pseudo;       // son propre compte : seulement les cadeaux
-    if (u.role === 'admin' && !soi) { zone.appendChild(el('p', 'muted', 'Le compte admin ne se modifie pas d’ici.')); return; }
+    if (u.role === 'admin' && !soi && !createur) { zone.appendChild(el('p', 'muted', 'Seul le créateur du jeu peut modifier un autre admin.')); return; }
 
     const agir = async (chemin, corps, reussite) => {
       const d = await appel('POST', chemin, corps);
@@ -328,7 +330,9 @@
     if (admin) {
       // --- Compte ---
       const compte = pli('Compte : rôle, pseudo, mot de passe');
-      compte.corps.appendChild(ligne(u.role === 'modo'
+      compte.corps.appendChild(ligne(u.role === 'admin'
+        ? bouton('Retirer le rôle admin', () => { if (window.confirm('Retirer le rôle admin à ' + u.pseudo + ' ?')) agir('/api/moderation/role', { pseudo: u.pseudo, role: 'joueur' }, 'Rôle admin retiré.'); }, 'gris')
+        : u.role === 'modo'
         ? bouton('Retirer le rôle modo', () => agir('/api/moderation/role', { pseudo: u.pseudo, role: 'joueur' }, 'Rôle retiré.'), 'gris')
         : bouton('Nommer modérateur', () => agir('/api/moderation/role', { pseudo: u.pseudo, role: 'modo' }, u.pseudo + ' est modérateur.'), 'gris'),
       bouton('Autoriser un nouveau compte sur son appareil', () => agir('/api/moderation/appareils/oublier', { pseudo: u.pseudo }, 'Appareil oublié.'), 'gris')));
@@ -344,6 +348,9 @@
       save.bloc.addEventListener('toggle', () => { if (save.bloc.open && !save.corps.childNodes.length) sauvegarde(save.corps, u); });
       zone.appendChild(save.bloc);
     }
+
+    // un admin ne se bannit pas et ne se supprime pas : il faut d’abord lui retirer son rôle
+    if (u.role === 'admin') return;
 
     // --- Zone de danger ---
     const danger = carte('Zone de danger', 'plate danger-zone');

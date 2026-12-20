@@ -7,7 +7,7 @@
   'use strict';
 
   const A = window.ARCADE, U = A.util;
-  const RANKS = ['commun', 'rare', 'epique', 'atypique', 'superrare', 'ultra', 'intergalactique'];
+  const RANKS = ['commun', 'rare', 'epique', 'atypique', 'superrare', 'ultra', 'intergalactique', 'impossible'];
   const LISTES = { bird: A.BIRDS, acc: A.ACCESSORIES, pipe: A.PIPES, bg: A.BACKGROUNDS };
   const ROLES = { modo: 'Modérateur', admin: 'Admin' };
   const ORIGINE = { score: 'score', code: 'code secret', fusion: 'fusion', 'roue ou boutique': 'roue ou boutique' };

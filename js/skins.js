@@ -609,8 +609,8 @@
 
   // Les nouveaux oiseaux. need 'admin' : les créateurs l'ont d'office, les autres peuvent le trouver dans une boîte
   A.BIRDS.push(
-    { id: 'iwened', name: 'Iwened', r: 'intergalactique', need: 'admin', price: 0, look: 'logo', img: 'assets/skin-iwened.png', body: '#22102f', belly: '#c026d3', wing: '#ffffff', tail: '#38bdf8', wing2: '#8be9ff' },
-    { id: 'nono', name: 'D_nono44', r: 'intergalactique', need: 'admin', price: 0, look: 'logo', img: 'assets/skin-nono.png', body: '#1a0b0d', belly: '#ef233c', wing: '#ffffff', tail: '#ef233c', wing2: '#ff5d5d' },
+    { id: 'iwened', name: 'Iwened', r: 'impossible', need: 'admin', price: 0, look: 'logo', img: 'assets/skin-iwened.png', body: '#22102f', belly: '#c026d3', wing: '#ffffff', tail: '#38bdf8', wing2: '#8be9ff' },
+    { id: 'nono', name: 'D_nono44', r: 'impossible', need: 'admin', price: 0, look: 'logo', img: 'assets/skin-nono.png', body: '#1a0b0d', belly: '#ef233c', wing: '#ffffff', tail: '#ef233c', wing2: '#ff5d5d' },
     { id: 'voleur', name: 'Voleur', r: 'rare', need: 'none', price: 800, look: 'voleur', body: '#9aa0ad', belly: '#d7dbe3', wing: '#7b8190', tail: '#4b5063' },
     { id: 'zombie', name: 'Zombie', r: 'epique', need: 'none', price: 1500, look: 'zombie', body: '#93bf6b', belly: '#cfe0ab', wing: '#7aa657', tail: '#4f7a36' },
     { id: 'chauvesouris', name: 'Chauve-souris', r: 'epique', need: 'none', price: 1800, look: 'chauvesouris', body: '#5b4778', belly: '#8d77ab', wing: '#3f2f5c', tail: '#3f2f5c' },

@@ -12,7 +12,7 @@
   const SYNC_DELAY = 2000;                     // ms après la dernière modification
   const RETRY_DELAY = 30000;                   // ms avant un nouvel essai après une panne
   const PSEUDO_RE = /^[A-Za-z0-9_-]{3,16}$/;
-  const RANKS = ['commun', 'rare', 'epique', 'atypique', 'superrare', 'ultra', 'intergalactique'];
+  const RANKS = ['commun', 'rare', 'epique', 'atypique', 'superrare', 'ultra', 'intergalactique', 'impossible'];
   const ROLES = { joueur: 'Joueur', modo: 'Modérateur', admin: 'Admin' };
 
   const state = {
@@ -613,6 +613,7 @@
 
   window.FlappoCompte = {
     render: render, touch: touch, role: roleActuel, connecte: () => !!state.session,
+    adresse: () => base(),
     pseudo: () => (state.session ? state.session.pseudo : ''),
     expirer: expirer,
     // appel au serveur avec ton jeton (joueurs, profils) : renvoie { status, data }

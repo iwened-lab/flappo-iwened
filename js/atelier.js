@@ -16,7 +16,7 @@
   ];
 
   // Raretés dont l'aperçu s'anime
-  const LIVE = ['epique', 'atypique', 'superrare', 'ultra', 'intergalactique'];
+  const LIVE = ['epique', 'atypique', 'superrare', 'ultra', 'intergalactique', 'impossible'];
 
   let host = null;
   let tab = 'bird';
@@ -208,7 +208,10 @@
     const a = birds.find((b) => b.id === fusA) || null;
     const b = birds.find((x) => x.id === fusB) || null;
     const result = a && b ? A.fuse(a, b) : null;
-    const exists = !!result && h.birds().some((x) => x.id === result.id);
+    const deja = result ? h.birds().find((x) => x.id === result.id) : null;
+    const ia = !!(a && b && window.FusionIA && window.FusionIA.possible(a, b));
+    const enCours = !!(h.fusionEnCours && h.fusionEnCours());
+    const redessin = !!(deja && !deja.ia && ia);       // fusion d'avant l'IA : redessin gratuit
 
     const box = document.createElement('div');
     box.className = 'fusion-box';
@@ -227,8 +230,14 @@
     const rs = document.createElement('div');
     rs.className = 'fusion-slot result' + (result && result.id === justMade ? ' win-pop' : '');
     if (result) {
-      rs.appendChild(preview('bird', result, cur));
-      const rar = U.rarityOf(result);
+      if (deja) rs.appendChild(preview('bird', deja, cur));
+      else if (ia || enCours) {                       // surprise : c'est l'IA qui le dessinera
+        const q = document.createElement('div');
+        q.className = 'fusion-empty' + (enCours ? ' travail' : '');
+        q.textContent = enCours ? '🎨' : '✨';
+        rs.appendChild(q);
+      } else rs.appendChild(preview('bird', result, cur));
+      const rar = U.rarityOf(deja || result);
       const tag = document.createElement('i');
       tag.className = 'rar';
       tag.style.color = rar.color;
@@ -250,31 +259,33 @@
 
     const note = document.createElement('p');
     note.className = 'fusion-note';
-    if (!a || !b) note.textContent = 'Touche deux oiseaux de ton casier ci-dessous : le nouvel oiseau sera leur mélange.';
-    else if (exists) note.textContent = 'Cette fusion existe déjà : tu la trouves dans ton casier.';
-    else note.textContent = 'Fusionner coûte ' + fmt(h.cost) + ' Flappo Money. Les deux oiseaux restent dans ton casier.';
-    const gemmes = a && b && !exists && window.Tresor ? window.Tresor.manque(h.cost) : 0;
+    if (enCours) note.textContent = 'L’IA dessine ton nouvel oiseau… quelques secondes.';
+    else if (!a || !b) note.textContent = 'Touche deux oiseaux de ton casier ci-dessous : une IA les dessine en un seul oiseau.';
+    else if (redessin) note.textContent = 'Tu as déjà cette fusion en version simple : l’IA peut la redessiner, gratuitement.';
+    else if (deja) note.textContent = 'Cette fusion est dans ton casier.';
+    else {
+      note.textContent = (ia ? 'Une IA va dessiner le mélange des deux. ' : 'Mélange simple (pas d’IA pour les skins spéciaux ni les anciennes fusions). ') +
+        'Fusionner coûte ' + fmt(h.cost) + ' Flappo Money. Les deux oiseaux restent dans ton casier.';
+    }
+    const gemmes = a && b && !deja && !enCours && window.Tresor ? window.Tresor.manque(h.cost) : 0;
     if (gemmes) note.textContent += ' Il te manque de l’argent : tu peux compléter avec ' + gemmes + ' gemme' + (gemmes > 1 ? 's' : '') + '.';
     box.appendChild(note);
 
     const go = document.createElement('button');
     go.type = 'button';
     go.className = 'play fusion-go';
-    go.textContent = 'FUSIONNER · ' + fmt(h.cost) + ' FM';
-    go.disabled = !result || exists;
+    go.textContent = enCours ? '🎨 L’IA TRAVAILLE…' : redessin ? '✨ REDESSINER AVEC L’IA · GRATUIT' : 'FUSIONNER · ' + fmt(h.cost) + ' FM';
+    go.disabled = !result || enCours || !!(deja && !redessin);
     go.addEventListener('click', () => {
       const fini = (r) => {
         h.toast(r.text, 3800);
-        if (r.ok) {
-          justMade = r.bird.id;
-          fusA = null;
-          fusB = null;
-        }
+        if (r.ok) justMade = r.bird.id;          // les deux parents restent : le nouvel oiseau s'affiche à droite
         redraw();
       };
       // null : il manque de l'argent, la fenêtre « compléter avec des gemmes » répondra plus tard
       const r = h.fuse(a, b, fini);
       if (r) fini(r);
+      else redraw();                             // « l'IA travaille… »
     });
     box.appendChild(go);
 

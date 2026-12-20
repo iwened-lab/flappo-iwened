@@ -15,7 +15,9 @@
     superrare: { id: 'superrare', name: 'Super rare', color: '#ec4899', dup: 800 },
     ultra: { id: 'ultra', name: 'Ultra rare', color: '#fbbf24', dup: 2500 },
     // Au-dessus de l'ultra : obtenue par fusion de deux oiseaux ultra, et par la Boutique (univers PC)
-    intergalactique: { id: 'intergalactique', name: 'Intergalactique', color: '#22d3ee', dup: 6000 }
+    intergalactique: { id: 'intergalactique', name: 'Intergalactique', color: '#22d3ee', dup: 6000 },
+    // Tout en haut : réservée aux skins des créateurs du jeu (elle ne s'obtient pas par fusion)
+    impossible: { id: 'impossible', name: 'Impossible', color: '#ef1a1a', dup: 20000 }
   };
 
   // Chaque cosmétique porte : r = rareté, need = meilleur score requis (ou 'secret', 'secret2' pour les codes,
@@ -255,7 +257,7 @@
   // ---------- Effets des raretés : auras, étincelles, reflets ----------
   // Épique et plus : étincelles qui tournent ; plus la rareté monte, plus il y a d'étincelles et de halo.
   // U.motion = false (mode léger) : les effets restent visibles mais ne bougent plus.
-  const AURA_LEVEL = { epique: 1, atypique: 2, superrare: 3, ultra: 4, intergalactique: 5 };
+  const AURA_LEVEL = { epique: 1, atypique: 2, superrare: 3, ultra: 4, intergalactique: 5, impossible: 6 };
   U.motion = true;
   // Dessins à rafraîchir en continu (aperçus de l'Atelier, de la Boutique et de la Roue)
   U.live = [];
@@ -272,6 +274,37 @@
     g.fill();
   };
 
+  // Impossible : des flammes qui dansent tout autour, plus hautes vers le haut, et des braises qui montent
+  function flammes(g, r, t) {
+    const n = 13;
+    const couches = [['#c1121f', 1], ['#ff5400', 0.66], ['#ffd60a', 0.32]];
+    g.globalAlpha = 0.95;
+    for (const [couleur, k] of couches) {
+      const base = r * (1.02 + 0.16 * k);
+      g.fillStyle = couleur;
+      g.beginPath();
+      g.moveTo(base, 0);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2, a2 = ((i + 1) / n) * Math.PI * 2, am = (a + a2) / 2;
+        const haut = 0.5 - 0.5 * Math.sin(am);                                    // 1 en haut, 0 en bas
+        const battement = 0.5 + 0.5 * Math.sin(t * 11 + i * 2.4) * Math.sin(t * 7 + i * 1.1);
+        const long = r * (0.18 + 0.4 * haut + 0.3 * battement) * k;
+        const px = Math.cos(am) * (base + long) + Math.sin(t * 6 + i) * r * 0.1;
+        const py = Math.sin(am) * (base + long) - r * 0.16 * haut * k;
+        g.quadraticCurveTo(Math.cos(a) * base * 1.22, Math.sin(a) * base * 1.22, px, py);
+        g.quadraticCurveTo(Math.cos(am) * base * 1.08, Math.sin(am) * base * 1.08, Math.cos(a2) * base, Math.sin(a2) * base);
+      }
+      g.closePath();
+      g.fill();
+    }
+    for (let i = 0; i < 9; i++) {
+      const p = (t * 0.8 + i * 0.137) % 1;                     // chaque braise monte puis recommence
+      const x = Math.sin(i * 12.9) * r * 1.35 + Math.sin(t * 3 + i) * r * 0.15;
+      g.globalAlpha = 1 - p;
+      U.star4(g, x, r * 0.4 - p * r * 2.4, r * (0.2 * (1 - p) + 0.05), i % 2 ? '#ffd60a' : '#ff7a00');
+    }
+  }
+
   // Aura derrière le pigeon, selon sa rareté (t = temps en secondes)
   U.aura = function (g, r, rid, t) {
     const lvl = AURA_LEVEL[rid];
@@ -282,11 +315,12 @@
     const halo = g.createRadialGradient(0, 0, r * 0.7, 0, 0, r * 2);
     halo.addColorStop(0, col);
     halo.addColorStop(1, 'rgba(255,255,255,0)');
-    g.globalAlpha = [0, 0.2, 0.28, 0.36, 0.44, 0.52][lvl] * (0.75 + 0.25 * pulse);
+    g.globalAlpha = [0, 0.2, 0.28, 0.36, 0.44, 0.52, 0.66][lvl] * (0.75 + 0.25 * pulse);
     g.fillStyle = halo;
     g.beginPath();
     g.arc(0, 0, r * 2, 0, Math.PI * 2);
     g.fill();
+    if (lvl === 6) { flammes(g, r, t); g.restore(); return; }
     // ultra et intergalactique : anneau arc-en-ciel qui tourne
     if (lvl >= 4 && g.createConicGradient) {
       const ring = g.createConicGradient(t * 1.4, 0, 0);
@@ -749,6 +783,7 @@
     // mouvement des cheveux : le ressort du jeu, sinon la vitesse, sinon un petit flottement
     const balance = o.hair !== undefined ? o.hair : (o.vy !== undefined ? o.vy / 420 : Math.sin((o.t || 0) * 3.2) * 0.25);
 
+    const depart = b.ia ? g.getTransform() : null;      // pour refaire la vignette quand l'image IA arrive
     g.save();
     g.translate(o.x + (vignette ? r * 0.16 : 0), o.y + (vignette ? r * 0.12 : 0));
     g.rotate(o.rot || 0);
@@ -758,11 +793,15 @@
     g.strokeStyle = INK;
 
     // auras et étincelles de la rareté (derrière l'oiseau)
-    if (!o.sansAura) U.aura(g, r, b.r, o.t || 0);      // « Mon style » permet d'enlever l'aura
+    if (!o.sansAura) U.aura(g, look === 'logo' ? r * 1.15 : r, b.r, o.t || 0);   // les logos sont plus larges      // « Mon style » permet d'enlever l'aura
 
     // skins dessinés en image : la tête remplace tout le corps (les accessoires se posent ensuite, comme d'habitude)
     const ex = r * 0.42, ey = -r * 0.2, er = r * 0.36;     // l'oeil, repris par les lunettes
     corps: {
+    if (b.ia && window.FusionIA) {                       // oiseau dessiné par l'IA (fusionia.js)
+      if (window.FusionIA.dessiner(g, r, b.ia, flap)) break corps;
+      window.FusionIA.redessiner(b.ia, g, o, depart);
+    }
     if (U.looks[look]) { U.looks[look](g, b, r, flap, lw, o); break corps; }     // skins.js
     if (look === 'image' && teteImage(g, b, r, flap, lw, o.dead)) break corps;
     if (look === 'ange') { visageMyshoo(g, b, r, flap, lw, o.dead); break corps; }
@@ -2248,7 +2287,8 @@
     const x = a.id < b.id ? a : b, y = a.id < b.id ? b : a;      // ordre fixe
     const rnd = U.rng(U.hash(x.id + '|' + y.id));
     const pick = (p, q) => (rnd() < 0.5 ? p : q);
-    const ra = RANKS.indexOf(x.r), rb = RANKS.indexOf(y.r);
+    const rang = (r) => (r === 'impossible' ? RANKS.length - 1 : RANKS.indexOf(r));    // une fusion ne donne jamais « Impossible »
+    const ra = rang(x.r), rb = rang(y.r);
     // deux raretés identiques montent d'un cran (ultra + ultra = intergalactique), sans dépasser la plus haute
     const rank = Math.min(RANKS.length - 1, Math.max(ra, rb) + (ra === rb ? 1 : 0));
     const looks = [x.look, y.look].filter((l) => l && l !== 'image' && l !== 'logo');   // une image ne se mélange pas

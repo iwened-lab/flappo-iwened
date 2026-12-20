@@ -271,16 +271,47 @@
   }
 
   // ---------- Fusion : deux oiseaux en un nouveau (FUSION_COST Flappo Money) ----------
+  // Quand c'est possible, une IA dessine le nouvel oiseau (fusionia.js) ; sinon les couleurs sont mélangées.
   // Renvoie { ok, text, bird } ; les deux oiseaux restent dans la collection.
-  // Renvoie null si on attend la réponse « compléter avec des gemmes » : le résultat arrive alors dans « apres ».
+  // Renvoie null s'il faut attendre (l'IA dessine, ou « compléter avec des gemmes ») : le résultat arrive dans « apres ».
+  let fusionEnCours = false;
   function fuseBirds(a, b, apres) {
+    const fin = apres || (() => {});
     const f = A.fuse(a, b);
     if (!f) return { ok: false, text: 'Choisis deux oiseaux différents.' };
-    if (allBirds().some((x) => x.id === f.id)) return { ok: false, text: 'Cette fusion existe déjà.' };
-    if (prefs.money < FUSION_COST) {
-      if (avecGemmes(FUSION_COST, 'Fusion : ' + f.name, () => { const r = fuseBirds(a, b); if (apres && r) apres(r); })) return null;
+    const ia = !!(window.FusionIA && window.FusionIA.possible(a, b));
+    const deja = prefs.fusions.find((x) => x.id === f.id);
+    if (deja && (deja.ia || !ia)) return { ok: false, text: 'Cette fusion existe déjà.' };
+    if (fusionEnCours) return { ok: false, text: 'L’IA est déjà en train de dessiner…' };
+    // une fusion faite avant l'IA : elle se fait redessiner gratuitement
+    if (!deja && prefs.money < FUSION_COST) {
+      if (avecGemmes(FUSION_COST, 'Fusion : ' + f.name, () => { const r = fuseBirds(a, b, apres); if (r) fin(r); })) return null;
       return { ok: false, text: 'Il te faut ' + fmt(FUSION_COST) + ' Flappo Money pour fusionner (il te manque ' + fmt(FUSION_COST - prefs.money) + ').' };
     }
+    if (!ia) return garderFusion(f);
+    // on ne paie qu'une fois le dessin reçu
+    fusionEnCours = true;
+    window.FusionIA.creer(a, b)
+      .catch(() => ({ ok: false, text: 'L’IA ne répond pas. Rien n’a été dépensé.' }))
+      .then((d) => {
+        fusionEnCours = false;
+        if (!d.ok) { fin({ ok: false, text: d.text }); return; }
+        const ancienne = prefs.fusions.find((x) => x.id === f.id);
+        if (ancienne) {
+          ancienne.ia = d.cle;
+          store.set('flappo.fusions', prefs.fusions);
+          needRedraw = true;
+          fin({ ok: true, bird: ancienne, text: ancienne.name + ' a été redessiné par l’IA !' });
+        } else if (prefs.money < FUSION_COST) {
+          fin({ ok: false, text: 'Tu n’as plus assez de Flappo Money. Le dessin est gardé : réessaie plus tard.' });
+        } else {
+          f.ia = d.cle;
+          fin(garderFusion(f));
+        }
+      });
+    return null;
+  }
+  function garderFusion(f) {
     prefs.money -= FUSION_COST;
     prefs.fusions.push(f);
     prefs.owned.push('bird:' + f.id);
@@ -743,6 +774,7 @@
     price: (kind, item) => window.Shop.priceOf(kind, item),
     pick: pick,
     fuse: fuseBirds,
+    fusionEnCours: () => fusionEnCours,
     cost: FUSION_COST,
     money: () => fmt(prefs.money),
     toast: toast,
@@ -759,6 +791,7 @@
     owned: isOwned,
     birds: allBirds,
     fuse: fuseBirds,
+    fusionEnCours: () => fusionEnCours,
     cost: FUSION_COST,
     buy: buyItem,
     pick: pick,
@@ -1128,6 +1161,8 @@
     renderAdmin();
   });
 
+  // les dessins IA de tes oiseaux fusionnés, chargés tout de suite
+  if (window.FusionIA) prefs.fusions.forEach((f) => { if (f.ia) window.FusionIA.charger(f.ia); });
   window.Tresor.demarrer();          // gemmes et boîtes (compte connecté)
   showHome();
   requestAnimationFrame(frame);
