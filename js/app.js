@@ -1066,6 +1066,21 @@
     b.addEventListener('click', () => mesGemmes(Math.min(MAX_MONEY, window.Tresor.gemmes() * Number(b.dataset.gmul)), 'fixer'));
   });
 
+  // Les boîtes Admin : seul un admin s'en donne (à lui-même ou à un joueur depuis sa fiche)
+  async function mesBoitesAdmin(n) {
+    const c = window.FlappoCompte;
+    if (!c || !c.connecte()) { toast('Connecte-toi à ton compte admin pour avoir des boîtes Admin'); return; }
+    const r = await c.api('POST', '/api/moderation/tresor', { pseudo: c.pseudo(), boitesAdmin: n });
+    if (r.status !== 200) { toast(r.data.erreur || 'Impossible pour l’instant'); return; }
+    await window.Tresor.rafraichir();
+    toast('Tu as ' + r.data.boitesAdmin + ' boîte(s) Admin : ouvre-les dans « Boîtes »');
+    renderAdmin();
+  }
+  document.querySelectorAll('[data-badm]').forEach((b) => {
+    b.addEventListener('click', () => mesBoitesAdmin(Number(b.dataset.badm)));
+  });
+  $('admBoiteAdminOuvrir').addEventListener('click', () => { if (window.FlappoOuvrir) window.FlappoOuvrir('boites'); });
+
   // Les trophées sont comptés par le serveur : il faut être connecté avec le compte admin
   $('admTropheesBtn').addEventListener('click', async () => {
     const n = parseWhole($('admTrophees').value, 100000);

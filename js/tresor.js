@@ -215,6 +215,23 @@
       carteAdmin.append(el('p', 'muted', 'Offerte par un admin. Toujours Méga ou mieux : ' + [['mega', 'Méga'], ['legendaire', 'Légendaire'], ['mythique', 'Mythique'], ['ultime', 'Ultime']].map((r) => r[1] + ' ' + String((etat.chancesAdmin || {})[r[0]] || 0).replace('.', ',') + ' %').join(' · ') + '.'));
       carteAdmin.append(bouton('OUVRIR UNE BOÎTE ADMIN', 'play boite-go boite-admin-go', () => ouvrirUne(true)));
       corps.appendChild(carteAdmin);
+    } else if (window.FlappoCompte && window.FlappoCompte.role && window.FlappoCompte.role() === 'admin') {
+      // un admin qui n'en a plus : il peut s'en donner une (les autres joueurs n'ont pas cette carte)
+      const carteAdmin = el('div', 'boite-admin-carte vide');
+      const photo = el('img', 'boite-admin-img');
+      photo.src = 'assets/boite-admin.png';
+      photo.alt = 'Boîte Admin';
+      photo.draggable = false;
+      carteAdmin.append(photo);
+      carteAdmin.append(el('h3', '', 'Boîte Admin'));
+      carteAdmin.append(el('p', 'muted', 'Tu es admin : tu peux t’en donner, ou en donner à un joueur depuis sa fiche dans le panneau. Elles ne se gagnent jamais.'));
+      carteAdmin.append(bouton('ME DONNER 1 BOÎTE ADMIN', 'play boite-go boite-admin-go', async (b) => {
+        if (b && b.disabled !== undefined) b.disabled = true;
+        const r = await api('POST', '/api/moderation/tresor', { pseudo: pseudo(), boitesAdmin: 1 });
+        message = r.status === 200 ? '' : (r.data.erreur || 'Impossible pour l’instant.');
+        await rafraichir();
+      }));
+      corps.appendChild(carteAdmin);
     }
     const tete = el('div', 'tresor-tete');
     const g = el('b', '', nombre(etat.gemmes) + ' ');

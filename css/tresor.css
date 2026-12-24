@@ -177,3 +177,4 @@ html.calm .annonce, html.calm .ouverture-rarete { animation: none; }
 .boite-admin-go { background: linear-gradient(180deg, #a855f7, #6d28d9); color: #fff; }
 @keyframes boiteAdminSaut { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px) rotate(-1.5deg); } }
 @media (prefers-reduced-motion: reduce) { .boite-admin-img { animation: none; } }
+.boite-admin-carte.vide .boite-admin-img { filter: grayscale(0.6) drop-shadow(0 6px 10px rgba(88, 28, 135, 0.35)); animation: none; cursor: default; opacity: 0.85; }
