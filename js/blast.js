@@ -17,6 +17,8 @@
 
     const intervalle = () => Math.max(0.09, 0.22 - 0.012 * niveau);
     const puissance = () => 1 + Math.floor(niveau / 3);
+    // la vitesse du jeu : les gros oiseaux démarrent à 60 % et accélèrent peu à peu, même entre deux niveaux
+    const vitesse = () => Math.min(1.45, 0.6 + niveau * 0.06 + (tNiveau / 20) * 0.06);
     const nbTirs = () => 1 + (niveau >= 1 ? 1 : 0) + (niveau >= 5 ? 1 : 0);
     const yJoueur = () => api.H - SOL - 62;            // centre de l'oiseau
     const MIN_X = 34;
@@ -107,6 +109,7 @@
         niveau++;
         const phrases = ['Tir plus rapide !', 'Plus de puissance !', 'Tir double !', 'Tir plus rapide !', 'Plus de puissance !'];
         banniere = { s: 'NIVEAU ' + (niveau + 1), sous: niveau === 1 ? 'Tir double !' : niveau === 5 ? 'Tir triple !' : phrases[niveau % phrases.length], t: 2.4 };
+        if (vitesse() < 1.45) banniere.vite = true;
       }
 
       tTir -= dt;
@@ -135,13 +138,13 @@
       }
 
       // les gros oiseaux : gravité, rebonds sur le sol et les murs
-      const sol = api.H - SOL, py = yJoueur();
+      const sol = api.H - SOL, py = yJoueur(), dte = dt * vitesse();
       for (let i = gros.length - 1; i >= 0; i--) {
         const g = gros[i];
-        g.vy += GRAV * dt;
-        g.x += g.vx * dt;
-        g.y += g.vy * dt;
-        g.wob += dt * 7;
+        g.vy += GRAV * dte;
+        g.x += g.vx * dte;
+        g.y += g.vy * dte;
+        g.wob += dte * 7;
         g.hit = Math.max(0, g.hit - dt);
         if (g.x < g.r) { g.x = g.r; g.vx = Math.abs(g.vx); }
         if (g.x > api.W - g.r) { g.x = api.W - g.r; g.vx = -Math.abs(g.vx); }
@@ -352,6 +355,7 @@
           g.scale(k, k);
           U.label(g, banniere.s, 0, 0, 54, '#ffd43b');
           U.label(g, banniere.sous, 0, 46, 24, '#ffffff');
+          if (banniere.vite) U.label(g, 'Les gros oiseaux accélèrent !', 0, 80, 19, '#ffc9c9');
           g.restore();
           g.globalAlpha = 1;
         }

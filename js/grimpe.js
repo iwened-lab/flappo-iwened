@@ -10,26 +10,27 @@
 
   // ----- le terrain : plat au départ, puis des collines qui grandissent avec la distance -----
   function sol(x) {
-    const d = Math.max(0, x - 520);
-    const fondu = Math.min(1, d / 700);
-    const amp = 45 + Math.min(60, d / 120);
-    return -fondu * amp * (0.62 * Math.sin(x / 230 + 1.0) + 0.3 * Math.sin(x / 91 + 0.4) + 0.14 * Math.sin(x / 37));
+    const d = Math.max(0, x - 480);
+    const fondu = Math.min(1, d / 600);
+    const amp = 55 + Math.min(105, d / 100);
+    return -fondu * amp * (0.5 * Math.sin(x / 210 + 1.0) + 0.16 * Math.sin(x / 83 + 0.4) + 0.05 * Math.sin(x / 41));
   }
   function pente(x) { return (sol(x + 2) - sol(x - 2)) / 4; }
 
   // ----- la voiture (masse 1, tout est en pixels et en secondes) -----
-  const GRAV = 1050, RAYON = 17, DEMI = 40, ANCRE = 14, INERTIE = 2500;
-  const RAIDEUR = 45, AMORT = 4.7, MOTEUR = 540, VMAX = 560, FREIN = 700, ROULE = 0.45, AIR = 7;
+  // une physique « flottante » : peu de gravité, des amortisseurs mous, la voiture décolle et il faut la rattraper en l'air
+  const GRAV = 680, RAYON = 17, DEMI = 40, ANCRE = 14, INERTIE = 2000;
+  const RAIDEUR = 36, AMORT = 3.0, MOTEUR = 540, VMAX = 560, FREIN = 700, ROULE = 0.45, AIR = 6;
 
   function create(api) {
-    let voiture, gaz, frein, clavier, tenu, essence, pieces, objets, parts, texts, best, state, overT, raison, camX, camY, prochain, panne, duree, aTouche, groupe;
+    let voiture, gaz, frein, clavier, tenu, essence, pieces, objets, parts, texts, best, state, overT, raison, camX, camY, prochain, panne, duree, aTouche, groupe, airT, conseil;
 
     function reset() {
       voiture = { x: 0, y: sol(0) - 50, vx: 0, vy: 0, th: 0, om: 0, contact: 0, roues: [{ y: 0 }, { y: 0 }] };
       voiture.roues[0].y = voiture.y; voiture.roues[1].y = voiture.y;
       gaz = false; frein = false; clavier = {}; tenu = false;
       essence = 1; pieces = 0; objets = []; parts = []; texts = [];
-      prochain = 380; groupe = 0; panne = 0; duree = 0; aTouche = false;
+      prochain = 380; groupe = 0; panne = 0; duree = 0; aTouche = false; airT = 0; conseil = 0;
       best = api.getBest('grimpe');
       state = 'play'; overT = 0; raison = '';
       camX = voiture.x - api.W * 0.3; camY = voiture.y - api.H * 0.55;
@@ -116,6 +117,10 @@
       for (let i = 0; i < 4; i++) pas(dt / 4);
       if (!isFinite(v.x + v.y + v.th)) { fin('PLANTÉ !'); return; }
       if (v.y > sol(v.x) + 90) { v.y = sol(v.x) - 60; v.vy = 0; }                  // ne jamais passer sous le sol
+      // le premier vrai saut : on rappelle comment se redresser en l'air
+      airT = v.contact ? 0 : airT + dt;
+      if (airT > 0.35 && conseil === 0) conseil = 5;
+      if (conseil > 0) conseil = Math.max(0, conseil - dt) || -1;
       if (v.contact && (gaz || clavier.gaz) && essence > 0 && Math.random() < dt * 22) poussiere(v.x - 56 * Math.cos(v.th), v.y + 30, 1);
 
       // essence : elle baisse avec le temps, et plus vite quand on accélère
@@ -333,6 +338,10 @@
         dessinePedale(g, 68, hp, frein || clavier.frein, 'FREIN', '#ef4444');
         dessinePedale(g, W - 68, hp, gaz || clavier.gaz, 'GAZ', '#22c55e');
         if (pedales && duree < 8) U.label(g, 'Tiens GAZ pour avancer', W / 2, H * 0.22 + 70, 22, '#ffffff');
+        else if (conseil > 0) {
+          U.label(g, 'En l’air : GAZ lève le nez', W / 2, H * 0.22 + 70, 21, '#ffffff');
+          U.label(g, 'FREIN le baisse', W / 2, H * 0.22 + 98, 21, '#ffffff');
+        }
       }
       U.endCard(g, W, H, overT, time, metres(), best, raison || 'PERDU !');
     }
