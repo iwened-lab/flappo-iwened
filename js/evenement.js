@@ -9,6 +9,7 @@
   let charge = false;     // un chargement est déjà en cours
   let dernier = 0;        // heure (ms, serveur) du dernier chargement réussi
   let decalage = 0;       // écart entre l'heure du serveur et celle de cet appareil (ms)
+  let monScore = null;    // mon meilleur score à Flappo pendant le concours (donné par le serveur)
 
   // L'heure du serveur, et non celle du PC : changer l'horloge du PC ne change pas l'événement
   function maintenant() { return Date.now() + decalage; }
@@ -84,6 +85,19 @@
     return new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
   }
 
+  // Le concours au score : plus le meilleur score à Flappo est haut, plus la chance de gagner les skins à la fin est grande
+  function phraseConcours() {
+    const c = info && info.concours;
+    if (!c || !c.skins || !actif()) return '';
+    const noms = c.skins.map((k) => k.nom).join(' et ');
+    if (monScore === null) return ' 🏆 Concours : gagne ' + noms + ' avec ton score à Flappo (tirage à la fin, connecte-toi pour jouer).';
+    const pct = (k) => Math.min(k.max, Math.round(monScore * k.parPoint * 10) / 10);
+    return ' 🏆 Ton meilleur score : ' + monScore + ' → ' + c.skins.map((k) => k.nom + ' ' + pct(k) + ' %').join(', ') + ' (tirage à la fin).';
+  }
+  function nouveauScore(n) {
+    if (monScore === null || !(info && info.concours)) return;
+    if (n > monScore) { monScore = n; afficher(); }
+  }
   const majuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
   function afficher() {
@@ -99,7 +113,7 @@
       const suivante = (info.phases || []).find((x) => x.debut > maintenant());
       const fin = restant() > 20 * 3600000 ? jourEtHeure(info.fin) : heure(info.fin);
       el.textContent = nom + ' en cours' + lance + ' ! ' + majuscule(resume(p)) + (resume(p).indexOf('tout') === 0 ? ' (roue, boîtes, argent, trophées, gemmes)' : '') + ', jusqu’à ' + fin +
-        ' · encore ' + duree(restant()) + '.' + (suivante ? ' À ' + heure(suivante.debut) + ' : ' + resume(suivante) + ' !' : '');
+        ' · encore ' + duree(restant()) + '.' + phraseConcours() + (suivante ? ' À ' + heure(suivante.debut) + ' : ' + resume(suivante) + ' !' : '');
     } else {
       const p = (info.phases && info.phases[0]) || info;
       el.textContent = 'Prochain Admin Abuse : ' + nom + ', ' + jourEtHeure(info.debut) + ' (heure de Paris), dans ' +
@@ -134,6 +148,7 @@
   function recevoir(donnees) {
     if (!donnees || typeof donnees.debut !== 'number') return;
     info = donnees;
+    if (donnees.concours && typeof donnees.concours.score === 'number') monScore = donnees.concours.score;
     if (typeof donnees.serveur === 'number') decalage = donnees.serveur - Date.now();
     dernier = maintenant();
     afficher();
@@ -169,6 +184,6 @@
     if (!document.hidden) charger();
   });
 
-  window.Evenement = { actif: actif, facteur: facteur, argent: argent, trophees: trophees, gemmes: gemmes, restant: restant, info: () => info, rafraichir: charger, recevoir: recevoir };
+  window.Evenement = { actif: actif, facteur: facteur, argent: argent, trophees: trophees, gemmes: gemmes, score: nouveauScore, restant: restant, info: () => info, rafraichir: charger, recevoir: recevoir };
   charger();
 })();

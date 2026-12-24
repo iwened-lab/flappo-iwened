@@ -129,7 +129,7 @@
       } else if (isCode(item)) {
         state.innerHTML = U.icon('lock') + ' Code secret';
       } else if (item.need === 'event') {
-        state.innerHTML = U.icon('lock') + ' Admin Abuse seulement';
+        state.innerHTML = U.icon('lock') + (item.concours ? ' Concours de l’Admin Abuse' : ' Admin Abuse seulement');
       } else if (item.need === 'trophee') {
         state.textContent = '🏆 Chemin des trophées';
       } else if (item.need === 'admin') {
@@ -147,7 +147,7 @@
           host.toast(isCode(item)
             ? 'Ce cosmétique se débloque avec un code secret'
             : item.need === 'event'
-              ? 'Ce cosmétique sort pendant l’événement Admin Abuse'
+              ? (item.concours ? 'Ce skin se gagne au score à Flappo pendant l’Admin Abuse : tirage à la fin' : 'Ce cosmétique sort pendant l’événement Admin Abuse')
               : item.need === 'trophee'
               ? 'Ce cosmétique se gagne avec les trophées (quêtes)'
               : item.need === 'admin'

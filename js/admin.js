@@ -749,7 +749,7 @@
     planning.appendChild(editeur);
 
     const versChamps = (p) => ({
-      id: p.id, nom: p.nom, fete: p.fete || '', debut: parisChamp(p.debut), fin: parisChamp(p.fin),
+      id: p.id, nom: p.nom, fete: p.fete || '', concours: !!p.concours, debut: parisChamp(p.debut), fin: parisChamp(p.fin),
       phases: p.phases.map((ph) => Object.assign({}, ph, { debut: parisChamp(ph.debut) }))
     });
     const jourSuivant = (jour) => { const t = new Date(jour + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); };
@@ -778,6 +778,13 @@
       });
       decor.input.value = p.fete || '';
       f.appendChild(ligne(nom.wrap, debut.wrap, fin.wrap, decor.wrap));
+      const caseConcours = el('label', 'adm-case');
+      const cb = el('input');
+      cb.type = 'checkbox';
+      cb.checked = !!p.concours;
+      caseConcours.appendChild(cb);
+      caseConcours.appendChild(el('span', '', '🏆 Concours au score : le meilleur score à Flappo pendant le programme donne une chance de gagner le Lutin et le Père Noël (tirage automatique à la fin)'));
+      f.appendChild(caseConcours);
       f.appendChild(el('h4', '', 'Les phases'));
       f.appendChild(el('p', 'muted', 'La première phase commence au début du programme. Pour changer les multiplicateurs à un moment précis (par exemple à minuit), ajoute une phase.'));
       const zonePhases = el('div', 'adm-phases');
@@ -817,7 +824,7 @@
         if (!debut.input.value || !fin.input.value) { message('Choisis le début et la fin.', true); return; }
         if (!phases.length) { message('Garde au moins une phase.', true); return; }
         const corps = {
-          action: p.id ? 'modifier' : 'creer', id: p.id, nom: nom.input.value, debut: debut.input.value, fin: fin.input.value, fete: decor.input.value,
+          action: p.id ? 'modifier' : 'creer', id: p.id, nom: nom.input.value, debut: debut.input.value, fin: fin.input.value, fete: decor.input.value, concours: cb.checked,
           phases: phases.map((r) => ({ debut: r.d.value || debut.input.value, chance: Number(r.entrees.chance.value), argent: Number(r.entrees.argent.value), trophees: Number(r.entrees.trophees.value), gemmes: Number(r.entrees.gemmes.value) }))
         };
         const d = await appel('POST', '/api/moderation/programmes', corps);
@@ -843,7 +850,7 @@
         const t = el('h4', '', p.nom);
         t.appendChild(el('span', 'adm-badge ' + etat[1], etat[0]));
         k.appendChild(t);
-        k.appendChild(el('p', 'muted', jourHeure(p.debut) + ' → ' + jourHeure(p.fin) + ' · ' + duree(p.fin - p.debut) + (p.fete ? ' · décor ' + p.fete : '')));
+        k.appendChild(el('p', 'muted', jourHeure(p.debut) + ' → ' + jourHeure(p.fin) + ' · ' + duree(p.fin - p.debut) + (p.fete ? ' · décor ' + p.fete : '') + (p.concours ? ' · 🏆 concours au score' + (p.tire ? ' (tirage fait)' : '') : '')));
         p.phases.forEach((ph) => {
           const l = el('div', 'adm-phase-ligne');
           l.appendChild(el('span', 'muted', 'dès ' + jourHeure(ph.debut)));
@@ -872,6 +879,23 @@
           }, 'gris petit'),
           bouton('Dupliquer', () => { const x = versChamps(p); x.id = undefined; x.nom = p.nom + ' (copie)'; ouvrirEditeur(x); }, 'gris petit'),
           supprimer));
+        if (p.concours) {
+          // le classement du concours : les meilleurs scores et les skins gagnés
+          const zone = el('div', 'adm-classement');
+          const voir = bouton('🏆 Classement', async () => {
+            if (zone.textContent) { zone.textContent = ''; return; }
+            const d = await appel('GET', '/api/moderation/concours?id=' + p.id);
+            if (!d) return;
+            zone.appendChild(el('p', 'muted', d.joueurs + ' joueur(s) dans le concours' + (p.tire ? ' · tirage fait' : ' · tirage à la fin du programme')));
+            d.classement.forEach((l, i) => {
+              const gagne = l.gagne ? ' · a gagné ' + l.gagne.split(',').map((x) => x.replace('bird:', '')).join(' + ') : '';
+              zone.appendChild(el('div', 'adm-classe-ligne', (i + 1) + '. ' + l.pseudo + ' — ' + l.score + ' pts' + gagne));
+            });
+            if (!d.classement.length) zone.appendChild(el('p', 'muted', 'Personne n’a encore de score.'));
+          }, 'gris petit');
+          k.appendChild(ligne(voir));
+          k.appendChild(zone);
+        }
         liste.appendChild(k);
       });
     }

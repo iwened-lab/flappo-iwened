@@ -289,7 +289,7 @@
     ouvrir: ouvrir,
     envoyer: envoyer,
     rafraichir: chargerEtat,
-    partie: (jeu) => evenement({ t: 'partie', jeu: jeu }),
+    partie: (jeu, plus) => evenement(Object.assign({ t: 'partie', jeu: jeu }, plus || {})),
     victoire: (jeu) => evenement({ t: 'victoire', jeu: jeu }),
     compteur: (c, n) => evenement({ t: 'compteur', c: c, n: n })
   };

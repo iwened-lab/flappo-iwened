@@ -53,6 +53,7 @@
     const groundY = () => api.H - GROUND_H;
     const speed = () => cfg.base + Math.min(score, 40) * cfg.ramp;   // un peu plus rapide à mesure du score
 
+    let debutPartie = Date.now();
     function reset() {
       cfg = LEVELS[api.difficulty()] || LEVELS[2];
       state = READY;
@@ -93,9 +94,9 @@
     }
 
     function tap() {
-      if (state === READY) { state = PLAY; flap(); }
+      if (state === READY) { state = PLAY; debutPartie = Date.now(); flap(); }
       else if (state === PLAY) { flap(); }
-      else if (state === DEAD && deadT > 0.8) { reset(); state = PLAY; flap(); }
+      else if (state === DEAD && deadT > 0.8) { reset(); state = PLAY; debutPartie = Date.now(); flap(); }
     }
 
     function spawn() {
@@ -131,7 +132,9 @@
 
     function die() {
       if (state === DEAD) return;
-      window.Quetes.partie('flappo');
+      // le score et la durée partent avec la partie : le serveur s'en sert pour le concours de l'Admin Abuse
+      window.Quetes.partie('flappo', { score: score, duree: Math.round((Date.now() - debutPartie) / 1000) });
+      if (window.Evenement && window.Evenement.score) window.Evenement.score(score);
       window.Quetes.compteur('tuyaux', score);
       state = DEAD;
       deadT = 0;

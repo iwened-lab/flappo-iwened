@@ -221,3 +221,7 @@
 .adm-editeur select, .adm-editeur input { font: inherit; }
 .adm-phase { margin: 8px 0; padding: 10px; background: #f6f8fc; border: 1px dashed #b9c4d8; border-radius: 12px; }
 .adm .adm-mini { width: 76px; }
+
+.adm-case { display: flex; align-items: flex-start; gap: 10px; margin: 10px 0 4px; font-size: 13.5px; font-weight: 700; color: var(--texte); cursor: pointer; }
+.adm-case input { flex: none; width: 20px; height: 20px; margin-top: 1px; }
+.adm-classe-ligne { padding: 4px 0; font-size: 14px; font-weight: 700; border-bottom: 1px solid var(--bord); }

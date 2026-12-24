@@ -206,7 +206,7 @@
     }
     // Admin Abuse : un oiseau de l'événement, pas encore dans ton casier (sinon des pièces)
     if (id === 'admin') {
-      const pool = A.BIRDS.filter((b) => b.need === 'event' && !isUnlocked(b, 'bird'));
+      const pool = A.BIRDS.filter((b) => b.need === 'event' && !b.concours && !isUnlocked(b, 'bird'));
       if (!pool.length) {
         credit(200);
         return { kind: 'dup', text: 'Tu as déjà tous les oiseaux Admin Abuse : +200 Flappo Money à la place.' };

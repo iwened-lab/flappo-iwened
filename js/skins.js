@@ -691,8 +691,8 @@
 
   // Les nouveaux oiseaux. need 'admin' : les créateurs l'ont d'office, les autres peuvent le trouver dans une boîte
   A.BIRDS.push(
-    { id: 'perenoel', name: 'Père Noël', r: 'ultra', need: 'event', price: 0, look: 'perenoel', coiffe: true, body: '#c98d62', belly: '#ffffff', wing: '#a8683f', tail: '#d62839' },
-    { id: 'lutin', name: 'Lutin', r: 'superrare', need: 'event', price: 0, look: 'lutin', coiffe: true, body: '#ffb27a', belly: '#ffd2ae', wing: '#86d29a', tail: '#1f8a3f', hair: '#6b4430' },
+    { id: 'perenoel', name: 'Père Noël', r: 'ultra', need: 'event', price: 0, look: 'perenoel', coiffe: true, concours: true, body: '#c98d62', belly: '#ffffff', wing: '#a8683f', tail: '#d62839' },
+    { id: 'lutin', name: 'Lutin', r: 'superrare', need: 'event', price: 0, look: 'lutin', coiffe: true, concours: true, body: '#ffb27a', belly: '#ffd2ae', wing: '#86d29a', tail: '#1f8a3f', hair: '#6b4430' },
     { id: 'iwened', name: 'Iwened', r: 'impossible', need: 'admin', price: 0, look: 'logo', img: 'assets/skin-iwened.png', body: '#22102f', belly: '#c026d3', wing: '#ffffff', tail: '#38bdf8', wing2: '#8be9ff' },
     { id: 'nono', name: 'D_nono44', r: 'impossible', need: 'admin', price: 0, look: 'logo', img: 'assets/skin-nono.png', body: '#1a0b0d', belly: '#ef233c', wing: '#ffffff', tail: '#ef233c', wing2: '#ff5d5d' },
     { id: 'voleur', name: 'Voleur', r: 'rare', need: 'none', price: 800, look: 'voleur', body: '#9aa0ad', belly: '#d7dbe3', wing: '#7b8190', tail: '#4b5063' },
