@@ -8,7 +8,7 @@
   const A = window.ARCADE, U = A.util;
   const $ = (id) => document.getElementById(id);
   const ROLES = { joueur: 'Joueur', modo: 'Modérateur', admin: 'Admin' };
-  const TYPES = { invitation: 'Invitation', argent: 'Argent', cosmetique: 'Skin ou objet', trophees: 'Trophées', gemmes: 'Gemmes', boites: 'Boîtes à ouvrir', x2_argent: 'Argent × 2', x2_trophees: 'Trophées × 2' };
+  const TYPES = { invitation: 'Invitation', argent: 'Argent', cosmetique: 'Skin ou objet', trophees: 'Trophées', gemmes: 'Gemmes', boites: 'Boîtes à ouvrir', boites_admin: 'Boîtes Admin', x2_argent: 'Argent × 2', x2_trophees: 'Trophées × 2' };
   const GROUPES = [['bird', 'Oiseaux', A.BIRDS], ['acc', 'Accessoires', A.ACCESSORIES], ['pipe', 'Tuyaux', A.PIPES], ['bg', 'Décors', A.BACKGROUNDS]];
   const ONGLETS = {
     admin: [['accueil', '🏠', 'Accueil'], ['joueurs', '👥', 'Joueurs'], ['codes', '🎁', 'Codes'], ['securite', '🛡️', 'Sécurité'], ['evenement', '⚡', 'Événement'], ['pc', '💻', 'Ce PC']],
@@ -309,12 +309,14 @@
       const gemmes = champ('Gemmes', { type: 'text', inputmode: 'numeric', maxlength: '10', autocomplete: 'off', placeholder: 'ex. 50' });
       const boites = champ('Boîtes à ouvrir', { type: 'text', inputmode: 'numeric', maxlength: '3', autocomplete: 'off', placeholder: 'ex. 3' });
       cadeaux.appendChild(gemmes.wrap);
+      const boitesAdmin = champ('Boîtes Admin (jamais au hasard, toujours Méga ou mieux)', { type: 'text', inputmode: 'numeric', maxlength: '3', autocomplete: 'off', placeholder: 'ex. 1' });
       cadeaux.appendChild(boites.wrap);
+      cadeaux.appendChild(boitesAdmin.wrap);
       cadeaux.appendChild(ligne(bouton('Donner gemmes et boîtes', () => {
-        const g = gemmes.input.value.trim() || '0', b = boites.input.value.trim() || '0';
-        if (!/^\d{1,10}$/.test(g) || !/^\d{1,3}$/.test(b) || (!Number(g) && !Number(b))) { message('Écris un nombre de gemmes ou de boîtes.', true); return; }
-        agir('/api/moderation/tresor', { pseudo: u.pseudo, gemmes: Number(g), boites: Number(b) },
-          (d) => u.pseudo + ' a maintenant ' + d.gemmes + ' gemmes et ' + d.boites + ' boîte(s).');
+        const g = gemmes.input.value.trim() || '0', b = boites.input.value.trim() || '0', ba = boitesAdmin.input.value.trim() || '0';
+        if (!/^\d{1,10}$/.test(g) || !/^\d{1,3}$/.test(b) || !/^\d{1,3}$/.test(ba) || (!Number(g) && !Number(b) && !Number(ba))) { message('Écris un nombre de gemmes ou de boîtes.', true); return; }
+        agir('/api/moderation/tresor', { pseudo: u.pseudo, gemmes: Number(g), boites: Number(b), boitesAdmin: Number(ba) },
+          (d) => u.pseudo + ' a maintenant ' + d.gemmes + ' gemmes, ' + d.boites + ' boîte(s) et ' + d.boitesAdmin + ' boîte(s) Admin.');
       })));
       const objet = champ('Skin ou objet', {}, 'select');
       remplirObjets(objet.input);
@@ -441,6 +443,7 @@
     if (type === 'trophees') return '+' + valeur + ' trophées';
     if (type === 'gemmes') return '+' + valeur + ' gemmes';
     if (type === 'boites') return '+' + valeur + ' boîte(s)';
+    if (type === 'boites_admin') return '+' + valeur + ' boîte(s) Admin';
     if (type === 'x2_argent' || type === 'x2_trophees') return valeur + ' min';
     const [kind, id] = String(valeur).split(':');
     const g = GROUPES.find((x) => x[0] === kind);

@@ -33,6 +33,7 @@
     if (rec.type === 'trophees') return { kind: 'trophees', texte: '+' + nombre(v) + ' trophée' + (Number(v) > 1 ? 's' : '') };
     if (rec.type === 'gemmes') return { kind: 'gemmes', texte: '+' + nombre(v) + ' gemme' + (Number(v) > 1 ? 's' : '') };
     if (rec.type === 'boites') return { kind: 'boites', texte: '+' + nombre(v) + ' boîte' + (Number(v) > 1 ? 's' : '') + ' à ouvrir' };
+    if (rec.type === 'boites_admin') return { kind: 'boitesAdmin', texte: '+' + nombre(v) + ' boîte' + (Number(v) > 1 ? 's' : '') + ' Admin à ouvrir' };
     if (rec.type === 'boost') return { kind: 'boost', texte: 'Argent × 2 pendant ' + nombre(v) + ' minutes' };
     if (rec.type === 'cosmetique') {
       const i = v.indexOf(':');
@@ -59,7 +60,7 @@
       // ce que l'admin s'envoie à lui-même : un simple message suffit
       if (rec.par === monPseudo) { dire('Reçu : ' + ligne.texte); continue; }
       // les codes, les paliers et les boîtes ont déjà leur propre message à l'écran
-      if (rec.par === 'Code' || rec.par === 'Trophées' || rec.par === 'Boîte') continue;
+      if (rec.par === 'Code' || rec.par === 'Trophées' || rec.par === 'Boîte' || rec.par === 'Boîte Admin') continue;
       const titre = titreDe(rec.par);
       if (!lots.has(titre)) lots.set(titre, []);
       lots.get(titre).push(ligne);
@@ -117,6 +118,12 @@
       window.Effets.gemme(g, 46, 80, 22);
       window.Effets.gemme(g, 102, 84, 20);
       window.Effets.gemme(g, 72, 52, 34);
+    } else if (ligne.kind === 'boitesAdmin') {
+      const im = new Image();
+      const peindre = () => g.drawImage(im, 72 - 62 * im.naturalWidth / im.naturalHeight, 4, 124 * im.naturalWidth / im.naturalHeight, 124);
+      im.onload = peindre;
+      im.src = 'assets/boite-admin.png';
+      if (im.complete && im.naturalWidth) peindre();
     } else if (ligne.kind === 'boites') {
       window.Effets.boite(g, 72, 70, 46, '#a855f7', 0);
     } else if (ligne.kind === 'argent') {

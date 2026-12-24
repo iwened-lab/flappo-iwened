@@ -169,3 +169,11 @@ html.calm .annonce, html.calm .ouverture-rarete { animation: none; }
 @media (max-width: 420px) {
   .pill-gems { font-size: 14px; padding: 0 7px 0 4px; }
 }
+
+/* La boîte Admin : violette, avec une couronne, ne se gagne jamais */
+.boite-admin-carte { margin: 6px auto 14px; padding: 14px 12px 16px; max-width: 360px; text-align: center; border-radius: 22px; background: radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.28), rgba(168, 85, 247, 0.06) 70%); border: 2px solid rgba(251, 191, 36, 0.7); box-shadow: 0 0 26px rgba(168, 85, 247, 0.35); }
+.boite-admin-carte h3 { margin: 4px 0 2px; font-size: 20px; }
+.boite-admin-img { display: block; width: min(70%, 220px); height: auto; margin: 0 auto; cursor: pointer; animation: boiteAdminSaut 1.6s ease-in-out infinite; filter: drop-shadow(0 8px 14px rgba(88, 28, 135, 0.55)); }
+.boite-admin-go { background: linear-gradient(180deg, #a855f7, #6d28d9); color: #fff; }
+@keyframes boiteAdminSaut { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px) rotate(-1.5deg); } }
+@media (prefers-reduced-motion: reduce) { .boite-admin-img { animation: none; } }

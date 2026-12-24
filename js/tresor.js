@@ -69,6 +69,10 @@
   // ---------- Ce qu'on a ----------
   const solde = () => (etat ? etat.gemmes : resume ? resume.gemmes : 0);
   const boites = () => (etat ? etat.boites : resume ? resume.boites : 0);
+  const boitesAdmin = () => (etat ? etat.boitesAdmin || 0 : resume ? resume.boitesAdmin || 0 : 0);
+  // L'image de la boîte Admin (dessinée par le cousin du créateur)
+  const imageAdmin = new Image();
+  imageAdmin.src = 'assets/boite-admin.png';
 
   function lireCache() {
     cache = { niveaux: {}, animations: [] };
@@ -84,7 +88,7 @@
   }
   function recevoir(donnees) {
     etat = donnees;
-    resume = { gemmes: donnees.gemmes, boites: donnees.boites };
+    resume = { gemmes: donnees.gemmes, boites: donnees.boites, boitesAdmin: donnees.boitesAdmin || 0 };
     ecrireCache();
     majAffichage();
   }
@@ -97,8 +101,8 @@
   // La lecture en direct donne les totaux : s'ils ont changé (cadeau, quête), on relit tout
   function resumer(t) {
     if (!t || !connecte()) return;
-    const change = !resume || resume.gemmes !== t.gemmes || resume.boites !== t.boites;
-    resume = { gemmes: t.gemmes, boites: t.boites };
+    const change = !resume || resume.gemmes !== t.gemmes || resume.boites !== t.boites || (resume.boitesAdmin || 0) !== (t.boitesAdmin || 0);
+    resume = { gemmes: t.gemmes, boites: t.boites, boitesAdmin: t.boitesAdmin || 0 };
     if (change) {
       majAffichage();
       rafraichir();
@@ -121,7 +125,7 @@
     }
     const badge = $('boitesBadge');
     if (badge) {
-      const n = connecte() && resume ? boites() : 0;
+      const n = connecte() && resume ? boites() + boitesAdmin() : 0;
       badge.textContent = n > 99 ? '99+' : String(n);
       badge.classList.toggle('hidden', !n);
     }
@@ -198,6 +202,20 @@
     if (!connecte()) { sansCompte(corps, 'Connecte-toi à ton compte pour gagner des boîtes et des gemmes.'); return; }
     if (!etat) { corps.appendChild(el('p', 'muted', 'Chargement…')); return; }
 
+    if (etat.boitesAdmin > 0) {
+      // la boîte Admin : jamais au hasard, toujours Méga ou mieux
+      const carteAdmin = el('div', 'boite-admin-carte');
+      const photo = el('img', 'boite-admin-img');
+      photo.src = 'assets/boite-admin.png';
+      photo.alt = 'Boîte Admin';
+      photo.draggable = false;
+      photo.addEventListener('click', () => ouvrirUne(true));
+      carteAdmin.append(photo);
+      carteAdmin.append(el('h3', '', nombre(etat.boitesAdmin) + (etat.boitesAdmin > 1 ? ' boîtes Admin' : ' boîte Admin')));
+      carteAdmin.append(el('p', 'muted', 'Offerte par un admin. Toujours Méga ou mieux : ' + [['mega', 'Méga'], ['legendaire', 'Légendaire'], ['mythique', 'Mythique'], ['ultime', 'Ultime']].map((r) => r[1] + ' ' + String((etat.chancesAdmin || {})[r[0]] || 0).replace('.', ',') + ' %').join(' · ') + '.'));
+      carteAdmin.append(bouton('OUVRIR UNE BOÎTE ADMIN', 'play boite-go boite-admin-go', () => ouvrirUne(true)));
+      corps.appendChild(carteAdmin);
+    }
     const tete = el('div', 'tresor-tete');
     const g = el('b', '', nombre(etat.gemmes) + ' ');
     g.appendChild(iconeGemme(22));
@@ -228,6 +246,7 @@
     if (offertes.children.length) corps.appendChild(offertes);
 
     corps.appendChild(el('p', 'muted boites-aide', 'Pour avoir des boîtes : finis des quêtes (1 boîte, ou 2 pour une quête de la semaine), prends la boîte du jour, ou utilise un code.'));
+    corps.appendChild(el('p', 'muted boites-aide', 'Les boîtes Admin (violettes, avec une couronne) ne se gagnent pas : seuls les admins peuvent en donner.'));
 
     corps.appendChild(el('h3', 'odds-title', 'Les chances exactes' + (etat.chance > 1 ? ' (chance × ' + etat.chance + ')' : '')));
     const liste = el('div', 'boites-chances');
@@ -252,18 +271,19 @@
   }
 
   // Le serveur tire au sort d'abord ; les trois tapes ne font que dévoiler la rareté
-  async function ouvrirUne() {
-    if (occupe || !etat || !etat.boites) return;
+  async function ouvrirUne(admin) {
+    admin = admin === true;
+    if (occupe || !etat || !(admin ? etat.boitesAdmin : etat.boites)) return;
     occupe = true;
     message = '';
-    const r = await api('POST', '/api/boites/ouvrir', {});
+    const r = await api('POST', admin ? '/api/boites/admin' : '/api/boites/ouvrir', {});
     if (r.status !== 200) {
       occupe = false;
       message = r.data.erreur || 'Impossible pour l’instant.';
       rafraichir();
       return;
     }
-    montrerOuverture(r.data);
+    montrerOuverture(r.data, admin);
   }
 
   function nomDuGain(gain) {
@@ -352,11 +372,12 @@
     requestAnimationFrame(image);
   }
 
-  function montrerOuverture(data) {
+  function montrerOuverture(data, admin) {
     const final = Math.max(0, RARETES.findIndex((x) => x.id === data.rarete));
+    const depart = admin ? 2 : 0;                 // une boîte Admin commence déjà en violet (Épique)
     const fond = el('div', 'cadeau-fond ouverture');
     const carte = el('section', 'ouverture-carte');
-    const titre = el('h2', '', 'Tape la boîte !');
+    const titre = el('h2', '', admin ? 'Tape la boîte Admin !' : 'Tape la boîte !');
     const scene = toile(360, 340, 'ouverture-scene');
     const ctx = scene.getContext('2d');
     const aide = el('p', 'ouverture-aide', 'Encore 3 tapes');
@@ -365,7 +386,7 @@
     document.body.appendChild(fond);
 
     let tapes = 0, secousse = 0, flash = 0, mieux = 0, envol = 0, fini = false, ouvre = false;
-    let montre = RARETES[0];
+    let montre = RARETES[depart];
     let bouts = [];
     const eclater = (n, couleur, force) => {
       for (let i = 0; i < n; i++) {
@@ -426,7 +447,22 @@
       ctx.translate(180, 214);
       ctx.rotate(angle);
       ctx.scale(1 + ecrase - respire, 1 - ecrase + respire);
-      E.boite(ctx, 0, 0, 76 + tapes * 7, montre.couleur, envol);
+      if (admin && imageAdmin.complete && imageAdmin.naturalWidth) {
+        // l'image du cousin : le couvercle (avec le nœud) s'envole, le corps reste
+        const hh = 205 + tapes * 14, ww = hh * imageAdmin.naturalWidth / imageAdmin.naturalHeight;
+        const coupe = Math.round(imageAdmin.naturalHeight * 0.45);
+        const bas = imageAdmin.naturalHeight - coupe;
+        const kk = hh / imageAdmin.naturalHeight;
+        ctx.drawImage(imageAdmin, 0, coupe, imageAdmin.naturalWidth, bas, -ww / 2, -hh * 0.62 + coupe * kk, ww, bas * kk);
+        ctx.save();
+        ctx.translate(0, -envol * 150);
+        ctx.rotate(envol * -0.35);
+        ctx.globalAlpha = Math.max(0, 1 - envol * 0.8);
+        ctx.drawImage(imageAdmin, 0, 0, imageAdmin.naturalWidth, coupe, -ww / 2, -hh * 0.62, ww, coupe * kk);
+        ctx.restore();
+      } else {
+        E.boite(ctx, 0, 0, 76 + tapes * 7, montre.couleur, envol);
+      }
       ctx.restore();
       // les éclats
       for (const b of bouts) {
@@ -484,8 +520,9 @@
         if (data.gain.type === 'trophees' && window.Quetes) window.Quetes.rafraichir();
         dessinerSiOuvert();
       };
-      if (data.etat.boites > 0) {
-        carte.appendChild(bouton('OUVRIR LA SUIVANTE (' + data.etat.boites + ')', 'cadeau-ok', async () => { await suite(); ouvrirUne(); }));
+      const restantes = admin ? data.etat.boitesAdmin : data.etat.boites;
+      if (restantes > 0) {
+        carte.appendChild(bouton('OUVRIR LA SUIVANTE (' + restantes + ')', 'cadeau-ok', async () => { await suite(); ouvrirUne(admin); }));
         carte.appendChild(bouton('Fermer', 'cadeau-non', suite));
       } else {
         carte.appendChild(bouton('Super !', 'cadeau-ok', suite));
@@ -498,7 +535,7 @@
       tapes++;
       secousse = 1;
       const avantTape = montre;
-      montre = RARETES[Math.min(final, Math.ceil(final * tapes / 3))];
+      montre = RARETES[Math.min(final, depart + Math.ceil((final - depart) * tapes / 3))];
       const teinte = montre.rayons || montre.couleur;
       eclater(16 + tapes * 8, teinte, 190 + tapes * 40);
       if (montre !== avantTape) { mieux = 1; flash = 0.55; eclater(26, teinte, 320); }
