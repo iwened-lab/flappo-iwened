@@ -34,7 +34,7 @@
   <!-- Politique de sécurité : la page ne charge que ses propres fichiers, et ne parle qu'à l'API du jeu -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://flappo-api.iwen-mahe-bzh.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <link rel="stylesheet" href="css/style.css?v=13">
+  <link rel="stylesheet" href="css/style.css?v=15">
   <link rel="stylesheet" href="css/admin.css?v=6">
   <link rel="stylesheet" href="css/codes.css?v=1">
   <link rel="stylesheet" href="css/intro.css?v=1">
@@ -63,25 +63,55 @@
   <div id="home" class="screen">
     <section class="panel" aria-label="Accueil">
       <img class="logo" src="assets/logo.svg" alt="Flappo Iwened">
-      <button id="btnPlay" class="play" type="button">JOUER</button>
+      <button id="btnPlay" class="play" type="button"><span class="play-main">JOUER</span><small id="playSub">Touche l’écran pour faire voler l’oiseau</small></button>
+      <div id="bienvenue" class="bienvenue hidden" role="region" aria-label="Bienvenue">
+        <b class="bv-titre">Bienvenue ! Voici comment ça marche</b>
+        <ol class="bv-liste">
+          <li><span>1</span><div><b>Joue.</b> Appuie sur JOUER, puis touche l’écran pour battre des ailes.</div></li>
+          <li><span>2</span><div><b>Gagne des pièces.</b> Chaque partie te rapporte de la Flappo Money.</div></li>
+          <li><span>3</span><div><b>Débloque des oiseaux.</b> Boîtes, roue, boutique… et crée un compte pour tout garder.</div></li>
+        </ol>
+        <div class="bv-boutons">
+          <button id="bvOk" class="bv-ok" type="button">Compris !</button>
+          <button id="bvCompte" class="bv-compte" type="button">Créer un compte</button>
+        </div>
+      </div>
       <p id="evenement" class="evt hidden" role="status"></p>
       <button id="feteBtn" class="fete-btn hidden" type="button"></button>
       <button id="feteChapeauBtn" class="fete-btn hidden" type="button"></button>
       <button id="trophyCard" class="trophy-card" type="button" aria-label="Chemin des trophées"></button>
-      <div class="diff">
-        <div class="diff-head"><span>Difficulté de Flappo</span><b id="diffName">Dur</b></div>
+      <details class="diff">
+        <summary class="diff-head"><span>Difficulté de Flappo</span><b id="diffName">Dur</b></summary>
         <input id="diffRange" type="range" min="0" max="3" step="1" value="2" aria-label="Difficulté de Flappo">
         <div class="diff-marks"><span>Facile</span><span>Moyen</span><span>Dur</span><span>Extrême</span></div>
-      </div>
-      <div id="tiles" class="tiles"></div>
-      <p class="muted" style="margin: 14px 0 0; line-height: 1.5">Flappo Iwened est un Flappy Bird en dessin animé créé par <a href="https://www.youtube.com/@IWENED" target="_blank" rel="noopener">IWENED</a>, avec des petits jeux (Tour parfaite, Bulles, Trancher, Snake, Casse-briques, Morpion, Attrape-oiseaux) et une calculatrice secrète. Il se joue directement dans le navigateur, sans installation.</p>
+      </details>
+      <div id="tiles" class="tiles-wrap"></div>
+      <details class="apropos">
+        <summary>À propos de Flappo Iwened</summary>
+        <p class="muted">Flappo Iwened est un Flappy Bird en dessin animé créé par <a href="https://www.youtube.com/@IWENED" target="_blank" rel="noopener">IWENED</a>, avec des petits jeux (Tour parfaite, Bulles, Trancher, Snake, Casse-briques, Morpion, Attrape-oiseaux, Bird Blast, Bird Climb, Mémo) et une calculatrice secrète. Il se joue directement dans le navigateur, sans installation.</p>
+      </details>
       <div class="foot">
         <label class="check"><input type="checkbox" id="lowPower"> Mode léger</label>
         <label class="check"><input type="checkbox" id="soundOn"> Son</label>
+        <button id="btnAideHome" class="link" type="button">Comment jouer ?</button>
         <button id="btnFull" class="link" type="button">Plein écran</button>
       </div>
     </section>
   </div>
+
+  <!-- Rideau très court quand on entre dans un jeu ou qu'on en sort : le changement paraît doux -->
+  <div id="transi" class="transi" aria-hidden="true"></div>
+
+  <!-- Aide d'un jeu : s'ouvre à la première partie, et avec le bouton ? pendant une partie (le jeu est en pause) -->
+  <div id="aide" class="aide hidden" role="dialog" aria-label="Comment jouer">
+    <section class="panel small aide-carte">
+      <div id="aideIco" class="aide-ico"></div>
+      <h2 id="aideTitre"></h2>
+      <p id="aideTexte"></p>
+      <button id="aideOk" class="play" type="button">C’EST PARTI !</button>
+    </section>
+  </div>
+  <button id="btnAide" class="gohome aide-btn hidden" type="button" aria-label="Comment jouer" title="Comment jouer ?">?</button>
 
   <!-- Pendant une partie : un seul bouton, pour revenir à l'accueil -->
   <button id="btnHome" class="gohome hidden" type="button" aria-label="Accueil" title="Accueil"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12.2 12 4l9 8.2Z" fill="#ff5d5d" stroke="#2d2a3e" stroke-width="1.6" stroke-linejoin="round"/><rect x="5.5" y="11" width="13" height="9.5" rx="1" fill="#fff7c2" stroke="#2d2a3e" stroke-width="1.6"/><rect x="10" y="14" width="4" height="6.5" rx="0.8" fill="#4cc9f0" stroke="#2d2a3e" stroke-width="1.4"/></svg></button>
@@ -359,7 +389,7 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="js/core.js?v=12"></script>
+  <script src="js/core.js?v=13"></script>
   <script src="js/skins.js?v=5"></script>
   <script src="js/fete.js?v=3"></script>
   <script src="js/sound.js"></script>
@@ -376,8 +406,10 @@
   <script src="js/breakout.js?v=2"></script>
   <script src="js/morpion.js?v=2"></script>
   <script src="js/attrape.js?v=1"></script>
-  <script src="js/noel.js?v=1"></script>
-  <script src="js/paires.js?v=1"></script>
+  <script src="js/noel.js?v=2"></script>
+  <script src="js/blast.js?v=3"></script>
+  <script src="js/grimpe.js?v=2"></script>
+  <script src="js/memo.js?v=1"></script>
   <script src="js/config.js"></script>
   <script src="js/compte.js?v=14"></script>
   <script src="js/fusionia.js?v=2"></script>
@@ -390,6 +422,6 @@
   <script src="js/discussion.js?v=1"></script>
   <script src="js/admin.js?v=10"></script>
   <script src="js/tresor.js?v=7"></script>
-  <script src="js/app.js?v=17"></script>
+  <script src="js/app.js?v=18"></script>
 </body>
 </html>

@@ -19,7 +19,8 @@
     home: $('home'), calc: $('calc'), atelier: $('atelier'), shop: $('shop'), wheel: $('wheel'), admin: $('admin'), compte: $('compte'), joueurs: $('joueurs'), quetes: $('quetes'), codes: $('codes'), boites: $('boites'), style: $('style'), discussion: $('discussion'), toast: $('toast'),
     tiles: $('tiles'), play: $('btnPlay'), goHome: $('btnHome'), full: $('btnFull'),
     lowPower: $('lowPower'), calcExpr: $('calcExpr'), calcOut: $('calcOut'), calcKeys: $('calcKeys'),
-    pill: $('moneyPill'), pillAmount: $('pillAmount'), pillBoost: $('pillBoost'), pillCoin: $('pillCoin'), sound: $('soundOn')
+    pill: $('moneyPill'), pillAmount: $('pillAmount'), pillBoost: $('pillBoost'), pillCoin: $('pillCoin'), sound: $('soundOn'),
+    transi: $('transi'), aide: $('aide'), aideIco: $('aideIco'), aideTitre: $('aideTitre'), aideTexte: $('aideTexte'), aideOk: $('aideOk'), btnAide: $('btnAide'), bienvenue: $('bienvenue')
   };
   let shopTile = null;
   let adminTile = null;
@@ -64,7 +65,11 @@
     // oiseaux créés par fusion (objets complets, recalculés une fois pour toutes)
     fusions: [].concat(store.get('flappo.fusions', [])),
     // « Mon style » : animations équipées et réglages (les achats eux-mêmes sont gardés par le serveur)
-    anim: store.get('flappo.anim', {}) || {}
+    anim: store.get('flappo.anim', {}) || {},
+    // jeux déjà lancés (pour le « Nouveau » et le record), aides déjà lues, carte de bienvenue fermée
+    vus: [].concat(store.get('flappo.vus', [])),
+    aide: [].concat(store.get('flappo.aide', [])),
+    bienvenue: !!store.get('flappo.bienvenue', false)
   };
 
   // Meilleurs scores gardés en mémoire
@@ -450,9 +455,26 @@
   }
 
   // ---------- Taille : le jeu remplit la fenêtre, à la résolution réelle de l'écran ----------
+  // Résolution maximale, propre à cet appareil (pas dans la sauvegarde en ligne) : elle baisse toute seule si le jeu rame
+  let dprMax = Number(localStorage.getItem('qualite.dprmax')) || 2;
   function dpr() {
     // Le mode léger reste à 1 : moins de pixels à dessiner sur les PC lents
-    return prefs.lowPower ? 1 : Math.min(2, window.devicePixelRatio || 1);
+    return prefs.lowPower ? 1 : Math.min(dprMax, window.devicePixelRatio || 1);
+  }
+  let qSomme = 0, qN = -60;                 // les 60 premières images d'une partie ne comptent pas
+  function surveillerFluidite(ms) {
+    if (prefs.lowPower || ms > 100) return;
+    if (qN < 0) { qN++; return; }
+    qSomme += ms;
+    qN++;
+    if (qN < 150) return;
+    const moyenne = qSomme / qN;
+    qSomme = 0; qN = 0;
+    if (moyenne > 24 && dprMax > 1 && (window.devicePixelRatio || 1) > 1) {      // moins de 40 images par seconde
+      dprMax = dprMax > 1.5 ? 1.5 : 1;
+      try { localStorage.setItem('qualite.dprmax', String(dprMax)); } catch (e) { /* ignoré */ }
+      layout();
+    }
   }
 
   function layout() {
@@ -485,24 +507,27 @@
   let needRedraw = true;
   let liveT = 0;
 
+  const ECRANS = { home: el.home, calc: el.calc, atelier: el.atelier, shop: el.shop, wheel: el.wheel, admin: el.admin, compte: el.compte, joueurs: el.joueurs, quetes: el.quetes, codes: el.codes, boites: el.boites, style: el.style, discussion: el.discussion };
   function setMode(m) {
+    const avant = mode;
     mode = m;
-    el.home.classList.toggle('hidden', m !== 'home');
+    for (const nom in ECRANS) {
+      const n = ECRANS[nom];
+      clearTimeout(n._sortie);
+      if (nom === m) { n.classList.remove('hidden', 'sortie'); continue; }
+      if (n.classList.contains('hidden')) continue;
+      if (U.motion && avant === nom) {          // la fenêtre qu'on quitte se ferme en douceur
+        n.classList.add('sortie');
+        n._sortie = setTimeout(() => { n.classList.add('hidden'); n.classList.remove('sortie'); }, 160);
+      } else {
+        n.classList.add('hidden');
+        n.classList.remove('sortie');
+      }
+    }
     const pastilleTrophees = document.getElementById('trophyPill');
     if (pastilleTrophees) pastilleTrophees.classList.toggle('hidden', m !== 'home');
-    el.calc.classList.toggle('hidden', m !== 'calc');
-    el.atelier.classList.toggle('hidden', m !== 'atelier');
-    el.shop.classList.toggle('hidden', m !== 'shop');
-    el.wheel.classList.toggle('hidden', m !== 'wheel');
-    el.admin.classList.toggle('hidden', m !== 'admin');
-    el.compte.classList.toggle('hidden', m !== 'compte');
-    el.joueurs.classList.toggle('hidden', m !== 'joueurs');
-    el.quetes.classList.toggle('hidden', m !== 'quetes');
-    el.codes.classList.toggle('hidden', m !== 'codes');
-    el.boites.classList.toggle('hidden', m !== 'boites');
-    el.style.classList.toggle('hidden', m !== 'style');
-    el.discussion.classList.toggle('hidden', m !== 'discussion');
     el.goHome.classList.toggle('hidden', m !== 'game');
+    el.btnAide.classList.toggle('hidden', m !== 'game');
     needRedraw = true;
   }
 
@@ -512,15 +537,73 @@
     acc = 0;
   }
 
+  // Un rideau très court cache le changement d'écran quand on entre dans un jeu ou qu'on en sort
+  function voile() {
+    if (!U.motion || !el.transi) return;
+    el.transi.classList.remove('on');
+    void el.transi.offsetWidth;                // relance l'animation
+    el.transi.classList.add('on');
+  }
+
+  // Comment jouer : une phrase ou deux par jeu, montrée à la première partie (le jeu attend) et avec le bouton ?
+  const AIDE = {
+    flappo: 'Touche l’écran (ou la barre espace) pour battre des ailes. Passe entre les tuyaux sans les toucher : chaque tuyau passé fait un point.',
+    tour: 'Touche l’écran pour poser le bloc qui glisse. Pose-le pile sur la tour : ce qui dépasse est coupé !',
+    bulles: 'Touche les bulles pour les éclater avant qu’elles ne s’échappent.',
+    trancher: 'Glisse ton doigt (ou la souris) pour couper les fruits avant qu’ils ne retombent.',
+    snake: 'Glisse (ou utilise les flèches) pour diriger le serpent. Mange les pommes, mais ne te mords pas la queue !',
+    breakout: 'Glisse pour déplacer la raquette. Fais rebondir la balle pour casser toutes les briques.',
+    morpion: 'Touche une case pour poser ton signe. Aligne trois signes avant l’ordinateur.',
+    attrape: 'Glisse pour déplacer le filet. Attrape les oiseaux qui tombent et évite les bombes.',
+    tournee: 'Touche l’écran pour lâcher un cadeau dans les cheminées. Si tu en rates trop, c’est fini.',
+    neige: 'Touche les bonhommes de neige qui sortent des trous. Pas les lutins !',
+    blast: 'Glisse pour déplacer ton oiseau : il crache tout seul des petits oiseaux. Éclate les gros oiseaux avant qu’ils ne te touchent. Le nombre dessus, c’est le nombre de tirs qu’il faut.',
+    grimpe: 'Tiens le côté droit de l’écran pour accélérer, le côté gauche pour freiner. Ramasse l’essence et les pièces, et ne te retourne pas !',
+    memo: 'Touche deux cartes pour les retourner. Retrouve toutes les paires avec le moins de coups possible.'
+  };
+  let aideOuverte = false, jeuAide = null, metaCourante = null;
+  function ouvrirAide(meta) {
+    jeuAide = meta.id;
+    el.aideIco.innerHTML = U.icon(meta.icon || 'bird');
+    el.aideTitre.textContent = meta.name;
+    el.aideTexte.textContent = AIDE[meta.id] || meta.desc || '';
+    el.aide.classList.remove('hidden');
+    aideOuverte = true;
+    needRedraw = true;
+  }
+  function fermerAide() {
+    if (!aideOuverte) return;
+    aideOuverte = false;
+    el.aide.classList.add('hidden');
+    if (jeuAide && !prefs.aide.includes(jeuAide)) { prefs.aide.push(jeuAide); store.set('flappo.aide', prefs.aide); }
+  }
+
+  // La carte de bienvenue (nouveaux joueurs) se ferme dès qu'on a compris, ou qu'on a lancé une partie
+  function finBienvenue() {
+    el.bienvenue.classList.add('hidden');
+    if (!prefs.bienvenue) { prefs.bienvenue = true; store.set('flappo.bienvenue', true); }
+  }
+
   // L'accueil montre une scène calme (l'oiseau qui flotte) derrière le panneau
   function showHome() {
+    const venait = mode === 'game';
+    fermerAide();
     startScene(FLAPPO);
     setMode('home');
+    if (venait) voile();
+    majTuiles();
   }
 
   function startGame(meta) {
+    const venait = mode !== 'game';
+    metaCourante = meta;
     startScene(meta);
     setMode('game');
+    if (venait) voile();
+    qSomme = 0; qN = -60;
+    if (!prefs.vus.includes(meta.id)) { prefs.vus.push(meta.id); store.set('flappo.vus', prefs.vus); }
+    if (!prefs.bienvenue) finBienvenue();
+    if (!prefs.aide.includes(meta.id)) ouvrirAide(meta); else fermerAide();
   }
 
   function openSheet(name) {
@@ -540,8 +623,10 @@
   }
 
   // Les boutons de l'accueil
+  let tuileN = 0;
   function tile(icon, name, onClick) {
     const b = document.createElement('button');
+    b.style.setProperty('--i', String(Math.min(tuileN++, 26)));          // pour l'arrivée des boutons, l'un après l'autre
     b.type = 'button';
     b.className = 'tile';
     b.innerHTML = '<span class="ico">' + icon + '</span><span class="name">' + name + '</span>';
@@ -549,40 +634,85 @@
     return b;
   }
 
+  // L'accueil est rangé en rubriques : ce qui sert à jouer, à gagner, à changer d'oiseau, à parler aux autres
+  const NOUVEAUX = ['blast', 'grimpe'];
+  let tuilesJeux = [];
+  function groupe(titre, legende, classe) {
+    const sec = document.createElement('section');
+    sec.className = 'sec ' + classe;
+    const tete = document.createElement('div');
+    tete.className = 'sec-tete';
+    const b = document.createElement('b'), l = document.createElement('span');
+    b.textContent = titre;
+    l.textContent = legende;
+    tete.appendChild(b);
+    tete.appendChild(l);
+    const grille = document.createElement('div');
+    grille.className = 'tiles';
+    sec.appendChild(tete);
+    sec.appendChild(grille);
+    el.tiles.appendChild(sec);
+    return grille;
+  }
+  // Sous le nom d'un jeu : ton record, ou « À essayer » s'il est encore neuf
+  function majTuiles() {
+    for (const x of tuilesJeux) {
+      const m = bestOf(x.g.id), vu = prefs.vus.includes(x.g.id);
+      x.sub.textContent = m > 0 ? 'Record ' + fmt(m) : vu ? 'Jouer' : 'À essayer';
+      x.t.classList.toggle('nouveau', NOUVEAUX.includes(x.g.id) && !vu);
+    }
+    const ps = $('playSub'), rec = bestOf('flappo');
+    if (ps) ps.textContent = rec > 0 ? 'Ton record : ' + fmt(rec) : 'Touche l’écran pour faire voler l’oiseau';
+  }
+
   function buildTiles() {
     el.tiles.innerHTML = '';
+    tuilesJeux = [];
+    tuileN = 0;
+    const jeux = groupe('Jeux', 'Chaque partie rapporte des pièces', 'sec-jeux');
     for (const g of A.games) {
       if (g.id === 'flappo') continue;
-      el.tiles.appendChild(tile(U.icon(g.icon), g.name, () => startGame(g)));
+      const t = tile(U.icon(g.icon), g.name, () => startGame(g));
+      t.title = g.desc || g.name;
+      const sub = document.createElement('span');
+      sub.className = 'sub';
+      t.appendChild(sub);
+      tuilesJeux.push({ g: g, t: t, sub: sub });
+      jeux.appendChild(t);
     }
-    // les boîtes à ouvrir (avec leur nombre) et la personnalisation de l'oiseau
+    // les boîtes à ouvrir (avec leur nombre), la roue, les trophées et les codes
+    const gains = groupe('Récompenses', 'Boîtes, roue, trophées et codes', 'sec-gains');
     const boites = tile(U.icon('box'), 'Boîtes', () => openSheet('boites'));
     const badge = document.createElement('span');
     badge.id = 'boitesBadge';
     badge.className = 'tile-badge hidden';
     boites.appendChild(badge);
-    el.tiles.appendChild(boites);
-    el.tiles.appendChild(tile(U.icon('sparkle'), 'Mon style', () => openSheet('style')));
-    el.tiles.appendChild(tile(U.icon('calc'), 'Calculatrice', () => openSheet('calc')));
-    el.tiles.appendChild(tile(U.icon('wheel'), 'Roue', () => openSheet('wheel')));
-    // le casier (ce que tu as) est toujours là ; la boutique ne s'ouvre qu'avec le premier code
-    el.tiles.appendChild(tile(U.icon('drawer'), 'Casier', () => openSheet('atelier')));
-    shopTile = tile(U.icon('cart'), 'Boutique', () => openSheet('shop'));
-    el.tiles.appendChild(shopTile);
-    joueursTile = tile(U.icon('people'), 'Joueurs', () => openSheet('joueurs'));
-    el.tiles.appendChild(joueursTile);
-    discussionTile = tile(U.icon('chat'), 'Discussion', () => openSheet('discussion'));
-    el.tiles.appendChild(discussionTile);
-    if (window.Discussion) window.Discussion.brancher(discussionTile);
+    gains.appendChild(boites);
+    gains.appendChild(tile(U.icon('wheel'), 'Roue', () => openSheet('wheel')));
     quetesTile = tile(U.icon('trophy'), 'Trophées', () => openSheet('quetes'));
-    el.tiles.appendChild(quetesTile);
-    el.tiles.appendChild(tile(U.icon('gift'), 'Codes', () => openSheet('codes')));
-    el.tiles.appendChild(tile(U.icon('user'), 'Compte', () => openSheet('compte')));
+    gains.appendChild(quetesTile);
+    gains.appendChild(tile(U.icon('gift'), 'Codes', () => openSheet('codes')));
+    // ton oiseau : le style, le casier (ce que tu as), la boutique (ouverte avec un compte ou le premier code)
+    const oiseau = groupe('Mon oiseau', 'Change son look', 'sec-oiseau');
+    oiseau.appendChild(tile(U.icon('sparkle'), 'Mon style', () => openSheet('style')));
+    oiseau.appendChild(tile(U.icon('drawer'), 'Casier', () => openSheet('atelier')));
+    shopTile = tile(U.icon('cart'), 'Boutique', () => openSheet('shop'));
+    oiseau.appendChild(shopTile);
+    const social = groupe('Communauté', 'Les autres joueurs et ton compte', 'sec-social');
+    joueursTile = tile(U.icon('people'), 'Joueurs', () => openSheet('joueurs'));
+    social.appendChild(joueursTile);
+    discussionTile = tile(U.icon('chat'), 'Discussion', () => openSheet('discussion'));
+    social.appendChild(discussionTile);
+    if (window.Discussion) window.Discussion.brancher(discussionTile);
+    social.appendChild(tile(U.icon('user'), 'Compte', () => openSheet('compte')));
+    const outils = groupe('Outils', '', 'sec-outils');
+    outils.appendChild(tile(U.icon('calc'), 'Calculatrice', () => openSheet('calc')));
     // le bouton Admin n'apparaît que pour le compte admin
     adminTile = tile(ICON_ADMIN, 'Admin', () => openSheet('admin'));
-    el.tiles.appendChild(adminTile);
+    outils.appendChild(adminTile);
     refreshAdminTile();
     refreshTuilesCompte();
+    majTuiles();
   }
 
   // La Boutique : ouverte à tous les comptes connectés, et à ceux qui ont tapé le premier code (sans compte).
@@ -671,6 +801,7 @@
   function frame(ts) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, Math.max(0, (ts - last) / 1000));
+    if (mode === 'game' && !aideOuverte && !document.hidden) surveillerFluidite(ts - last);
     last = ts;
     if (!current) return;
 
@@ -686,10 +817,12 @@
         return;
       }
     } else {
-      acc += dt;
-      while (acc >= STEP) {
-        current.update(STEP);
-        acc -= STEP;
+      if (!aideOuverte) {                // l'aide est ouverte : le jeu attend
+        acc += dt;
+        while (acc >= STEP) {
+          current.update(STEP);
+          acc -= STEP;
+        }
       }
       frames++;
       if (prefs.lowPower && frames % 2 === 1) return;
@@ -708,13 +841,13 @@
   canvas.addEventListener('pointerdown', (e) => {
     // Toucher le fond pendant l'accueil lance Flappo
     if (mode === 'home') startGame(FLAPPO);
-    if (mode !== 'game' || !current) return;
+    if (mode !== 'game' || !current || aideOuverte) return;
     e.preventDefault();
     const p = toGame(e);
     if (current.onDown) current.onDown(p.x, p.y);
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (mode !== 'game' || !current || !current.onMove) return;
+    if (mode !== 'game' || !current || !current.onMove || aideOuverte) return;
     const p = toGame(e);
     current.onMove(p.x, p.y);
   });
@@ -734,7 +867,12 @@
       return;
     }
     if (e.key === 'Escape') {
+      if (aideOuverte) { fermerAide(); return; }
       if (mode !== 'home') showHome();
+      return;
+    }
+    if (aideOuverte) {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); fermerAide(); }
       return;
     }
     if (mode === 'calc') {
@@ -748,7 +886,7 @@
         e.preventDefault();
         if (!e.repeat) {
           startGame(FLAPPO);
-          if (current.onKey) current.onKey(e.key, true);
+          if (current.onKey && !aideOuverte) current.onKey(e.key, true);
         }
       }
       return;
@@ -772,6 +910,16 @@
   // ---------- Boutons ----------
   el.play.addEventListener('click', () => startGame(FLAPPO));
   el.goHome.addEventListener('click', showHome);
+  el.aideOk.addEventListener('click', fermerAide);
+  el.aide.addEventListener('pointerdown', (e) => { if (e.target === el.aide) fermerAide(); });
+  el.btnAide.addEventListener('click', () => { if (metaCourante) ouvrirAide(metaCourante); });
+  $('bvOk').addEventListener('click', finBienvenue);
+  $('bvCompte').addEventListener('click', () => { finBienvenue(); openSheet('compte'); });
+  $('btnAideHome').addEventListener('click', () => {
+    el.bienvenue.classList.remove('hidden');
+    const panneau = el.home.querySelector('.panel');
+    if (panneau) panneau.scrollTo({ top: 0, behavior: U.motion ? 'smooth' : 'auto' });
+  });
   el.full.addEventListener('click', toggleFull);
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', showHome));
   el.lowPower.addEventListener('change', () => {
@@ -1234,6 +1382,10 @@
   // les dessins IA de tes oiseaux fusionnés, chargés tout de suite
   if (window.FusionIA) prefs.fusions.forEach((f) => { if (f.ia) window.FusionIA.charger(f.ia); });
   window.Tresor.demarrer();          // gemmes et boîtes (compte connecté)
+  // la carte de bienvenue : seulement pour quelqu'un qui n'a encore rien joué, rien gagné, et pas de compte
+  const dejaJoueur = prefs.bienvenue || prefs.money > 0 || bestOf('flappo') > 0 || prefs.owned.length > 0 || prefs.vus.length > 0 ||
+    (window.FlappoCompte && window.FlappoCompte.connecte());
+  el.bienvenue.classList.toggle('hidden', !!dejaJoueur);
   showHome();
   requestAnimationFrame(frame);
 })();

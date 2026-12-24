@@ -1125,3 +1125,100 @@ html.calm .cadeau { animation: none; }
 @keyframes na-entree { from { opacity: 0; transform: scale(1.1); } to { opacity: 1; transform: scale(1); } }
 @keyframes na-titre { from { transform: rotate(-2deg) scale(1); } to { transform: rotate(2deg) scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .na-titre, .na-compteur.bat, .na-fond { animation: none; } }
+
+/* ===== Accueil refait (juillet : plus clair, plus fluide) ===== */
+.play { line-height: 1.1; }
+.play-main { display: block; font-size: 30px; letter-spacing: 0.02em; }
+.play small { display: block; margin-top: 3px; font: 800 12.5px var(--font); opacity: 0.85; }
+
+/* La difficulté se range dans une ligne qu'on ouvre */
+.diff summary { list-style: none; cursor: pointer; }
+.diff summary::-webkit-details-marker { display: none; }
+.diff-head { padding: 8px 12px; margin-bottom: 0; border: 2px solid var(--line); border-radius: 12px; background: #ffffff; transition: border-color 0.15s ease; }
+.diff-head::after { content: '▾'; margin-left: 8px; font-size: 12px; transition: transform 0.2s ease; }
+.diff[open] .diff-head { margin-bottom: 8px; border-color: var(--accent); }
+.diff[open] .diff-head::after { transform: rotate(180deg); }
+.diff-head b { margin-left: auto; }
+
+/* Les rubriques : on voit tout de suite à quoi sert chaque bouton */
+.tiles-wrap { margin-top: 16px; text-align: left; }
+.sec { margin-top: 18px; }
+.sec:first-child { margin-top: 0; }
+.sec .tiles { margin-top: 0; }
+.sec-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 8px; }
+.sec-tete b { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 900; letter-spacing: 0.02em; }
+.sec-tete b::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--sec, var(--accent)); border: 2px solid var(--ink); }
+.sec-tete span { min-width: 0; font-size: 11.5px; font-weight: 700; color: var(--muted); text-align: right; }
+.sec-jeux { --sec: #4cc9f0; }
+.sec-gains { --sec: #ffd43b; }
+.sec-oiseau { --sec: #ff8fd0; }
+.sec-social { --sec: #6ddc8a; }
+.sec-outils { --sec: #c9d3e6; }
+.sec-jeux .tile { background: #f3fbff; border-color: #cdeefa; }
+.sec-gains .tile { background: #fffbe9; border-color: #f5e4a3; }
+.sec-oiseau .tile { background: #fff3fa; border-color: #f6cfe6; }
+.sec-social .tile { background: #f2fcf5; border-color: #c9ecd2; }
+.sec-outils .tile { background: #f6f7fb; border-color: #dfe3ee; }
+.sec .tile:hover { border-color: var(--sec); }
+.tile { touch-action: manipulation; }
+.tile .name { line-height: 1.15; text-align: center; }
+.tile .sub { margin-top: -2px; font-size: 10.5px; font-weight: 800; color: var(--muted); }
+.tile.nouveau { border-color: #ff8f8f; }
+.tile.nouveau::before {
+  content: 'NOUVEAU'; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); z-index: 1;
+  padding: 1px 7px; font-size: 9.5px; font-weight: 900; letter-spacing: 0.04em; color: #ffffff;
+  background: #ff5d5d; border: 2px solid var(--ink); border-radius: 999px; animation: nouveau-pouls 1.4s ease-in-out infinite;
+}
+@keyframes nouveau-pouls { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.1); } }
+
+/* Les boutons arrivent l'un après l'autre à chaque retour à l'accueil */
+#home:not(.sortie) .tile { animation: tuile-entre 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; animation-delay: calc(var(--i, 0) * 16ms); }
+@keyframes tuile-entre { from { opacity: 0; transform: translateY(14px) scale(0.9); } to { opacity: 1; transform: none; } }
+
+/* Fenêtres : elles se ferment en douceur, comme elles s'ouvrent */
+.screen.sortie .panel { animation: panel-out 0.16s ease-in forwards; pointer-events: none; }
+@keyframes panel-out { to { opacity: 0; transform: translateY(10px) scale(0.97); } }
+.panel { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+
+/* Rideau très court quand on entre dans un jeu ou qu'on en sort */
+.transi { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.95), rgba(217, 246, 255, 0.92) 70%); }
+.transi.on { animation: voile 0.34s ease-out; }
+@keyframes voile { from { opacity: 0.95; } to { opacity: 0; } }
+
+/* Carte de bienvenue (nouveaux joueurs) */
+.bienvenue { margin: 14px 0 0; padding: 12px; text-align: left; border: 3px solid var(--ink); border-radius: 18px; background: linear-gradient(180deg, #e9fbff, #cdf3ff); animation: bv-entre 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.bv-titre { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 900; }
+.bv-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bv-liste li { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.35; font-weight: 700; }
+.bv-liste li > span { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-weight: 900; background: #ffd43b; border: 2px solid var(--ink); }
+.bv-boutons { display: flex; gap: 8px; margin-top: 10px; }
+.bv-ok, .bv-compte { flex: 1; padding: 9px 8px; font: 900 14px var(--font); color: var(--ink); cursor: pointer; border: 3px solid var(--ink); border-radius: 12px; touch-action: manipulation; }
+.bv-ok { background: #6ddc8a; }
+.bv-compte { background: #ffffff; }
+@keyframes bv-entre { from { opacity: 0; transform: translateY(-8px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+/* Aide d'un jeu : première partie, ou bouton ? */
+.aide { position: fixed; inset: 0; z-index: 12; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(45, 42, 62, 0.4); animation: aide-fond 0.2s ease; }
+.aide-carte { pointer-events: auto; }
+.aide-ico { display: grid; place-items: center; margin-bottom: 4px; animation: logo-bob 2.6s ease-in-out infinite; }
+.aide-ico .ico-svg { width: 72px; height: 72px; }
+.aide h2 { margin: 6px 0 8px; font-size: 26px; font-weight: 900; }
+.aide p { margin: 0 0 16px; font-size: 16px; line-height: 1.45; font-weight: 700; }
+.aide .play { animation: play-beat 1.9s ease-in-out infinite; font-size: 22px; }
+.aide-btn { left: 70px; font: 900 24px var(--font); color: var(--ink); }
+@keyframes aide-fond { from { opacity: 0; } to { opacity: 1; } }
+
+.apropos { margin-top: 14px; text-align: left; }
+.apropos summary { cursor: pointer; font-size: 12.5px; font-weight: 800; color: var(--muted); }
+.apropos p { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; }
+
+/* Pas de survol « collé » sur téléphone ; pas d'attente de 300 ms sur les boutons */
+button, summary { touch-action: manipulation; }
+@media (hover: none) {
+  .tile:hover, .card:hover { transform: none; }
+}
+html.calm .tile, html.calm .bienvenue, html.calm .aide, html.calm .aide-ico, html.calm .aide .play, html.calm .transi,
+html.calm .tile.nouveau::before, html.calm .screen.sortie .panel { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .tile, .bienvenue, .aide, .aide-ico, .aide .play, .transi, .tile.nouveau::before, .screen.sortie .panel { animation: none !important; }
+}

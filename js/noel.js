@@ -1,5 +1,5 @@
 /* Mini-jeux de Noël, faits vite et simples : la Tournée du Père Noël (lâche les cadeaux dans les cheminées),
- * les Boules de neige (touche les bonhommes, pas les lutins) et le Mémo de Noël (retrouve les paires). */
+ * et les Boules de neige (touche les bonhommes, pas les lutins). Le Mémo, lui, est dans memo.js. */
 (function () {
   'use strict';
 
@@ -251,83 +251,6 @@
     return { reset: reset, update: update, draw: draw, onDown: onDown };
   }
 
-  // ---------- 3. Le Mémo de Noël ----------
-  function memo(api) {
-    const SYMBOLES = ['🎄', '🎅', '🧝', '⛄', '🎁', '🔔', '⭐', '🦌'];
-    let cartes, ouvertes, coups, score, best, attente, etat, overT;
-    function melange() {
-      const l = SYMBOLES.concat(SYMBOLES);
-      for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
-      return l;
-    }
-    function reset() {
-      cartes = melange().map((s) => ({ s: s, ouverte: false, trouvee: false }));
-      ouvertes = []; coups = 0; score = 0; attente = 0; overT = 0; etat = 'play';
-      best = api.getBest('memo');
-    }
-    function grille() {
-      const W = api.W, H = api.H, cote = Math.min(100, (W - 56) / 4), pas = cote + 10;
-      const x0 = W / 2 - pas * 1.5, y0 = Math.max(230, H * 0.3);
-      return { cote: cote, pas: pas, x0: x0, y0: y0 };
-    }
-    function fin() {
-      etat = 'over'; overT = 0;
-      score = Math.max(10, 100 - Math.max(0, coups - 8) * 6);     // 8 coups = parfait
-      if (score > best) { best = score; api.setBest('memo', best); }
-      api.reward(Math.floor(score / 5));
-      window.Quetes.partie('memo');
-    }
-    function update(dt) {
-      if (etat === 'over') { overT += dt; return; }
-      if (attente > 0) {
-        attente -= dt;
-        if (attente <= 0 && ouvertes.length === 2) {
-          const [a, b] = ouvertes.map((i) => cartes[i]);
-          if (a.s === b.s) { a.trouvee = b.trouvee = true; } else { a.ouverte = b.ouverte = false; }
-          ouvertes = [];
-          if (cartes.every((c) => c.trouvee)) fin();
-        }
-      }
-    }
-    function draw(g, time) {
-      const W = api.W, H = api.H, G = grille();
-      fond(g, api);
-      g.lineWidth = LW; g.strokeStyle = INK; g.lineJoin = 'round';
-      cartes.forEach((c, i) => {
-        const x = G.x0 + (i % 4) * G.pas - G.cote / 2, y = G.y0 + Math.floor(i / 4) * G.pas;
-        U.rr(g, x, y, G.cote, G.cote, 14);
-        if (c.ouverte || c.trouvee) {
-          g.fillStyle = c.trouvee ? '#d7f5dd' : '#ffffff'; g.fill(); g.stroke();
-          g.font = Math.floor(G.cote * 0.6) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK;
-          g.fillText(c.s, x + G.cote / 2, y + G.cote / 2 + 3);
-        } else {
-          g.fillStyle = '#e63946'; g.fill(); g.stroke();
-          U.label(g, '❄', x + G.cote / 2, y + G.cote / 2, Math.floor(G.cote * 0.45), '#ffffff');
-        }
-      });
-      if (etat !== 'over') {
-        U.label(g, String(coups), W / 2, 84, 72, '#ffffff');
-        U.label(g, coups === 1 ? 'coup' : 'coups', W / 2, 136, 26, '#ffffff');
-      }
-      U.endCard(g, W, H, overT, time, score, best, 'BRAVO !');
-    }
-    function onDown(px, py) {
-      if (etat === 'over') { if (overT > 0.8) reset(); return; }
-      if (attente > 0) return;
-      const G = grille();
-      for (let i = 0; i < cartes.length; i++) {
-        const c = cartes[i], x = G.x0 + (i % 4) * G.pas - G.cote / 2, y = G.y0 + Math.floor(i / 4) * G.pas;
-        if (px < x || px > x + G.cote || py < y || py > y + G.cote || c.ouverte || c.trouvee) continue;
-        c.ouverte = true;
-        ouvertes.push(i);
-        if (ouvertes.length === 2) { coups++; attente = cartes[ouvertes[0]].s === cartes[ouvertes[1]].s ? 0.35 : 0.8; }
-        return;
-      }
-    }
-    return { reset: reset, update: update, draw: draw, onDown: onDown };
-  }
-
   A.register({ id: 'tournee', name: 'Père Noël', icon: 'sapin', desc: 'Lâche les cadeaux dans les cheminées', hasBest: true, create: tournee });
   A.register({ id: 'neige', name: 'Boules de neige', icon: 'flocon', desc: 'Touche les bonhommes, pas les lutins', hasBest: true, create: neige });
-  A.register({ id: 'memo', name: 'Mémo de Noël', icon: 'cloche', desc: 'Retrouve les paires', hasBest: true, create: memo });
 })();
