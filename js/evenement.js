@@ -17,13 +17,40 @@
     return !!info && maintenant() >= info.debut && maintenant() < info.fin;
   }
 
-  // La chance de la roue pendant l'événement (réglée par l'admin), × 1 sinon
+  // La phase en cours : un programme de l'admin (Noël…) change de multiplicateurs à des heures précises, comme minuit.
+  // Le navigateur la choisit selon l'heure du serveur, pour passer à × 20 pile à l'heure même entre deux lectures.
+  function phase() {
+    if (!actif()) return null;
+    const ps = info.phases;
+    if (!ps || !ps.length) return info;
+    const t = maintenant();
+    let p = ps[0];
+    for (const x of ps) if (x.debut <= t) p = x;
+    return p;
+  }
+  // La chance de la roue et des boîtes pendant l'événement (réglée par l'admin), × 1 sinon
   function facteur() {
-    return actif() ? (info.chance || 1) : 1;
+    const p = phase();
+    return p ? (p.chance || 1) : 1;
   }
   // L'argent gagné en jouant est multiplié pendant l'événement, si l'admin l'a réglé
   function argent() {
-    return actif() ? (info.argent || 1) : 1;
+    const p = phase();
+    return p ? (p.argent || 1) : 1;
+  }
+  function trophees() {
+    const p = phase();
+    return p ? (p.trophees || 1) : 1;
+  }
+  function gemmes() {
+    const p = phase();
+    return p ? (p.gemmes || 1) : 1;
+  }
+  // « Tout × 20 » quand les quatre sont pareils, sinon chacun
+  function resume(p) {
+    const v = [p.chance || 1, p.argent || 1, p.trophees || 1, p.gemmes || 1];
+    if (v.every((x) => x === v[0])) return 'tout × ' + v[0];
+    return 'chance × ' + v[0] + ', argent × ' + v[1] + ', trophées × ' + v[2] + ', gemmes × ' + v[3];
   }
 
   // Le message de l'admin : en grand à l'écran, une seule fois par message
@@ -60,16 +87,21 @@
   function afficher() {
     const el = document.getElementById('evenement');
     if (!el) return;
-    if (!info) { el.classList.add('hidden'); return; }
+    if (!info || info.aucun) { el.classList.add('hidden'); return; }
     el.classList.remove('hidden');
     el.classList.toggle('on', actif());
+    const nom = info.nom || 'Admin Abuse';
     if (actif()) {
       const lance = info.force === 'lancer' ? ' (lancé par l’équipe)' : '';
-      el.textContent = 'Admin Abuse en cours' + lance + ' ! Chances × ' + info.chance + ' à la roue et dans les boîtes' +
-        (info.argent > 1 ? ', argent × ' + info.argent : '') + ', jusqu’à ' + heure(info.fin) + ' · encore ' + duree(restant()) + '.';
+      const p = phase();
+      const suivante = (info.phases || []).find((x) => x.debut > maintenant());
+      const fin = restant() > 20 * 3600000 ? jourEtHeure(info.fin) : heure(info.fin);
+      el.textContent = nom + ' en cours' + lance + ' ! ' + resume(p).charAt(0).toUpperCase() + resume(p).slice(1) + ' (roue, boîtes, argent, trophées, gemmes), jusqu’à ' + fin +
+        ' · encore ' + duree(restant()) + '.' + (suivante ? ' À ' + heure(suivante.debut) + ' : ' + resume(suivante) + ' !' : '');
     } else {
-      el.textContent = 'Prochain Admin Abuse : ' + jourEtHeure(info.debut) + ' (heure de Paris), dans ' +
-        duree(info.debut - maintenant()) + '. Chances × ' + info.chance + ' à la roue et dans les boîtes.';
+      const p = (info.phases && info.phases[0]) || info;
+      el.textContent = 'Prochain Admin Abuse : ' + nom + ', ' + jourEtHeure(info.debut) + ' (heure de Paris), dans ' +
+        duree(info.debut - maintenant()) + '. ' + resume(p).charAt(0).toUpperCase() + resume(p).slice(1) + '.';
     }
   }
 
@@ -81,22 +113,31 @@
     return proche ? 20000 : 90000;
   }
 
+  const signature = () => facteur() + '/' + argent() + '/' + trophees() + '/' + gemmes();
+  // Ce que l'écran a déjà annoncé : on prévient quand l'événement commence, finit ou change de phase (minuit…)
+  let annonce0 = null;
+  function verifierChangement() {
+    if (!info) return;
+    const maintenantActif = actif(), sig = signature();
+    if (annonce0 === null) { annonce0 = [maintenantActif, sig]; return; }
+    if (annonce0[0] === maintenantActif && annonce0[1] === sig) return;
+    const etaitActif = annonce0[0];
+    annonce0 = [maintenantActif, sig];
+    if (maintenantActif && window.Cadeaux) window.Cadeaux.evenement(facteur(), argent(), { nom: info.nom, trophees: trophees(), gemmes: gemmes(), phase: etaitActif });
+    if (window.FlappoJeu && window.FlappoJeu.actualiser) window.FlappoJeu.actualiser();
+    if (window.Tresor) window.Tresor.rafraichir();
+  }
+
   // Les dates envoyées par le serveur (ici, ou avec la lecture en direct des cadeaux)
   function recevoir(donnees) {
     if (!donnees || typeof donnees.debut !== 'number') return;
-    const avant = info ? actif() : null;
-    const reglages = facteur() + '/' + argent();
     info = donnees;
     if (typeof donnees.serveur === 'number') decalage = donnees.serveur - Date.now();
     dernier = maintenant();
     afficher();
     annonce(donnees.message);
     if (window.Fete && donnees.fete !== undefined) window.Fete.recevoir(donnees.fete);
-    if (avant === null || (avant === actif() && reglages === facteur() + '/' + argent())) return;
-    // il vient de commencer, de finir ou de changer : on le dit, et l'écran ouvert se met à jour
-    if (actif() && !avant && window.Cadeaux) window.Cadeaux.evenement(info.chance || 1, info.argent || 1);
-    if (window.FlappoJeu && window.FlappoJeu.actualiser) window.FlappoJeu.actualiser();
-    if (window.Tresor) window.Tresor.rafraichir();
+    verifierChangement();
   }
 
   async function charger() {
@@ -118,6 +159,7 @@
     if (document.hidden) return;
     if (!info || maintenant() >= info.fin || maintenant() - dernier >= intervalle()) charger();
     afficher();
+    verifierChangement();
   }, 10000);
 
   // Quand l'onglet redevient visible, on se remet à l'heure tout de suite
@@ -125,6 +167,6 @@
     if (!document.hidden) charger();
   });
 
-  window.Evenement = { actif: actif, facteur: facteur, argent: argent, restant: restant, info: () => info, rafraichir: charger, recevoir: recevoir };
+  window.Evenement = { actif: actif, facteur: facteur, argent: argent, trophees: trophees, gemmes: gemmes, restant: restant, info: () => info, rafraichir: charger, recevoir: recevoir };
   charger();
 })();

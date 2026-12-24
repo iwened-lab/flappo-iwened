@@ -630,42 +630,91 @@
     if (h > 0) return h + ' h ' + String(m).padStart(2, '0');
     return m + ' min';
   }
+  // ---------- Admin Abuse : l'état en direct, le planning (programmes à phases), le samedi, le lancement rapide ----------
+  // Les heures du panneau sont toujours à l'heure de Paris (le serveur convertit).
+  const FACTEURS = [['chance', 'Chance', 20], ['argent', 'Argent', 50], ['trophees', 'Trophées', 50], ['gemmes', 'Gemmes', 50]];
+  function parisChamp(ms) {
+    const p = {};
+    for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(ms))) p[x.type] = x.value;
+    return p.year + '-' + p.month + '-' + p.day + 'T' + (p.hour === '24' ? '00' : p.hour) + ':' + p.minute;
+  }
+  const jourHeure = (ms) => new Date(ms).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+  // « Tout × 20 » quand les quatre sont pareils, sinon chacun
+  function resumePhase(p) {
+    const v = FACTEURS.map((f) => p[f[0]] || 1);
+    return v.every((x) => x === v[0]) ? 'Tout × ' + v[0] : FACTEURS.map((f, i) => f[1] + ' × ' + v[i]).join(' · ');
+  }
+  function puces(parent, p) {
+    const v = FACTEURS.map((f) => p[f[0]] || 1);
+    const liste = v.every((x) => x === v[0]) ? [['Tout × ' + v[0], v[0]]] : FACTEURS.map((f, i) => [f[1] + ' × ' + v[i], v[i]]);
+    liste.forEach(([texte, n]) => parent.appendChild(el('span', 'adm-puce' + (n >= 10 ? ' fort' : n >= 2 ? ' moyen' : ''), texte)));
+  }
+
   function vueEvenement(vue) {
-    const c = carte('Admin Abuse', 'adm-wide adm-evt');
+    let donnees = null, recu = 0, programmes = [];
+    const maintenantSrv = () => (donnees ? donnees.serveur + (Date.now() - recu) : Date.now());
+
+    // ===== 1. En direct =====
+    const c = carte('Admin Abuse en direct', 'adm-wide adm-evt');
     const scene = el('canvas', 'adm-evt-scene');
     scene.width = 600;
     scene.height = 200;
     c.appendChild(scene);
     const statut = el('p', 'adm-evt-statut', 'Chargement…');
+    const lesPuces = el('div', 'adm-puces');
+    const barre = el('div', 'adm-barre hidden');
     const compteur = el('p', 'muted', '');
-    c.appendChild(statut);
-    c.appendChild(compteur);
-    // les oiseaux de l'événement, qui sautillent
+    [statut, lesPuces, barre, compteur].forEach((x) => c.appendChild(x));
     const oiseaux = A.BIRDS.filter((b) => b.need === 'event');
     const g = scene.getContext('2d');
+    const debutScene = performance.now();
     const animer = (ms) => {
       if (!scene.isConnected && ms > debutScene + 500) return;
       g.clearRect(0, 0, scene.width, scene.height);
       oiseaux.forEach((b, i) => {
         const t = ms / 1000 + i * 0.7;
-        U.drawBird(g, { x: 600 * (i + 1) / (oiseaux.length + 1), y: 115 + Math.sin(t * 4) * 12, r: 34, bird: b, acc: 'aucun', flap: Math.sin(t * 14), t: t, vy: Math.cos(t * 4) * 320 });
+        U.drawBird(g, { x: 600 * (i + 1) / (oiseaux.length + 1), y: 128 + Math.sin(t * 4) * 12, r: 30, bird: b, acc: 'aucun', flap: Math.sin(t * 14), t: t, vy: Math.cos(t * 4) * 320 });
       });
       requestAnimationFrame(animer);
     };
-    const debutScene = performance.now();
     requestAnimationFrame(animer);
 
-    let donnees = null, recu = 0;
     const afficher = () => {
       if (!donnees) return;
-      const ms = donnees.serveur + (Date.now() - recu);
-      marquer();
+      const ms = maintenantSrv();
+      lesPuces.textContent = '';
+      barre.textContent = '';
+      barre.classList.add('hidden');
+      if (donnees.aucun) {
+        statut.textContent = '⚪ Aucun Admin Abuse prévu';
+        compteur.textContent = 'Crée un programme dans le planning ci-dessous, ou lance un Admin Abuse tout de suite.';
+        return;
+      }
+      puces(lesPuces, donnees);
       if (donnees.actif) {
-        statut.textContent = '🟢 En cours' + (donnees.force === 'lancer' ? ' (lancé par toi)' : '') + ' · chance × ' + donnees.chance + ' · argent × ' + donnees.argent;
-        compteur.textContent = 'Encore ' + duree(donnees.fin - ms);
+        statut.textContent = '🟢 ' + donnees.nom + ' en cours' + (donnees.force === 'lancer' ? ' (lancé par toi)' : '');
+        let t = 'Encore ' + duree(donnees.fin - ms) + ' · fin ' + jourHeure(donnees.fin);
+        const suivante = (donnees.phases || []).find((p) => p.debut > ms);
+        if (suivante) t += ' · prochaine phase (' + resumePhase(suivante) + ') ' + jourHeure(suivante.debut) + ', dans ' + duree(suivante.debut - ms);
+        compteur.textContent = t;
       } else {
         statut.textContent = donnees.force === 'arreter' ? '⏸️ Arrêté par toi' : '⚪ Pas en cours';
-        compteur.textContent = 'Prochain dans ' + duree(donnees.debut - ms) + ' (samedi 18 h à 22 h, heure de Paris)';
+        compteur.textContent = 'Prochain : ' + donnees.nom + ' — ' + jourHeure(donnees.debut) + ' (dans ' + duree(donnees.debut - ms) + ').';
+      }
+      if (donnees.phases && donnees.phases.length > 1) {
+        barre.classList.remove('hidden');
+        const total = donnees.fin - donnees.debut;
+        donnees.phases.forEach((p) => {
+          const s = el('div', 'seg' + ((p.chance >= 10 || p.argent >= 10) ? ' fort' : ' moyen'), resumePhase(p).replace('Tout ', ''));
+          s.style.width = ((p.fin - p.debut) / total * 100) + '%';
+          s.title = jourHeure(p.debut) + ' → ' + jourHeure(p.fin);
+          barre.appendChild(s);
+        });
+        if (donnees.actif) {
+          const m = el('div', 'maintenant');
+          m.style.left = Math.min(99.5, Math.max(0, (ms - donnees.debut) / total * 100)) + '%';
+          barre.appendChild(m);
+        }
       }
     };
     const charger = async () => {
@@ -674,6 +723,8 @@
       donnees = d;
       recu = Date.now();
       afficher();
+      marquer();
+      dessinerListe();
     };
     const agir = async (corps, texte) => {
       const d = await appel('POST', '/api/moderation/evenement', corps);
@@ -684,39 +735,206 @@
       return true;
     };
     c.appendChild(ligne(
+      bouton('Arrêter maintenant', () => agir({ action: 'arreter' }, 'Admin Abuse arrêté.'), 'danger'),
+      bouton('Annuler l’arrêt / le lancement', () => agir({ action: 'auto' }, 'Retour au planning.'), 'gris')));
+    vue.appendChild(c);
+
+    // ===== 2. Le planning =====
+    const planning = carte('Planning des Admin Abuse', 'adm-wide');
+    planning.appendChild(el('p', 'muted', 'Un programme = une période, découpée en phases. Chaque phase fixe les multiplicateurs (chance, argent, trophées, gemmes) ' +
+      'jusqu’à la phase suivante. Un programme passe avant le samedi. Les skins Père Noël et Lutin sortent des boîtes et de la roue pendant tout Admin Abuse.'));
+    const liste = el('div', 'adm-progs');
+    const editeur = el('div', 'adm-editeur-zone');
+    planning.appendChild(liste);
+    planning.appendChild(editeur);
+
+    const versChamps = (p) => ({
+      id: p.id, nom: p.nom, fete: p.fete || '', debut: parisChamp(p.debut), fin: parisChamp(p.fin),
+      phases: p.phases.map((ph) => Object.assign({}, ph, { debut: parisChamp(ph.debut) }))
+    });
+    const jourSuivant = (jour) => { const t = new Date(jour + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); };
+    // Un programme « 36 heures : × 2 puis × 20 à minuit » qui commence à la prochaine heure pile
+    const modeleDouble = () => {
+      const debut = parisChamp(Date.now() + 3600000).slice(0, 13) + ':00';
+      const fin = new Date(debut + ':00Z');
+      fin.setUTCHours(fin.getUTCHours() + 36);
+      const tout = (n) => ({ chance: n, argent: n, trophees: n, gemmes: n });
+      return { nom: 'Admin Abuse', fete: '', debut: debut, fin: fin.toISOString().slice(0, 16),
+        phases: [Object.assign({ debut: debut }, tout(2)), Object.assign({ debut: jourSuivant(debut.slice(0, 10)) + 'T00:00' }, tout(20))] };
+    };
+
+    function ouvrirEditeur(p) {
+      editeur.textContent = '';
+      const f = el('div', 'adm-editeur');
+      f.appendChild(el('h4', '', p.id ? 'Modifier « ' + p.nom + ' »' : 'Nouveau programme'));
+      const nom = champ('Nom', { type: 'text', maxlength: '40', value: p.nom, autocomplete: 'off' });
+      const debut = champ('Début (heure de Paris)', { type: 'datetime-local', value: p.debut });
+      const fin = champ('Fin (heure de Paris)', { type: 'datetime-local', value: p.fin });
+      const decor = champ('Décor', {}, 'select');
+      [['', 'Pas de décor imposé'], ['noel', '🎄 Noël'], ['halloween', '🎃 Halloween']].forEach(([v, t]) => {
+        const o = el('option', '', t);
+        o.value = v;
+        decor.input.appendChild(o);
+      });
+      decor.input.value = p.fete || '';
+      f.appendChild(ligne(nom.wrap, debut.wrap, fin.wrap, decor.wrap));
+      f.appendChild(el('h4', '', 'Les phases'));
+      f.appendChild(el('p', 'muted', 'La première phase commence au début du programme. Pour changer les multiplicateurs à un moment précis (par exemple à minuit), ajoute une phase.'));
+      const zonePhases = el('div', 'adm-phases');
+      const phases = [];
+      const ajouterPhase = (ph) => {
+        const bloc = el('div', 'adm-phase');
+        const d = champ('À partir de (heure de Paris)', { type: 'datetime-local', value: ph.debut });
+        const v = FACTEURS.map((x) => x[0]).map((k) => ph[k] || 1);
+        const tout = champ('Tout ×', { type: 'number', min: '1', max: '50', value: v.every((x) => x === v[0]) ? String(v[0]) : '' });
+        tout.input.classList.add('adm-mini');
+        const entrees = {};
+        const rang = el('div', 'adm-row');
+        rang.appendChild(d.wrap);
+        rang.appendChild(tout.wrap);
+        FACTEURS.forEach(([cle, titre, max]) => {
+          const x = champ(titre + ' ×', { type: 'number', min: '1', max: String(max), value: String(ph[cle] || 1) });
+          x.input.classList.add('adm-mini');
+          entrees[cle] = x.input;
+          rang.appendChild(x.wrap);
+        });
+        tout.input.addEventListener('input', () => {
+          const n = Math.floor(Number(tout.input.value)) || 1;
+          FACTEURS.forEach(([cle,, max]) => { entrees[cle].value = String(Math.min(max, Math.max(1, n))); });
+        });
+        const rec = { d: d.input, entrees: entrees };
+        const retirer = bouton('Retirer', () => { bloc.remove(); phases.splice(phases.indexOf(rec), 1); }, 'gris petit');
+        bloc.appendChild(rang);
+        bloc.appendChild(retirer);
+        phases.push(rec);
+        zonePhases.appendChild(bloc);
+      };
+      p.phases.forEach(ajouterPhase);
+      f.appendChild(zonePhases);
+      f.appendChild(ligne(bouton('➕ Ajouter une phase', () => ajouterPhase({ debut: fin.input.value || debut.input.value, chance: 2, argent: 2, trophees: 2, gemmes: 2 }), 'gris')));
+      const enregistrer = async () => {
+        if (!nom.input.value.trim()) { message('Donne un nom au programme.', true); return; }
+        if (!debut.input.value || !fin.input.value) { message('Choisis le début et la fin.', true); return; }
+        if (!phases.length) { message('Garde au moins une phase.', true); return; }
+        const corps = {
+          action: p.id ? 'modifier' : 'creer', id: p.id, nom: nom.input.value, debut: debut.input.value, fin: fin.input.value, fete: decor.input.value,
+          phases: phases.map((r) => ({ debut: r.d.value || debut.input.value, chance: Number(r.entrees.chance.value), argent: Number(r.entrees.argent.value), trophees: Number(r.entrees.trophees.value), gemmes: Number(r.entrees.gemmes.value) }))
+        };
+        const d = await appel('POST', '/api/moderation/programmes', corps);
+        if (!d) return;
+        message('Programme enregistré.');
+        programmes = d.programmes;
+        editeur.textContent = '';
+        if (window.Evenement) window.Evenement.rafraichir();
+        charger();
+      };
+      f.appendChild(ligne(bouton('Enregistrer', enregistrer), bouton('Annuler', () => { editeur.textContent = ''; }, 'gris')));
+      editeur.appendChild(f);
+      f.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function dessinerListe() {
+      liste.textContent = '';
+      if (!programmes.length) { liste.appendChild(el('p', 'muted', 'Aucun programme pour l’instant.')); return; }
+      const ms = maintenantSrv();
+      programmes.forEach((p) => {
+        const etat = !p.actif ? ['En pause', ''] : ms >= p.fin ? ['Terminé', ''] : ms >= p.debut ? ['En cours', 'vert'] : ['À venir', 'bleu'];
+        const k = el('div', 'adm-prog' + (etat[0] === 'En cours' ? ' encours' : ''));
+        const t = el('h4', '', p.nom);
+        t.appendChild(el('span', 'adm-badge ' + etat[1], etat[0]));
+        k.appendChild(t);
+        k.appendChild(el('p', 'muted', jourHeure(p.debut) + ' → ' + jourHeure(p.fin) + ' · ' + duree(p.fin - p.debut) + (p.fete ? ' · décor ' + p.fete : '')));
+        p.phases.forEach((ph) => {
+          const l = el('div', 'adm-phase-ligne');
+          l.appendChild(el('span', 'muted', 'dès ' + jourHeure(ph.debut)));
+          puces(l, ph);
+          k.appendChild(l);
+        });
+        let sur = false;
+        const supprimer = bouton('Supprimer', async (b) => {
+          if (!sur) { sur = true; b.textContent = 'Sûr ? Supprimer'; setTimeout(() => { sur = false; b.textContent = 'Supprimer'; }, 3500); return; }
+          const d = await appel('POST', '/api/moderation/programmes', { action: 'supprimer', id: p.id });
+          if (!d) return;
+          message('Programme supprimé.');
+          programmes = d.programmes;
+          if (window.Evenement) window.Evenement.rafraichir();
+          charger();
+        }, 'danger petit');
+        k.appendChild(ligne(
+          bouton('Modifier', () => ouvrirEditeur(versChamps(p)), 'gris petit'),
+          bouton(p.actif ? 'Mettre en pause' : 'Réactiver', async () => {
+            const d = await appel('POST', '/api/moderation/programmes', { action: 'activer', id: p.id, actif: !p.actif });
+            if (!d) return;
+            message(p.actif ? 'Programme mis en pause.' : 'Programme réactivé.');
+            programmes = d.programmes;
+            if (window.Evenement) window.Evenement.rafraichir();
+            charger();
+          }, 'gris petit'),
+          bouton('Dupliquer', () => { const x = versChamps(p); x.id = undefined; x.nom = p.nom + ' (copie)'; ouvrirEditeur(x); }, 'gris petit'),
+          supprimer));
+        liste.appendChild(k);
+      });
+    }
+    planning.appendChild(ligne(bouton('➕ Nouveau programme (× 2 puis × 20 à minuit)', () => ouvrirEditeur(modeleDouble()))));
+    vue.appendChild(planning);
+    const chargerProgrammes = async () => {
+      const d = await appel('GET', '/api/moderation/programmes');
+      if (!d) return;
+      programmes = d.programmes;
+      dessinerListe();
+    };
+
+    // ===== 3. Le samedi =====
+    const samedi = carte('Admin Abuse du samedi', 'adm-wide');
+    samedi.appendChild(el('p', 'muted', 'Chaque samedi de 18 h à 22 h (heure de Paris), avec les réglages « lancement rapide » plus bas. Coupé : il n’y a plus que les programmes du planning.'));
+    const boutonsSamedi = [];
+    const marquerSamedi = (v) => boutonsSamedi.forEach(([x, b]) => b.classList.toggle('gris', x !== v));
+    const reglerSamedi = async (v) => {
+      const d = await appel('POST', '/api/moderation/reglages', { cle: 'samedi', valeur: v });
+      if (!d) return;
+      message(v === 'oui' ? 'Admin Abuse du samedi : activé.' : 'Admin Abuse du samedi : coupé.');
+      marquerSamedi(d.reglages.samedi);
+      if (window.Evenement) window.Evenement.rafraichir();
+      charger();
+    };
+    [['oui', '✅ Activé'], ['non', '⛔ Coupé']].forEach(([v, t]) => boutonsSamedi.push([v, bouton(t, () => reglerSamedi(v), 'gris')]));
+    const ligneSamedi = ligne(...boutonsSamedi.map((x) => x[1]));
+    ligneSamedi.classList.add('adm-choix');
+    samedi.appendChild(ligneSamedi);
+    vue.appendChild(samedi);
+
+    // ===== 4. Lancement rapide : tout de suite, hors planning =====
+    const rapide = carte('Lancement rapide', 'adm-wide');
+    rapide.appendChild(el('p', 'muted', 'Lance un Admin Abuse tout de suite (il passe avant le planning), avec la chance et l’argent choisis ci-dessous. Ces deux réglages servent aussi au samedi.'));
+    rapide.appendChild(ligne(
       bouton('Lancer 30 min', () => agir({ action: 'lancer', minutes: 30 }, 'Admin Abuse lancé pour 30 min.')),
       bouton('Lancer 1 h', () => agir({ action: 'lancer', minutes: 60 }, 'Admin Abuse lancé pour 1 h.')),
       bouton('Lancer 2 h', () => agir({ action: 'lancer', minutes: 120 }, 'Admin Abuse lancé pour 2 h.'))));
-    c.appendChild(ligne(
-      bouton('Arrêter', () => agir({ action: 'arreter' }, 'Admin Abuse arrêté.'), 'danger'),
-      bouton('Revenir au calendrier', () => agir({ action: 'auto' }, 'Retour au calendrier.'), 'gris')));
-    vue.appendChild(c);
-
-    // ----- Chance et argent : le choix reste jusqu'à ce que tu le changes -----
-    const choix = { chance: [], argent: [] };
+    const choix = { chance: [], argent: [], fete: [] };
     const marquer = () => {
-      for (const cle of Object.keys(choix)) choix[cle].forEach(([v, b]) => b.classList.toggle('gris', v !== donnees[cle]));
+      if (!donnees) return;
+      const libre = !donnees.programme;          // pendant un programme, ce sont les phases qui décident
+      for (const cle of ['chance', 'argent']) choix[cle].forEach(([v, bt]) => bt.classList.toggle('gris', !(libre && v === donnees[cle])));
+      choix.fete.forEach(([v, bt]) => bt.classList.toggle('gris', v !== (donnees.feteChoisie || '')));
     };
-    const reglages = carte('Chance et argent pendant l’Admin Abuse', 'adm-wide');
     const rangee = (cle, titre, valeurs, dit) => {
-      reglages.appendChild(el('p', 'muted', titre));
+      rapide.appendChild(el('p', 'muted', titre));
       const l = ligne(...valeurs.map((v) => {
         const b = bouton('× ' + v, () => agir({ action: 'reglages', [cle]: v }, dit + ' × ' + v + '.'), 'gris');
         choix[cle].push([v, b]);
         return b;
       }));
       l.classList.add('adm-choix');
-      reglages.appendChild(l);
+      rapide.appendChild(l);
     };
     rangee('chance', 'Chance (roue et boîtes)', [1, 2, 4, 10, 20], 'Chance réglée sur');
-    rangee('argent', 'Argent gagné en jouant', [1, 2, 3, 5], 'Argent réglé sur');
-    vue.appendChild(reglages);
+    rangee('argent', 'Argent gagné en jouant', [1, 2, 3, 5, 10, 20], 'Argent réglé sur');
+    vue.appendChild(rapide);
 
     // ----- Le décor de Noël ou d'Halloween qui tombe du ciel, chez tout le monde -----
     const decor = carte('Décor de fête', 'adm-wide');
     decor.appendChild(el('p', 'muted', 'Des petites choses tombent derrière le jeu et l’oiseau porte un mini chapeau. ' +
       '« Au calendrier » : Noël du 1er décembre au 6 janvier, Halloween du 29 octobre au 2 novembre. Chaque joueur peut le couper chez lui.'));
-    choix.fete = [];
     const fetes = ligne(...[['', 'Au calendrier'], ['noel', '🎄 Noël'], ['halloween', '🎃 Halloween'], ['rien', 'Aucun']].map(([v, nom]) => {
       const b = bouton(nom, () => agir({ action: 'fete', fete: v }, 'Décor de fête : ' + nom + '.'), 'gris');
       choix.fete.push([v, b]);
@@ -749,8 +967,10 @@
       bouton('🎁 3 boîtes', () => agir({ action: 'pluie', boites: 3 }, dit)),
       bouton('🎁 5 boîtes', () => agir({ action: 'pluie', boites: 5 }, dit))));
     vue.appendChild(pluie);
-    const minuteur = setInterval(() => { if (!c.isConnected) { clearInterval(minuteur); return; } afficher(); }, 15000);
+    const minuteur = setInterval(() => { if (!c.isConnected) { clearInterval(minuteur); return; } afficher(); dessinerListe(); }, 15000);
     charger();
+    chargerProgrammes();
+    appel('GET', '/api/moderation/reglages').then((d) => { if (d && d.reglages) marquerSamedi(d.reglages.samedi); });
   }
 
   const VUES = { accueil: vueAccueil, joueurs: vueJoueurs, codes: vueCodes, securite: vueSecurite, evenement: vueEvenement, journal: vueJournal };

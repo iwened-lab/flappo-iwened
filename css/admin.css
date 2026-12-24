@@ -194,3 +194,30 @@
 @media (prefers-reduced-motion: reduce) {
   .adm-vue, .adm-detail { animation: none; }
 }
+
+/* Admin Abuse : multiplicateurs, frise des phases, planning et éditeur de programme */
+.adm-puces { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.adm-puce { padding: 4px 12px; font-size: 14px; font-weight: 800; color: var(--texte); background: #eef2f7; border: 1px solid var(--bord); border-radius: 999px; }
+.adm-puce.moyen { background: #fff4cf; border-color: #f2d98c; }
+.adm-puce.fort { background: #ffe0e0; border-color: #f0a8a8; color: #a01d24; }
+.adm-barre { position: relative; display: flex; height: 38px; margin: 10px 0 6px; border: 1px solid var(--bord); border-radius: 12px; overflow: hidden; background: #f3f5f9; }
+.adm-barre .seg { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 0 6px; font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; border-right: 2px solid #ffffff; }
+.adm-barre .seg:last-of-type { border-right: 0; }
+.adm-barre .seg.moyen { background: #fff0bd; }
+.adm-barre .seg.fort { background: #ffc9c9; color: #8f1b21; }
+.adm-barre .maintenant { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #2563eb; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8); }
+.adm-barre.hidden { display: none; }
+.adm-prog { margin: 8px 0; padding: 12px 14px; background: #f8fafc; border: 1px solid var(--bord); border-radius: 14px; }
+.adm-prog.encours { background: #effaf1; border-color: #8fd3a0; }
+.adm-prog h4, .adm-editeur h4 { margin: 0 0 2px; font-size: 16px; font-weight: 800; }
+.adm-prog p { margin: 2px 0 6px; }
+.adm-badge { display: inline-block; margin-left: 8px; padding: 2px 9px; font-size: 12px; font-weight: 800; vertical-align: middle; color: var(--texte); background: #e6e9ef; border-radius: 999px; }
+.adm-badge.vert { background: #bdeccb; color: #14532d; }
+.adm-badge.bleu { background: #cfe3ff; color: #1e3a8a; }
+.adm-phase-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
+.adm-phase-ligne .adm-puces { margin: 0; }
+.adm-editeur { margin-top: 12px; padding: 14px; background: #ffffff; border: 2px solid #8fb4ff; border-radius: 16px; }
+.adm-editeur .adm-row { align-items: flex-end; }
+.adm-editeur select, .adm-editeur input { font: inherit; }
+.adm-phase { margin: 8px 0; padding: 10px; background: #f6f8fc; border: 1px dashed #b9c4d8; border-radius: 12px; }
+.adm .adm-mini { width: 76px; }

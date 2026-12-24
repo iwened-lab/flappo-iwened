@@ -607,8 +607,92 @@
     trait(g, r, [[0.42, 0.38], [0.62, 0.46], [0.84, 0.34]]);
   };
 
+  // ---------- Noël : le Père Noël et le lutin (à remporter pendant l'Admin Abuse de Noël) ----------
+  // Un bonnet qui retombe vers l'arrière : bord en fourrure (petites boules) et pompon
+  function bonnetFete(g, r, lw, couleur, bord, pompon) {
+    g.beginPath();
+    g.moveTo(-r * 0.8, -r * 0.5);
+    g.quadraticCurveTo(-r * 0.36, -r * 1.8, -r * 1.22, -r * 1.34);
+    g.quadraticCurveTo(-r * 0.18, -r * 1.96, r * 0.74, -r * 0.6);
+    g.closePath();
+    peindre(g, couleur);
+    if (bord) {
+      const xs = [-0.74, -0.5, -0.26, -0.02, 0.22, 0.46, 0.68];
+      xs.forEach((x, i) => ov(g, x * r, (-0.56 - i * 0.012) * r, r * 0.17, r * 0.17, bord));
+      xs.forEach((x, i) => ov(g, x * r, (-0.56 - i * 0.012) * r, r * 0.17 - lw * 0.45, r * 0.17 - lw * 0.45, bord, false));
+    } else {
+      bande(g, r, lw, -0.82, -0.66, 0.72, -0.46, '#c1121f');
+    }
+    ov(g, -r * 1.24, -r * 1.32, r * 0.2, r * 0.2, pompon);
+  }
+  // Un nuage de boules blanches (barbe, moustache) : les contours du dedans sont effacés
+  function nuage(g, r, lw, boules, couleur) {
+    boules.forEach((p) => ov(g, p[0] * r, p[1] * r, p[2] * r, p[2] * r, couleur));
+    boules.forEach((p) => ov(g, p[0] * r, p[1] * r, p[2] * r - lw * 0.45, p[2] * r - lw * 0.45, couleur, false));
+  }
+
+  U.looks.perenoel = function (g, b, r, flap, lw, o) {
+    queue(g, r, b.tail);
+    corps(g, r, b.body);
+    aile(g, r, flap, b.wing);
+    // la grande barbe blanche, qui déborde sous le bec
+    nuage(g, r, lw, [[-0.78, 0.34, 0.22], [-0.5, 0.58, 0.3], [-0.14, 0.72, 0.33], [0.24, 0.7, 0.31], [0.58, 0.54, 0.28], [0.8, 0.3, 0.2]], '#ffffff');
+    bec(g, r, '#f4a261');
+    // la moustache
+    nuage(g, r, lw, [[0.62, 0.16, 0.19], [0.82, 0.2, 0.15]], '#ffffff');
+    oeil(g, r, o);
+    ov(g, r * 0.4, -r * 0.5, r * 0.3, r * 0.1, '#ffffff', true, -0.12);
+    bonnetFete(g, r, lw, '#e63946', '#ffffff', '#ffffff');
+  };
+
+  U.looks.lutin = function (g, b, r, flap, lw, o) {
+    queue(g, r, b.tail);
+    // l'oreille pointue, derrière la tête
+    forme(g, r, [[-0.66, -0.34], [-1.46, -0.78], [-0.78, 0.04]], b.body);
+    corps(g, r, b.body);
+    // la tunique verte, avec une ceinture rouge
+    decoupe(g, r, () => {
+      g.fillStyle = '#1f8a3f';
+      g.beginPath();
+      g.moveTo(-r * 1.2, r * 0.5);
+      g.quadraticCurveTo(0, r * 0.28, r * 1.2, r * 0.62);
+      g.lineTo(r * 1.2, r * 1.2);
+      g.lineTo(-r * 1.2, r * 1.2);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#c1121f';
+      g.beginPath();
+      g.moveTo(-r * 1.2, r * 0.5);
+      g.quadraticCurveTo(0, r * 0.28, r * 1.2, r * 0.62);
+      g.lineTo(r * 1.2, r * 0.76);
+      g.quadraticCurveTo(0, r * 0.44, -r * 1.2, r * 0.66);
+      g.closePath();
+      g.fill();
+    });
+    corps(g, r, null);
+    ov(g, -r * 0.04, r * 0.5, r * 0.07, r * 0.07, '#ffd23f');
+    // les cheveux bruns sous le bonnet
+    decoupe(g, r, () => {
+      g.fillStyle = b.hair || '#6b4430';
+      g.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 0.78);
+      for (let i = 0; i < 6; i++) {
+        g.beginPath();
+        g.arc((-0.86 + i * 0.34) * r, -r * 0.42, r * 0.19, 0, TOUR);
+        g.fill();
+      }
+    });
+    corps(g, r, null);
+    aile(g, r, flap, b.wing);
+    oeil(g, r, o);
+    joue(g, r);
+    bec(g, r, '#ffa86a');
+    bonnetFete(g, r, lw, '#1f8a3f', null, '#ffffff');
+  };
+
   // Les nouveaux oiseaux. need 'admin' : les créateurs l'ont d'office, les autres peuvent le trouver dans une boîte
   A.BIRDS.push(
+    { id: 'perenoel', name: 'Père Noël', r: 'ultra', need: 'event', price: 0, look: 'perenoel', coiffe: true, body: '#c98d62', belly: '#ffffff', wing: '#a8683f', tail: '#d62839' },
+    { id: 'lutin', name: 'Lutin', r: 'superrare', need: 'event', price: 0, look: 'lutin', coiffe: true, body: '#ffb27a', belly: '#ffd2ae', wing: '#86d29a', tail: '#1f8a3f', hair: '#6b4430' },
     { id: 'iwened', name: 'Iwened', r: 'impossible', need: 'admin', price: 0, look: 'logo', img: 'assets/skin-iwened.png', body: '#22102f', belly: '#c026d3', wing: '#ffffff', tail: '#38bdf8', wing2: '#8be9ff' },
     { id: 'nono', name: 'D_nono44', r: 'impossible', need: 'admin', price: 0, look: 'logo', img: 'assets/skin-nono.png', body: '#1a0b0d', belly: '#ef233c', wing: '#ffffff', tail: '#ef233c', wing2: '#ff5d5d' },
     { id: 'voleur', name: 'Voleur', r: 'rare', need: 'none', price: 800, look: 'voleur', body: '#9aa0ad', belly: '#d7dbe3', wing: '#7b8190', tail: '#4b5063' },

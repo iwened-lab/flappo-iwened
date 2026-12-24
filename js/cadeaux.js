@@ -71,10 +71,16 @@
   }
 
   // L'Admin Abuse vient de commencer pendant que le site est ouvert
-  function evenement(chance, argent) {
-    banniere('ADMIN ABUSE !', 'evenement', 5000);
-    const texte = 'Chances × ' + chance + ' à la roue et dans les boîtes' + (argent > 1 ? ', argent × ' + argent : '') + '. Les oiseaux Admin Abuse peuvent sortir.';
-    attente.push({ titre: 'Admin Abuse en cours !', lignes: [{ kind: 'boost', texte: texte }] });
+  // plus : { nom, trophees, gemmes, phase } — phase vrai = l'événement était déjà en cours (nouveau palier, par exemple minuit)
+  function evenement(chance, argent, plus) {
+    plus = plus || {};
+    const trophees = plus.trophees || 1, gemmes = plus.gemmes || 1;
+    const tous = chance === argent && argent === trophees && trophees === gemmes;
+    banniere(tous ? 'TOUT × ' + chance + ' !' : 'ADMIN ABUSE !', 'evenement', 6000);
+    const texte = tous
+      ? 'Tout est multiplié par ' + chance + ' : la chance à la roue et dans les boîtes, l’argent, les trophées et les gemmes.'
+      : 'Chances × ' + chance + ' à la roue et dans les boîtes' + (argent > 1 ? ', argent × ' + argent : '') + (trophees > 1 ? ', trophées × ' + trophees : '') + (gemmes > 1 ? ', gemmes × ' + gemmes : '') + '.';
+    attente.push({ titre: plus.phase ? 'Nouveau palier !' : (plus.nom || 'Admin Abuse') + ' en cours !', lignes: [{ kind: 'boost', texte: texte + ' Les oiseaux Admin Abuse peuvent sortir.' }] });
     montrer();
   }
 
