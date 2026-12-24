@@ -84,6 +84,8 @@
     return new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
   }
 
+  const majuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
   function afficher() {
     const el = document.getElementById('evenement');
     if (!el) return;
@@ -96,7 +98,7 @@
       const p = phase();
       const suivante = (info.phases || []).find((x) => x.debut > maintenant());
       const fin = restant() > 20 * 3600000 ? jourEtHeure(info.fin) : heure(info.fin);
-      el.textContent = nom + ' en cours' + lance + ' ! ' + resume(p).charAt(0).toUpperCase() + resume(p).slice(1) + ' (roue, boîtes, argent, trophées, gemmes), jusqu’à ' + fin +
+      el.textContent = nom + ' en cours' + lance + ' ! ' + majuscule(resume(p)) + (resume(p).indexOf('tout') === 0 ? ' (roue, boîtes, argent, trophées, gemmes)' : '') + ', jusqu’à ' + fin +
         ' · encore ' + duree(restant()) + '.' + (suivante ? ' À ' + heure(suivante.debut) + ' : ' + resume(suivante) + ' !' : '');
     } else {
       const p = (info.phases && info.phases[0]) || info;
