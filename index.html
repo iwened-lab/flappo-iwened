@@ -34,7 +34,7 @@
   <!-- Politique de sécurité : la page ne charge que ses propres fichiers, et ne parle qu'à l'API du jeu -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://flappo-api.iwen-mahe-bzh.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <link rel="stylesheet" href="css/style.css?v=12">
+  <link rel="stylesheet" href="css/style.css?v=13">
   <link rel="stylesheet" href="css/admin.css?v=6">
   <link rel="stylesheet" href="css/codes.css?v=1">
   <link rel="stylesheet" href="css/intro.css?v=1">
@@ -66,6 +66,7 @@
       <button id="btnPlay" class="play" type="button">JOUER</button>
       <p id="evenement" class="evt hidden" role="status"></p>
       <button id="feteBtn" class="fete-btn hidden" type="button"></button>
+      <button id="feteChapeauBtn" class="fete-btn hidden" type="button"></button>
       <button id="trophyCard" class="trophy-card" type="button" aria-label="Chemin des trophées"></button>
       <div class="diff">
         <div class="diff-head"><span>Difficulté de Flappo</span><b id="diffName">Dur</b></div>
@@ -358,13 +359,13 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="js/core.js?v=11"></script>
-  <script src="js/skins.js?v=4"></script>
-  <script src="js/fete.js?v=1"></script>
+  <script src="js/core.js?v=12"></script>
+  <script src="js/skins.js?v=5"></script>
+  <script src="js/fete.js?v=3"></script>
   <script src="js/sound.js"></script>
   <script src="js/calculator.js"></script>
-  <script src="js/atelier.js?v=5"></script>
-  <script src="js/shop.js?v=8"></script>
+  <script src="js/atelier.js?v=6"></script>
+  <script src="js/shop.js?v=9"></script>
   <script src="js/roue.js?v=7"></script>
   <script src="js/effets.js?v=1"></script>
   <script src="js/flappo.js?v=8"></script>
@@ -376,16 +377,18 @@
   <script src="js/morpion.js?v=2"></script>
   <script src="js/attrape.js?v=1"></script>
   <script src="js/noel.js?v=1"></script>
+  <script src="js/paires.js?v=1"></script>
   <script src="js/config.js"></script>
-  <script src="js/compte.js?v=13"></script>
+  <script src="js/compte.js?v=14"></script>
   <script src="js/fusionia.js?v=2"></script>
-  <script src="js/cadeaux.js?v=7"></script>
-  <script src="js/evenement.js?v=9"></script>
+  <script src="js/cadeaux.js?v=8"></script>
+  <script src="js/evenement.js?v=11"></script>
+  <script src="js/nouvelan.js?v=2"></script>
   <script src="js/quetes.js?v=7"></script>
-  <script src="js/joueurs.js?v=7"></script>
+  <script src="js/joueurs.js?v=8"></script>
   <script src="js/codes.js?v=1"></script>
   <script src="js/discussion.js?v=1"></script>
-  <script src="js/admin.js?v=9"></script>
+  <script src="js/admin.js?v=10"></script>
   <script src="js/tresor.js?v=7"></script>
   <script src="js/app.js?v=17"></script>
 </body>

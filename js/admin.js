@@ -774,7 +774,7 @@
       const debut = champ('Début (heure de Paris)', { type: 'datetime-local', value: p.debut });
       const fin = champ('Fin (heure de Paris)', { type: 'datetime-local', value: p.fin });
       const decor = champ('Décor', {}, 'select');
-      [['', 'Pas de décor imposé'], ['noel', '🎄 Noël'], ['halloween', '🎃 Halloween']].forEach(([v, t]) => {
+      [['', 'Pas de décor imposé'], ['noel', '🎄 Noël'], ['nouvelan', '🎆 Nouvel An'], ['halloween', '🎃 Halloween']].forEach(([v, t]) => {
         const o = el('option', '', t);
         o.value = v;
         decor.input.appendChild(o);
@@ -962,7 +962,7 @@
     const decor = carte('Décor de fête', 'adm-wide');
     decor.appendChild(el('p', 'muted', 'Des petites choses tombent derrière le jeu et l’oiseau porte un mini chapeau. ' +
       '« Au calendrier » : Noël du 1er décembre au 6 janvier, Halloween du 29 octobre au 2 novembre. Chaque joueur peut le couper chez lui.'));
-    const fetes = ligne(...[['', 'Au calendrier'], ['noel', '🎄 Noël'], ['halloween', '🎃 Halloween'], ['rien', 'Aucun']].map(([v, nom]) => {
+    const fetes = ligne(...[['', 'Au calendrier'], ['noel', '🎄 Noël'], ['nouvelan', '🎆 Nouvel An'], ['halloween', '🎃 Halloween'], ['rien', 'Aucun']].map(([v, nom]) => {
       const b = bouton(nom, () => agir({ action: 'fete', fete: v }, 'Décor de fête : ' + nom + '.'), 'gris');
       choix.fete.push([v, b]);
       return b;

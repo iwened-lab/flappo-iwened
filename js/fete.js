@@ -6,22 +6,24 @@
 
   const A = window.ARCADE, U = A.util, INK = A.INK;
   const TAU = Math.PI * 2;
-  const NOMS = { noel: 'Noël', halloween: 'Halloween' };
+  const NOMS = { noel: 'Noël', halloween: 'Halloween', nouvelan: 'Nouvel An' };
+  const FETES = ['noel', 'halloween', 'nouvelan'];
 
-  // La fête choisie par l'admin : '' = au calendrier, 'noel', 'halloween' ou 'rien'
+  // La fête choisie par l'admin : '' = au calendrier, 'noel', 'halloween', 'nouvelan' ou 'rien'
   let choix = '';
   try { choix = localStorage.getItem('fete.choix') || ''; } catch (e) { /* stockage bloqué */ }
 
-  // Au calendrier : Noël du 1er décembre au 6 janvier, Halloween du 29 octobre au 2 novembre
+  // Au calendrier : Noël du 1er décembre au 6 janvier (sauf le 31 et le 1er : Nouvel An), Halloween du 29 octobre au 2 novembre
   function duCalendrier(d) {
     const m = d.getMonth() + 1, j = d.getDate();
+    if ((m === 12 && j === 31) || (m === 1 && j === 1)) return 'nouvelan';
     if (m === 12 || (m === 1 && j <= 6)) return 'noel';
     if ((m === 10 && j >= 29) || (m === 11 && j <= 2)) return 'halloween';
     return '';
   }
   // La fête du moment, que le joueur l'ait coupée ou non
   function enCours() {
-    if (choix === 'noel' || choix === 'halloween') return choix;
+    if (FETES.indexOf(choix) >= 0) return choix;
     if (choix === 'rien') return '';
     return duCalendrier(new Date());
   }
@@ -30,9 +32,13 @@
   }
   // La fête à dessiner : '' s'il n'y en a pas ou si le joueur l'a coupée
   const active = () => (coupee() ? '' : enCours());
+  // Le petit chapeau sur l'oiseau (bonnet, chapeau de fête…) se coupe séparément du reste du décor
+  function chapeauCoupe() {
+    try { return localStorage.getItem('flappo.fetechapeau') === 'false'; } catch (e) { return false; }
+  }
 
   function recevoir(valeur) {
-    const v = valeur === 'noel' || valeur === 'halloween' || valeur === 'rien' ? valeur : '';
+    const v = FETES.indexOf(valeur) >= 0 || valeur === 'rien' ? valeur : '';
     if (v === choix) return;
     choix = v;
     try { localStorage.setItem('fete.choix', v); } catch (e) { /* stockage bloqué */ }
@@ -151,6 +157,66 @@
       disque(g, -3.5, -3, 1.9, INK);
       disque(g, 3.5, -3, 1.9, INK);
     },
+    // Nouvel An : confettis, serpentin, chapeau de fête, ballon, étoile, coupe de champagne
+    confetti: (g, t) => {
+      const cs = ['#ff5cc8', '#ffd23f', '#22d3ee', '#7c3aed', '#34d399'];
+      for (let i = 0; i < 5; i++) {
+        g.save();
+        g.translate(Math.cos(i * 2.4) * 12, Math.sin(i * 1.9) * 12);
+        g.rotate(i * 1.3 + t * 2);
+        g.fillStyle = cs[i];
+        g.fillRect(-5.2, -2.6, 10.4, 5.2);
+        g.restore();
+      }
+    },
+    serpentin: (g) => {
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(-10, -11);
+      g.bezierCurveTo(8, -9, -12, -3, 6, 0);
+      g.bezierCurveTo(-8, 4, 8, 7, -4, 12);
+      g.lineWidth = 6;
+      g.strokeStyle = INK;
+      g.stroke();
+      g.lineWidth = 3.4;
+      g.strokeStyle = '#ff5cc8';
+      g.stroke();
+      g.setLineDash([5, 5]);
+      g.strokeStyle = '#ffd23f';
+      g.stroke();
+      g.setLineDash([]);
+    },
+    chapeau: (g) => {
+      poly(g, [[-9, 9], [9, 9], [0, -11]], '#7c3aed');
+      poly(g, [[-6.2, 3], [6.2, 3], [5, 6], [-5, 6]], '#ffd23f', false);
+      poly(g, [[-3.2, -3.5], [3.2, -3.5], [2.2, -0.5], [-2.2, -0.5]], '#ff5cc8', false);
+      disque(g, 0, -11, 3.2, '#ffd23f', true);
+    },
+    ballon: (g) => {
+      g.beginPath();
+      g.moveTo(0, 11);
+      g.quadraticCurveTo(-3, 14, 1, 17);
+      g.lineWidth = 1.6;
+      g.strokeStyle = INK;
+      g.stroke();
+      g.beginPath();
+      g.ellipse(0, 0, 8.5, 10.5, 0, 0, TAU);
+      g.fillStyle = '#ff5cc8';
+      g.fill();
+      contour(g);
+      poly(g, [[-2.2, 11], [2.2, 11], [0, 8.6]], '#ff5cc8');
+      disque(g, -3, -4, 2.2, '#ffffff');
+    },
+    etoile: (g, t) => {
+      U.star4(g, 0, 0, 11 + Math.sin(t * 6) * 1.5, '#ffd23f');
+      U.star4(g, 0, 0, 5, '#ffffff');
+    },
+    coupe: (g) => {
+      poly(g, [[-8, -10], [8, -10], [5, 0], [1.4, 3], [1.4, 9], [6, 11], [-6, 11], [-1.4, 9], [-1.4, 3], [-5, 0]], '#e0f2fe');
+      poly(g, [[-6.4, -6], [6.4, -6], [4.6, 0], [-4.6, 0]], '#facc15', false);
+      disque(g, -2, -3, 1.2, '#ffffff');
+      disque(g, 2, -8.5, 1, '#ffffff');
+    },
     bonbon: (g) => {
       poly(g, [[-6, 0], [-13, -6], [-13, 6]], '#ff8fd0');
       poly(g, [[6, 0], [13, -6], [13, 6]], '#ff8fd0');
@@ -164,7 +230,8 @@
   };
   const SORTES = {
     noel: ['flocon', 'bonnet', 'flocon', 'cadeau', 'flocon', 'sucre', 'flocon', 'boule', 'bonnet', 'flocon', 'sapin', 'flocon'],
-    halloween: ['chauvesouris', 'citrouille', 'fantome', 'chauvesouris', 'bonbon', 'citrouille', 'chauvesouris', 'fantome']
+    halloween: ['chauvesouris', 'citrouille', 'fantome', 'chauvesouris', 'bonbon', 'citrouille', 'chauvesouris', 'fantome'],
+    nouvelan: ['confetti', 'serpentin', 'confetti', 'chapeau', 'etoile', 'confetti', 'ballon', 'confetti', 'coupe', 'serpentin', 'etoile', 'confetti']
   };
 
   // hasard fixe : chaque objet garde sa place, sa taille et sa vitesse d'une image à l'autre
@@ -175,7 +242,7 @@
     const fete = active();
     if (!fete) return;
     const sortes = SORTES[fete];
-    const n = Math.max(9, Math.min(20, Math.round(W / 42)));
+    const n = Math.max(9, Math.min(20, Math.round(W / 42))) + (fete === 'nouvelan' ? 6 : 0);   // plus de confettis
     g.save();
     g.globalAlpha = 0.6;
     g.lineJoin = 'round';
@@ -187,7 +254,7 @@
       g.save();
       g.translate(x, y);
       g.scale(echelle, echelle);
-      g.rotate(sorte === 'flocon' ? t * (de(i, 6) - 0.5) * 2 : Math.sin(t * 1.3 + i) * 0.35);
+      g.rotate(sorte === 'flocon' ? t * (de(i, 6) - 0.5) * 2 : sorte === 'confetti' ? 0 : Math.sin(t * 1.3 + i) * 0.35);
       DESSINS[sorte](g, t + i);
       g.restore();
     }
@@ -199,7 +266,7 @@
   const HAUTS = ['haut_de_forme', 'couronne', 'couronne_cristal', 'sombrero', 'pirate', 'chef', 'sorciere', 'magicien', 'bonnetnoel', 'helice', 'lapin', 'bois', 'bulle', 'melon'];
   U.miniBonnet = function (g, r, lw, acc) {
     const fete = active();
-    if (!fete) return;
+    if (!fete || chapeauCoupe()) return;
     g.save();
     // penché vers l'arrière ; plus haut quand l'oiseau a déjà un grand chapeau
     g.translate(-r * 0.3, HAUTS.indexOf(acc) >= 0 ? -r * 1.5 : -r * 0.92);
@@ -208,6 +275,7 @@
     g.scale(k, k);
     g.lineJoin = 'round';
     if (fete === 'noel') DESSINS.bonnet(g);
+    else if (fete === 'nouvelan') DESSINS.chapeau(g);
     else {
       poly(g, [[-13, 6], [13, 6], [13, 10], [-13, 10]], '#3b2a55');
       poly(g, [[-8, 6], [-1, -12], [8, 6]], '#3b2a55');
@@ -222,9 +290,20 @@
     if (!b) return;
     const fete = enCours();
     b.classList.toggle('hidden', !fete);
-    if (!fete) return;
-    b.textContent = (fete === 'halloween' ? 'Décor d’Halloween' : 'Décor de Noël') + ' : ' + (coupee() ? 'non' : 'oui');
+    const c0 = document.getElementById('feteChapeauBtn');
+    if (!fete) { if (c0) c0.classList.add('hidden'); return; }
+    b.textContent = (fete === 'halloween' ? 'Décor d’Halloween' : fete === 'nouvelan' ? 'Décor du Nouvel An' : 'Décor de Noël') + ' : ' + (coupee() ? 'non' : 'oui');
     b.setAttribute('aria-pressed', coupee() ? 'false' : 'true');
+    // le petit chapeau, qui se coupe à part (seulement si le décor est allumé)
+    const c = document.getElementById('feteChapeauBtn');
+    if (!c) return;
+    c.classList.toggle('hidden', coupee());
+    c.textContent = (fete === 'halloween' ? 'Chapeau de sorcière' : fete === 'nouvelan' ? 'Chapeau de fête' : 'Bonnet') + ' : ' + (chapeauCoupe() ? 'non' : 'oui');
+    c.setAttribute('aria-pressed', chapeauCoupe() ? 'false' : 'true');
+  }
+  function basculerChapeau() {
+    try { localStorage.setItem('flappo.fetechapeau', chapeauCoupe() ? 'true' : 'false'); } catch (e) { return; }
+    afficherBouton();
   }
   function basculer() {
     try { localStorage.setItem('flappo.fete', coupee() ? 'true' : 'false'); } catch (e) { return; }
@@ -233,6 +312,8 @@
 
   const bouton = document.getElementById('feteBtn');
   if (bouton) bouton.addEventListener('click', basculer);
+  const boutonChapeau = document.getElementById('feteChapeauBtn');
+  if (boutonChapeau) boutonChapeau.addEventListener('click', basculerChapeau);
   afficherBouton();
 
   window.Fete = { dessiner: dessiner, active: active, enCours: enCours, recevoir: recevoir, basculer: basculer, noms: NOMS, afficher: afficherBouton };

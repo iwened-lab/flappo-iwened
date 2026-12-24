@@ -17,7 +17,9 @@
     // Au-dessus de l'ultra : obtenue par fusion de deux oiseaux ultra, et par la Boutique (univers PC)
     intergalactique: { id: 'intergalactique', name: 'Intergalactique', color: '#22d3ee', dup: 6000 },
     // Tout en haut : réservée aux skins des créateurs du jeu (elle ne s'obtient pas par fusion)
-    impossible: { id: 'impossible', name: 'Impossible', color: '#ef1a1a', dup: 20000 }
+    impossible: { id: 'impossible', name: 'Impossible', color: '#ef1a1a', dup: 20000 },
+    // Encore au-dessus : la fusion des deux créateurs. Contour rouge, flammes partout. Elle ne s'obtient jamais par fusion.
+    ultramega: { id: 'ultramega', name: 'Ultra Méga', color: '#ff1744', dup: 60000 }
   };
 
   // Chaque cosmétique porte : r = rareté, need = meilleur score requis (ou 'secret', 'secret2' pour les codes,
@@ -231,6 +233,7 @@
     user: '<circle cx="12" cy="8.2" r="4.6" fill="#ffe0c2" stroke="#2d2a3e" stroke-width="1.5"/><path d="M4 21.5c.8-4.6 4-6.6 8-6.6s7.2 2 8 6.6Z" fill="#4cc9f0" stroke="#2d2a3e" stroke-width="1.5" stroke-linejoin="round"/>',
     sapin: '<path d="M12 2.8 6.6 10H9.4L4.6 16.4H10.2V20.6H13.8V16.4H19.4L14.6 10H17.4Z" fill="#2f9e44" stroke="#2d2a3e" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="9.2" r="1" fill="#ffd43b"/><circle cx="9.6" cy="14.2" r="1" fill="#ef4444"/><circle cx="14.6" cy="14.6" r="1" fill="#ffd43b"/>',
     flocon: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5 4.2 16.5" fill="none" stroke="#4cc9f0" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="#ffffff" stroke="#2d2a3e" stroke-width="1.4"/>',
+    cartes: '<rect x="3.5" y="6" width="11" height="14" rx="2" transform="rotate(-12 9 13)" fill="#3b82f6" stroke="#2d2a3e" stroke-width="1.5"/><rect x="9.5" y="4" width="11" height="14" rx="2" transform="rotate(10 15 11)" fill="#ffffff" stroke="#2d2a3e" stroke-width="1.5"/><path d="M15 8.4l1 2.1 2.300.3-1.700 1.600.4 2.300L15 13.600l-2 1.100.4-2.300-1.700-1.600 2.300-.3Z" fill="#ffd43b" stroke="#2d2a3e" stroke-width="1" stroke-linejoin="round"/>',
     cloche: '<path d="M12 3.2a1.6 1.6 0 0 1 1.6 1.6A6 6 0 0 1 18 10.6V15l2 2.4H4L6 15v-4.400a6 6 0 0 1 4.400-5.800A1.600 1.600 0 0 1 12 3.200Z" fill="#ffd43b" stroke="#2d2a3e" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="20" r="1.600" fill="#2d2a3e"/>',
     chat: '<path d="M3 5.5A2.5 2.5 0 0 1 5.500 3h9A2.5 2.500 0 0 1 17 5.5v5a2.5 2.500 0 0 1-2.5 2.500H9l-4.500 3.500V13A2.5 2.500 0 0 1 3 10.500Z" fill="#4cc9f0" stroke="#2d2a3e" stroke-width="1.500" stroke-linejoin="round"/><path d="M19 9h0.500A1.800 1.800 0 0 1 21.300 10.800v5a1.800 1.800 0 0 1-1.800 1.800V21l-3.800-3.400h-4.200a1.800 1.800 0 0 1-1.600-1" fill="#ffd43b" stroke="#2d2a3e" stroke-width="1.500" stroke-linejoin="round"/><circle cx="6.800" cy="8" r="1.100" fill="#2d2a3e"/><circle cx="10" cy="8" r="1.100" fill="#2d2a3e"/><circle cx="13.200" cy="8" r="1.100" fill="#2d2a3e"/>',
     people: '<circle cx="8.4" cy="8.4" r="3.6" fill="#ffe0c2" stroke="#2d2a3e" stroke-width="1.4"/><circle cx="16.2" cy="9" r="3.2" fill="#ffd166" stroke="#2d2a3e" stroke-width="1.4"/><path d="M2.4 20.6c.6-3.8 3-5.6 6-5.6s5.4 1.8 6 5.6Z" fill="#4cc9f0" stroke="#2d2a3e" stroke-width="1.4" stroke-linejoin="round"/><path d="M12.6 20.6c.4-3 2.4-4.6 4.8-4.6 2.5 0 4.2 1.6 4.6 4.6Z" fill="#ff8fd0" stroke="#2d2a3e" stroke-width="1.4" stroke-linejoin="round"/>',
@@ -261,7 +264,7 @@
   // ---------- Effets des raretés : auras, étincelles, reflets ----------
   // Épique et plus : étincelles qui tournent ; plus la rareté monte, plus il y a d'étincelles et de halo.
   // U.motion = false (mode léger) : les effets restent visibles mais ne bougent plus.
-  const AURA_LEVEL = { epique: 1, atypique: 2, superrare: 3, ultra: 4, intergalactique: 5, impossible: 6 };
+  const AURA_LEVEL = { epique: 1, atypique: 2, superrare: 3, ultra: 4, intergalactique: 5, impossible: 6, ultramega: 7 };
   U.motion = true;
   // Dessins à rafraîchir en continu (aperçus de l'Atelier, de la Boutique et de la Roue)
   U.live = [];
@@ -279,9 +282,10 @@
   };
 
   // Impossible : des flammes qui dansent tout autour, plus hautes vers le haut, et des braises qui montent
-  function flammes(g, r, t) {
-    const n = 13;
-    const couches = [['#c1121f', 1], ['#ff5400', 0.66], ['#ffd60a', 0.32]];
+  function flammes(g, r, t, fort) {
+    const n = fort ? 19 : 13;
+    // Ultra Méga : une couche de plus (blanc brûlant) et des flammes bien plus hautes
+    const couches = fort ? [['#7a0019', 1.28], ['#c1121f', 1], ['#ff5400', 0.7], ['#ffd60a', 0.42], ['#fff3b0', 0.2]] : [['#c1121f', 1], ['#ff5400', 0.66], ['#ffd60a', 0.32]];
     g.globalAlpha = 0.95;
     for (const [couleur, k] of couches) {
       const base = r * (1.02 + 0.16 * k);
@@ -292,7 +296,7 @@
         const a = (i / n) * Math.PI * 2, a2 = ((i + 1) / n) * Math.PI * 2, am = (a + a2) / 2;
         const haut = 0.5 - 0.5 * Math.sin(am);                                    // 1 en haut, 0 en bas
         const battement = 0.5 + 0.5 * Math.sin(t * 11 + i * 2.4) * Math.sin(t * 7 + i * 1.1);
-        const long = r * (0.18 + 0.4 * haut + 0.3 * battement) * k;
+        const long = r * (0.18 + 0.4 * haut + 0.3 * battement) * k * (fort ? 1.25 : 1);
         const px = Math.cos(am) * (base + long) + Math.sin(t * 6 + i) * r * 0.1;
         const py = Math.sin(am) * (base + long) - r * 0.16 * haut * k;
         g.quadraticCurveTo(Math.cos(a) * base * 1.22, Math.sin(a) * base * 1.22, px, py);
@@ -301,8 +305,8 @@
       g.closePath();
       g.fill();
     }
-    for (let i = 0; i < 9; i++) {
-      const p = (t * 0.8 + i * 0.137) % 1;                     // chaque braise monte puis recommence
+    for (let i = 0; i < (fort ? 18 : 9); i++) {
+      const p = (t * (fort ? 1.1 : 0.8) + i * 0.137) % 1;                     // chaque braise monte puis recommence
       const x = Math.sin(i * 12.9) * r * 1.35 + Math.sin(t * 3 + i) * r * 0.15;
       g.globalAlpha = 1 - p;
       U.star4(g, x, r * 0.4 - p * r * 2.4, r * (0.2 * (1 - p) + 0.05), i % 2 ? '#ffd60a' : '#ff7a00');
@@ -319,12 +323,12 @@
     const halo = g.createRadialGradient(0, 0, r * 0.7, 0, 0, r * 2);
     halo.addColorStop(0, col);
     halo.addColorStop(1, 'rgba(255,255,255,0)');
-    g.globalAlpha = [0, 0.2, 0.28, 0.36, 0.44, 0.52, 0.66][lvl] * (0.75 + 0.25 * pulse);
+    g.globalAlpha = [0, 0.2, 0.28, 0.36, 0.44, 0.52, 0.66, 0.85][lvl] * (0.75 + 0.25 * pulse);
     g.fillStyle = halo;
     g.beginPath();
     g.arc(0, 0, r * 2, 0, Math.PI * 2);
     g.fill();
-    if (lvl === 6) { flammes(g, r, t); g.restore(); return; }
+    if (lvl >= 6) { flammes(g, r, t, lvl === 7); g.restore(); return; }
     // ultra et intergalactique : anneau arc-en-ciel qui tourne
     if (lvl >= 4 && g.createConicGradient) {
       const ring = g.createConicGradient(t * 1.4, 0, 0);
@@ -797,7 +801,7 @@
     g.strokeStyle = INK;
 
     // auras et étincelles de la rareté (derrière l'oiseau)
-    if (!o.sansAura && !(o.enJeu && b.r === 'impossible')) U.aura(g, look === 'logo' ? r * 1.15 : r, b.r, o.t || 0);   // pas de flammes pendant la partie   // les logos sont plus larges      // « Mon style » permet d'enlever l'aura
+    if (!o.sansAura && !(o.enJeu && (b.r === 'impossible' || b.r === 'ultramega'))) U.aura(g, look === 'logo' ? r * 1.15 : r, b.r, o.t || 0);   // pas de flammes pendant la partie   // les logos sont plus larges      // « Mon style » permet d'enlever l'aura
 
     // skins dessinés en image : la tête remplace tout le corps (les accessoires se posent ensuite, comme d'habitude)
     const ex = r * 0.42, ey = -r * 0.2, er = r * 0.36;     // l'oeil, repris par les lunettes
@@ -2291,7 +2295,7 @@
     const x = a.id < b.id ? a : b, y = a.id < b.id ? b : a;      // ordre fixe
     const rnd = U.rng(U.hash(x.id + '|' + y.id));
     const pick = (p, q) => (rnd() < 0.5 ? p : q);
-    const rang = (r) => (r === 'impossible' ? RANKS.length - 1 : RANKS.indexOf(r));    // une fusion ne donne jamais « Impossible »
+    const rang = (r) => (r === 'impossible' || r === 'ultramega' ? RANKS.length - 1 : RANKS.indexOf(r));    // une fusion ne donne jamais « Impossible »
     const ra = rang(x.r), rb = rang(y.r);
     // deux raretés identiques montent d'un cran (ultra + ultra = intergalactique), sans dépasser la plus haute
     const rank = Math.min(RANKS.length - 1, Math.max(ra, rb) + (ra === rb ? 1 : 0));

@@ -49,6 +49,7 @@
     if (par === 'Code') return 'Ton code t’a donné ceci';
     if (par === 'Correction') return 'Correction de ton solde';
     if (par === 'Trophées') return 'Récompense du chemin des trophées';
+    if (par === 'Nouvel An') return 'Bonne année ! Voici ton skin exclusif';
     return String(par || 'L’admin').toUpperCase() + ' vous a donné ceci';
   }
 

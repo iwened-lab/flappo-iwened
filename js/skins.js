@@ -124,8 +124,20 @@
     ov(g, 0, 0, r * 1.02, r * 1.02, null);
     g.restore();
   };
+  // La fusion des deux créateurs : le dessin de l'IA (couronne, ailes, les deux noms), qui bat des ailes tout seul
+  U.looks.iwenono = function (g, b, r, flap, lw, o) {
+    const im = U.image(b.img);
+    if (!im) { ov(g, 0, 0, r * 1.1, r * 1.1, b.body); return; }
+    const w = r * 3.9, h = w * im.naturalHeight / im.naturalWidth;
+    g.save();
+    g.translate(0, -flap * r * 0.06);
+    if (o.dead) g.filter = 'grayscale(0.85)';
+    g.drawImage(im, -w / 2, -h * 0.56, w, h);
+    g.restore();
+  };
   U.image('assets/skin-iwened.png');
   U.image('assets/skin-nono.png');
+  U.image('assets/skin-iwenono.png');
 
   // ---------- Les oiseaux dessinés ----------
   U.looks.zombie = function (g, b, r, flap, lw, o) {
@@ -645,6 +657,55 @@
     bonnetFete(g, r, lw, '#e63946', '#ffffff', '#ffffff');
   };
 
+  // Nouvel An : le chapeau de fête en cône, rayé, avec une étoile au bout
+  function chapeauFete(g, r, lw) {
+    const pts = [[-0.78, -0.5], [0.52, -0.62], [-0.12, -2.0]];
+    g.beginPath();
+    pts.forEach((p, i) => (i ? g.lineTo(p[0] * r, p[1] * r) : g.moveTo(p[0] * r, p[1] * r)));
+    g.closePath();
+    peindre(g, '#7c3aed');
+    g.save();
+    g.clip();
+    g.lineWidth = r * 0.2;
+    ['#ffd23f', '#ff5cc8', '#22d3ee'].forEach((c, i) => {
+      g.strokeStyle = c;
+      g.beginPath();
+      g.moveTo(-r * 1.0, -r * (0.62 + i * 0.42));
+      g.lineTo(r * 0.8, -r * (0.88 + i * 0.42));
+      g.stroke();
+    });
+    g.restore();
+    g.beginPath();
+    pts.forEach((p, i) => (i ? g.lineTo(p[0] * r, p[1] * r) : g.moveTo(p[0] * r, p[1] * r)));
+    g.closePath();
+    g.stroke();
+    ov(g, -r * 0.12, -r * 2.02, r * 0.17, r * 0.17, '#ffd23f');
+  }
+  U.looks.fetard = function (g, b, r, flap, lw, o) {
+    queue(g, r, b.tail);
+    corps(g, r, b.body);
+    // des confettis de toutes les couleurs
+    decoupe(g, r, () => {
+      const cs = ['#ffd23f', '#22d3ee', '#ffffff', '#7c3aed', '#34d399', '#ff9f1c'];
+      for (let i = 0; i < 16; i++) {
+        const x = Math.sin(i * 12.9898) * r * 0.95, y = Math.sin(i * 78.233 + 1.3) * r * 0.8;
+        g.save();
+        g.translate(x, y);
+        g.rotate(i * 1.7);
+        g.fillStyle = cs[i % cs.length];
+        g.fillRect(-r * 0.09, -r * 0.045, r * 0.18, r * 0.09);
+        g.restore();
+      }
+    });
+    corps(g, r, null);
+    ventre(g, r, b.belly);
+    aile(g, r, flap, b.wing);
+    oeil(g, r, o);
+    joue(g, r);
+    bec(g, r, '#ffd23f');
+    chapeauFete(g, r, lw);
+  };
+
   U.looks.lutin = function (g, b, r, flap, lw, o) {
     queue(g, r, b.tail);
     // l'oreille pointue, derrière la tête
@@ -1100,6 +1161,12 @@
     g.arc(x, y, r, 0, TOUR);
     g.stroke();
   };
+
+  // Tout en bas de la liste : le Fêtard (Nouvel An) puis la fusion des créateurs (Ultra Méga)
+  A.BIRDS.push(
+    { id: 'fetard', name: 'Le Fêtard', r: 'superrare', need: 'event', price: 0, look: 'fetard', coiffe: true, concours: true, exclu: 'Exclusif Nouvel An', body: '#ff5cc8', belly: '#ffe3f4', wing: '#22d3ee', tail: '#7c3aed' },
+    { id: 'iwenono', name: 'Iwened × D_nono44', r: 'ultramega', need: 'admin', price: 0, look: 'iwenono', img: 'assets/skin-iwenono.png', body: '#2a0a14', belly: '#ff1744', wing: '#ffffff', tail: '#ff1744', wing2: '#ffd23f' }
+  );
 
   A.BACKGROUNDS.push(
     { id: 'bonbons', name: 'Pays des bonbons', r: 'rare', need: 'none', price: 600, theme: 'bonbons', top: '#ffd6e8', bottom: '#fff4fa', hill: '#f9a8d4', hill2: '#c4b5fd', cloud: '#ffffff', ground: '#fbcfe8', groundDark: '#f9a8d4', dirt: '#fde68a', dirtDark: '#fbbf24', ui: '#ec4899' },

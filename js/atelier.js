@@ -16,7 +16,7 @@
   ];
 
   // Raretés dont l'aperçu s'anime
-  const LIVE = ['epique', 'atypique', 'superrare', 'ultra', 'intergalactique', 'impossible'];
+  const LIVE = ['epique', 'atypique', 'superrare', 'ultra', 'intergalactique', 'impossible', 'ultramega'];
 
   let host = null;
   let tab = 'bird';

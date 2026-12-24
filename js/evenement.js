@@ -9,6 +9,7 @@
   let charge = false;     // un chargement est déjà en cours
   let dernier = 0;        // heure (ms, serveur) du dernier chargement réussi
   let decalage = 0;       // écart entre l'heure du serveur et celle de cet appareil (ms)
+  let momentCourant = null;   // minuit du Nouvel An (donné par le serveur)
   let monScore = null;    // mon meilleur score à Flappo pendant le concours (donné par le serveur)
 
   // L'heure du serveur, et non celle du PC : changer l'horloge du PC ne change pas l'événement
@@ -94,6 +95,12 @@
     const pct = (k) => Math.min(k.max, Math.round(monScore * k.parPoint * 10) / 10);
     return ' 🏆 Ton meilleur score : ' + monScore + ' → ' + c.skins.map((k) => k.nom + ' ' + pct(k) + ' %').join(', ') + ' (tirage à la fin).';
   }
+  // Minuit du Nouvel An : on prévient qu'il y a un skin exclusif pour ceux qui seront là
+  function phraseMoment() {
+    const m = momentCourant;
+    if (!m || maintenant() >= m.minuit) return '';
+    return ' 🎆 À minuit : sois connecté pour gagner le skin exclusif du ' + (m.nom || 'Fêtard') + ' !';
+  }
   function nouveauScore(n) {
     if (monScore === null || !(info && info.concours)) return;
     if (n > monScore) { monScore = n; afficher(); }
@@ -113,7 +120,7 @@
       const suivante = (info.phases || []).find((x) => x.debut > maintenant());
       const fin = restant() > 20 * 3600000 ? jourEtHeure(info.fin) : heure(info.fin);
       el.textContent = nom + ' en cours' + lance + ' ! ' + majuscule(resume(p)) + (resume(p).indexOf('tout') === 0 ? ' (roue, boîtes, argent, trophées, gemmes)' : '') + ', jusqu’à ' + fin +
-        ' · encore ' + duree(restant()) + '.' + phraseConcours() + (suivante ? ' À ' + heure(suivante.debut) + ' : ' + resume(suivante) + ' !' : '');
+        ' · encore ' + duree(restant()) + '.' + phraseConcours() + phraseMoment() + (suivante ? ' À ' + heure(suivante.debut) + ' : ' + resume(suivante) + ' !' : '');
     } else {
       const p = (info.phases && info.phases[0]) || info;
       el.textContent = 'Prochain Admin Abuse : ' + nom + ', ' + jourEtHeure(info.debut) + ' (heure de Paris), dans ' +
@@ -146,10 +153,13 @@
 
   // Les dates envoyées par le serveur (ici, ou avec la lecture en direct des cadeaux)
   function recevoir(donnees) {
-    if (!donnees || typeof donnees.debut !== 'number') return;
+    if (!donnees) return;
+    // l'heure du serveur et le moment de minuit comptent même quand aucun événement n'est en cours
+    if (typeof donnees.serveur === 'number') decalage = donnees.serveur - Date.now();
+    if (donnees.moment !== undefined) momentCourant = donnees.moment;
+    if (typeof donnees.debut !== 'number') return;
     info = donnees;
     if (donnees.concours && typeof donnees.concours.score === 'number') monScore = donnees.concours.score;
-    if (typeof donnees.serveur === 'number') decalage = donnees.serveur - Date.now();
     dernier = maintenant();
     afficher();
     annonce(donnees.message);
@@ -184,6 +194,6 @@
     if (!document.hidden) charger();
   });
 
-  window.Evenement = { actif: actif, facteur: facteur, argent: argent, trophees: trophees, gemmes: gemmes, score: nouveauScore, restant: restant, info: () => info, rafraichir: charger, recevoir: recevoir };
+  window.Evenement = { actif: actif, facteur: facteur, argent: argent, trophees: trophees, gemmes: gemmes, score: nouveauScore, maintenant: maintenant, moment: () => momentCourant, restant: restant, info: () => info, rafraichir: charger, recevoir: recevoir };
   charger();
 })();
