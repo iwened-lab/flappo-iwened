@@ -366,9 +366,11 @@
     }
     function onMove(x) { if (tenu && state === 'play') cote(x); }
     function onUp() { tenu = false; gaz = false; frein = false; }
+    // clavier : Z (ou W, D, flèche droite, haut, espace) avance, S (ou Q, A, flèche gauche, bas) freine
     function onKey(k, bas) {
-      if (k === 'ArrowRight' || k === ' ' || k === 'd') clavier.gaz = bas;
-      else if (k === 'ArrowLeft' || k === 'q' || k === 'a') clavier.frein = bas;
+      const t = String(k).toLowerCase();
+      if (t === 'arrowright' || t === 'arrowup' || t === ' ' || t === 'd' || t === 'z' || t === 'w') clavier.gaz = bas;
+      else if (t === 'arrowleft' || t === 'arrowdown' || t === 'q' || t === 'a' || t === 's') clavier.frein = bas;
       if (bas) aTouche = true;
     }
 

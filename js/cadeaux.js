@@ -35,6 +35,7 @@
     if (rec.type === 'boites') return { kind: 'boites', texte: '+' + nombre(v) + ' boîte' + (Number(v) > 1 ? 's' : '') + ' à ouvrir' };
     if (rec.type === 'boites_admin') return { kind: 'boitesAdmin', texte: '+' + nombre(v) + ' boîte' + (Number(v) > 1 ? 's' : '') + ' Admin à ouvrir' };
     if (rec.type === 'boost') return { kind: 'boost', texte: 'Argent × 2 pendant ' + nombre(v) + ' minutes' };
+    if (rec.type === 'boost_trophees') return { kind: 'boost', texte: 'Trophées × 2 pendant ' + nombre(v) + ' minutes' };
     if (rec.type === 'cosmetique') {
       const i = v.indexOf(':');
       const kind = v.slice(0, i);
@@ -56,6 +57,8 @@
   function annoncer(recompenses, monPseudo) {
     const lots = new Map();
     for (const rec of recompenses) {
+      // un message privé de l'admin : une grande bannière, visible même pendant une partie
+      if (rec.type === 'message') { banniere(String(rec.valeur || '').slice(0, 120), 'message', 9000); continue; }
       const ligne = lire(rec);
       if (!ligne) continue;
       // ce que l'admin s'envoie à lui-même : un simple message suffit

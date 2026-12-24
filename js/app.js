@@ -558,8 +558,8 @@
     tournee: 'Touche l’écran pour lâcher un cadeau dans les cheminées. Si tu en rates trop, c’est fini.',
     neige: 'Touche les bonhommes de neige qui sortent des trous. Pas les lutins !',
     blast: 'Glisse pour déplacer ton oiseau : il crache tout seul des petits oiseaux. Éclate les gros oiseaux avant qu’ils ne te touchent. Le nombre dessus, c’est le nombre de tirs qu’il faut.',
-    grimpe: 'Tiens le côté droit de l’écran pour accélérer, le côté gauche pour freiner. Attention, tu décolles vite : en l’air, GAZ lève le nez et FREIN le baisse. Ramasse l’essence et les pièces, et ne te retourne pas !',
-    bateau: 'Tiens le côté droit de l’écran pour avancer, le côté gauche pour freiner. Monte sur les vagues, saute les crêtes ! En l’air, GAZ lève le nez et FREIN le baisse. Si ta tête touche l’eau, tu as chaviré.',
+    grimpe: 'Tiens le côté droit de l’écran pour accélérer, le côté gauche pour freiner. Attention, tu décolles à chaque bosse : en l’air, GAZ lève le nez et FREIN le baisse. Au clavier : Z pour avancer, S pour freiner. Ramasse l’essence et les pièces, et ne te retourne pas !',
+    bateau: 'Tiens le côté droit de l’écran pour avancer, le côté gauche pour freiner. Monte sur les vagues, saute les crêtes ! En l’air, GAZ lève le nez et FREIN le baisse. Au clavier : Z pour avancer, S pour freiner. Si ta tête touche l’eau, tu as chaviré.',
     memo: 'Touche deux cartes pour les retourner. Retrouve toutes les paires avec le moins de coups possible.'
   };
   let aideOuverte = false, jeuAide = null, metaCourante = null;

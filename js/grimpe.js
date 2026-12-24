@@ -8,19 +8,23 @@
   const A = window.ARCADE, U = A.util, INK = A.INK, LW = A.LW;
   const TAU = Math.PI * 2;
 
+  const BOSSE_A = 40, BOSSE_L = 90, BOSSE_RAMPE = 5500;
+
   // ----- le terrain : plat au départ, puis des collines qui grandissent avec la distance -----
   function sol(x) {
     const d = Math.max(0, x - 480);
     const fondu = Math.min(1, d / 600);
     const amp = 55 + Math.min(105, d / 100);
-    return -fondu * amp * (0.5 * Math.sin(x / 210 + 1.0) + 0.16 * Math.sin(x / 83 + 0.4) + 0.05 * Math.sin(x / 41));
+    // les bosses : courtes et hautes, elles font décoller la voiture dès le début
+    const bosses = Math.min(1, Math.max(0, (x - 300) / BOSSE_RAMPE)) * BOSSE_A * Math.sin(x / BOSSE_L + 0.7);
+    return -fondu * amp * (0.5 * Math.sin(x / 210 + 1.0) + 0.16 * Math.sin(x / 83 + 0.4) + 0.05 * Math.sin(x / 41)) - bosses;
   }
   function pente(x) { return (sol(x + 2) - sol(x - 2)) / 4; }
 
   // ----- la voiture (masse 1, tout est en pixels et en secondes) -----
   // une physique « flottante » : peu de gravité, des amortisseurs mous, la voiture décolle et il faut la rattraper en l'air
-  const GRAV = 680, RAYON = 17, DEMI = 40, ANCRE = 14, INERTIE = 2000;
-  const RAIDEUR = 36, AMORT = 3.0, MOTEUR = 540, VMAX = 560, FREIN = 700, ROULE = 0.45, AIR = 6;
+  const GRAV = 500, RAYON = 17, DEMI = 40, ANCRE = 14, INERTIE = 2000;
+  const RAIDEUR = 36, AMORT = 3.0, MOTEUR = 540, VMAX = 560, FREIN = 700, ROULE = 0.45, AIR = 9;
 
   function create(api) {
     let voiture, gaz, frein, clavier, tenu, essence, pieces, objets, parts, texts, best, state, overT, raison, camX, camY, prochain, panne, duree, aTouche, groupe, airT, conseil;
@@ -361,9 +365,11 @@
     }
     function onMove(x) { if (tenu && state === 'play') cote(x); }
     function onUp() { tenu = false; gaz = false; frein = false; }
+    // clavier : Z (ou W, D, flèche droite, haut, espace) avance, S (ou Q, A, flèche gauche, bas) freine
     function onKey(k, bas) {
-      if (k === 'ArrowRight' || k === ' ' || k === 'd') clavier.gaz = bas;
-      else if (k === 'ArrowLeft' || k === 'q' || k === 'a') clavier.frein = bas;
+      const t = String(k).toLowerCase();
+      if (t === 'arrowright' || t === 'arrowup' || t === ' ' || t === 'd' || t === 'z' || t === 'w') clavier.gaz = bas;
+      else if (t === 'arrowleft' || t === 'arrowdown' || t === 'q' || t === 'a' || t === 's') clavier.frein = bas;
       if (bas) aTouche = true;
     }
 

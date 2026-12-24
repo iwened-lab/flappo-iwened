@@ -16,10 +16,10 @@
     ultra: { id: 'ultra', name: 'Ultra rare', color: '#fbbf24', dup: 2500 },
     // Au-dessus de l'ultra : obtenue par fusion de deux oiseaux ultra, et par la Boutique (univers PC)
     intergalactique: { id: 'intergalactique', name: 'Intergalactique', color: '#22d3ee', dup: 6000 },
-    // Tout en haut : réservée aux skins des créateurs du jeu (elle ne s'obtient pas par fusion)
-    impossible: { id: 'impossible', name: 'Impossible', color: '#ef1a1a', dup: 20000 },
-    // Encore au-dessus : la fusion des deux créateurs. Contour rouge, flammes partout. Elle ne s'obtient jamais par fusion.
-    ultramega: { id: 'ultramega', name: 'Ultra Méga', color: '#ff1744', dup: 60000 }
+    // Tout en haut : la rareté « Admin », réservée aux skins des créateurs du jeu (rouge, avec des flammes ; elle ne s'obtient pas par fusion)
+    impossible: { id: 'impossible', name: 'Admin', color: '#ef1a1a', dup: 20000 },
+    // Aussi « Admin » à l'écran : la fusion des deux créateurs, avec des flammes encore plus hautes. Elle ne s'obtient jamais par fusion.
+    ultramega: { id: 'ultramega', name: 'Admin', color: '#ff1744', dup: 60000 }
   };
 
   // Chaque cosmétique porte : r = rareté, need = meilleur score requis (ou 'secret', 'secret2' pour les codes,
