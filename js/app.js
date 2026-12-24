@@ -1387,6 +1387,28 @@
   const dejaJoueur = prefs.bienvenue || prefs.money > 0 || bestOf('flappo') > 0 || prefs.owned.length > 0 || prefs.vus.length > 0 ||
     (window.FlappoCompte && window.FlappoCompte.connecte());
   el.bienvenue.classList.toggle('hidden', !!dejaJoueur);
+  // Mise à jour douce. Un site ajouté à l'écran d'accueil du téléphone garde parfois une vieille version en mémoire.
+  // Quand le joueur est sur l'accueil (jamais pendant une partie ni dans une fenêtre), on regarde si la liste des
+  // fichiers du site a changé ; si oui, on recharge, au plus une fois toutes les 2 minutes.
+  let majVerifiee = 0;
+  function verifierMiseAJour() {
+    if (mode !== 'home' || document.hidden || Date.now() - majVerifiee < 300000) return;
+    try { if (Date.now() - Number(sessionStorage.getItem('flappo.maj') || 0) < 120000) return; } catch (e) { return; }
+    majVerifiee = Date.now();
+    fetch('index.html', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).then((html) => {
+      if (!html || mode !== 'home') return;
+      const connus = new Set(Array.from(document.scripts).map((s) => s.getAttribute('src')).filter(Boolean));
+      const neufs = Array.from(html.matchAll(/<script src="([^"]+)"/g)).map((m) => m[1]);
+      if (!neufs.length || neufs.every((s) => connus.has(s))) return;
+      try { sessionStorage.setItem('flappo.maj', String(Date.now())); } catch (e) { return; }
+      location.reload();
+    }).catch(() => { /* hors ligne : on réessaiera */ });
+  }
+  document.addEventListener('visibilitychange', verifierMiseAJour);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) { majVerifiee = 0; verifierMiseAJour(); } });
+  setTimeout(verifierMiseAJour, 4000);
+  setInterval(verifierMiseAJour, 600000);
+
   showHome();
   requestAnimationFrame(frame);
 })();
