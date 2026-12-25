@@ -16,7 +16,7 @@
   const canvas = $('game');
   const ctx = canvas.getContext('2d');
   const el = {
-    home: $('home'), calc: $('calc'), shop: $('shop'), classement: $('classement'), succes: $('succes'), wheel: $('wheel'), admin: $('admin'), compte: $('compte'), joueurs: $('joueurs'), quetes: $('quetes'), codes: $('codes'), boites: $('boites'), style: $('style'), discussion: $('discussion'), toast: $('toast'),
+    home: $('home'), calc: $('calc'), shop: $('shop'), classement: $('classement'), succes: $('succes'), garage: $('garage'), wheel: $('wheel'), admin: $('admin'), compte: $('compte'), joueurs: $('joueurs'), quetes: $('quetes'), codes: $('codes'), boites: $('boites'), style: $('style'), discussion: $('discussion'), toast: $('toast'),
     tiles: $('tiles'), play: $('btnPlay'), goHome: $('btnHome'), full: $('btnFull'),
     lowPower: $('lowPower'), calcExpr: $('calcExpr'), calcOut: $('calcOut'), calcKeys: $('calcKeys'),
     pill: $('moneyPill'), pillAmount: $('pillAmount'), pillBoost: $('pillBoost'), pillCoin: $('pillCoin'), sound: $('soundOn'),
@@ -514,7 +514,7 @@
   let needRedraw = true;
   let liveT = 0;
 
-  const ECRANS = { home: el.home, calc: el.calc, shop: el.shop, classement: el.classement, succes: el.succes, wheel: el.wheel, admin: el.admin, compte: el.compte, joueurs: el.joueurs, quetes: el.quetes, codes: el.codes, boites: el.boites, style: el.style, discussion: el.discussion };
+  const ECRANS = { home: el.home, calc: el.calc, shop: el.shop, classement: el.classement, succes: el.succes, garage: el.garage, wheel: el.wheel, admin: el.admin, compte: el.compte, joueurs: el.joueurs, quetes: el.quetes, codes: el.codes, boites: el.boites, style: el.style, discussion: el.discussion };
   function setMode(m) {
     const avant = mode;
     mode = m;
@@ -565,8 +565,8 @@
     tournee: 'Touche l’écran pour lâcher un cadeau dans les cheminées. Si tu en rates trop, c’est fini.',
     neige: 'Touche les bonhommes de neige qui sortent des trous. Pas les lutins !',
     blast: 'Glisse pour déplacer ton oiseau : il crache tout seul des petits oiseaux. Éclate les gros oiseaux avant qu’ils ne te touchent. Le nombre dessus, c’est le nombre de tirs qu’il faut.',
-    grimpe: 'Tiens le côté droit de l’écran pour accélérer, le côté gauche pour freiner. Attention, tu décolles à chaque bosse : en l’air, GAZ lève le nez et FREIN le baisse. Au clavier : Z pour avancer, S pour freiner. Ramasse l’essence et les pièces, et ne te retourne pas !',
-    bateau: 'Tiens le côté droit de l’écran pour avancer, le côté gauche pour freiner. Monte sur les vagues, saute les crêtes ! En l’air, GAZ lève le nez et FREIN le baisse. Au clavier : Z pour avancer, S pour freiner. Si ta tête touche l’eau, tu as chaviré.',
+    grimpe: 'Tiens le côté droit de l’écran pour accélérer, le côté gauche pour freiner. Attention, tu décolles à chaque bosse : en l’air, GAZ lève le nez et FREIN le baisse. Au clavier : Z pour avancer, S pour freiner. Ramasse l’essence et les pièces, et ne te retourne pas ! Les pièces sont gardées au Garage pour améliorer ta voiture.',
+    bateau: 'Tiens le côté droit de l’écran pour avancer, le côté gauche pour freiner. Monte sur les vagues, saute les crêtes ! En l’air, GAZ lève le nez et FREIN le baisse. Au clavier : Z pour avancer, S pour freiner. Si ta tête touche l’eau, tu as chaviré. Les pièces sont gardées au Garage pour améliorer ton bateau.',
     memo: 'Touche deux cartes pour les retourner. Retrouve toutes les paires avec le moins de coups possible.',
     defi: 'Le défi du jour : tout le monde joue exactement les mêmes tuyaux, en difficulté Dur. Touche l’écran pour voler. Tu peux recommencer : ton meilleur score de la journée compte pour le classement.'
   };
@@ -625,6 +625,7 @@
     U.live.length = 0;                 // les aperçus animés sont refaits par la fenêtre ouverte
     if (name === 'shop') window.Shop.render();
     if (name === 'succes' && window.Succes) window.Succes.ouvrir();
+    if (name === 'garage' && window.Garage) window.Garage.ouvrir(arg);
     if (name === 'classement' && window.Defi) window.Defi.ouvrir(arg);
     if (name === 'joueurs' && window.Joueurs) window.Joueurs.ouvrir();
     if (name === 'quetes' && window.Quetes) window.Quetes.ouvrir();
@@ -723,6 +724,12 @@
     shopTile.appendChild(collSub);
     oiseau.appendChild(shopTile);
     oiseau.appendChild(tile(U.icon('sparkle'), 'Mon style', () => openSheet('style')));
+    const garageTuile = tile(U.icon('voiture'), 'Garage', () => openSheet('garage'));
+    const garageSub = document.createElement('span');
+    garageSub.className = 'sub';
+    garageSub.id = 'garageSub';
+    garageTuile.appendChild(garageSub);
+    oiseau.appendChild(garageTuile);
     const social = groupe('Communauté', 'Les classements, les autres joueurs et ton compte', 'sec-social');
     social.appendChild(tile(U.icon('podium'), 'Classements', () => openSheet('classement', 'defi')));
     joueursTile = tile(U.icon('people'), 'Joueurs', () => openSheet('joueurs'));
@@ -747,6 +754,8 @@
     if (c && window.Shop) { const t = window.Shop.compte().tout; c.textContent = t.total ? t.poss + ' sur ' + t.total : ''; }
     const s = document.getElementById('succesSub');
     if (s && window.Succes) s.textContent = window.Succes.nombre() + ' sur ' + window.Succes.total;
+    const gar = document.getElementById('garageSub');
+    if (gar && window.Garage) { const p = window.Garage.pieces(); gar.textContent = p + (p > 1 ? ' pièces' : ' pièce'); }
   }
   document.addEventListener('flappo-succes', majSousTuiles);
 
@@ -788,6 +797,12 @@
     });
   }
   window.FlappoOuvrir = openSheet;
+  // lancer un jeu par son identifiant (le garage a un bouton JOUER)
+  window.FlappoJouer = (id) => { const m = A.games.find((g) => g.id === id); if (m) startGame(m); };
+  if (window.Garage) {
+    window.Garage.init({ jouer: window.FlappoJouer, toast: (t) => toast(t, 3500) });
+    document.addEventListener('flappo-garage', majSousTuiles);
+  }
 
   // La barre des trophées de l'accueil ouvre le chemin
   const trophyCard = document.getElementById('trophyCard');

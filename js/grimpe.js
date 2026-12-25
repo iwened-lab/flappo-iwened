@@ -27,7 +27,7 @@
   const RAIDEUR = 36, AMORT = 3.0, MOTEUR = 540, VMAX = 560, FREIN = 700, ROULE = 0.45, AIR = 9;
 
   function create(api) {
-    let voiture, gaz, frein, clavier, tenu, essence, pieces, objets, parts, texts, best, state, overT, raison, camX, camY, prochain, panne, duree, aTouche, groupe, airT, conseil;
+    let voiture, gaz, frein, clavier, tenu, essence, pieces, objets, parts, texts, best, state, overT, raison, camX, camY, prochain, panne, duree, aTouche, groupe, airT, conseil, bn, casques, protege, gagnees;
 
     function reset() {
       voiture = { x: 0, y: sol(0) - 50, vx: 0, vy: 0, th: 0, om: 0, contact: 0, roues: [{ y: 0 }, { y: 0 }] };
@@ -35,6 +35,9 @@
       gaz = false; frein = false; clavier = {}; tenu = false;
       essence = 1; pieces = 0; objets = []; parts = []; texts = [];
       prochain = 380; groupe = 0; panne = 0; duree = 0; aTouche = false; airT = 0; conseil = 0;
+      // les améliorations du garage (voir garage.js)
+      bn = window.Garage ? window.Garage.bonus('grimpe') : { moteur: 1, vmax: 1, conso: 1, bidon: 0.55, aimant: 0, tirelire: 0, casque: 0 };
+      casques = bn.casque; protege = 0; gagnees = 0;
       best = api.getBest('grimpe');
       state = 'play'; overT = 0; raison = '';
       camX = voiture.x - api.W * 0.3; camY = voiture.y - api.H * 0.55;
@@ -68,6 +71,7 @@
       const score = metres();
       if (score > best) { best = score; api.setBest('grimpe', best); }
       api.reward(Math.floor(score / 30) + Math.floor(pieces / 10));
+      gagnees = window.Garage ? window.Garage.ajouter(pieces) : 0;
       window.Quetes.partie('grimpe');
     }
 
@@ -90,7 +94,7 @@
         const vn = vwx * nx + vwy * ny, vt = vwx * tx + vwy * ty;
         const fn = Math.min(2600, Math.max(0, RAIDEUR * Math.min(pen, RAYON * 2) / nl - AMORT * vn));
         let ft = -ROULE * vt;
-        if (accel && essence > 0) ft += MOTEUR * Math.max(0, 1 - Math.max(0, vt) / VMAX);
+        if (accel && essence > 0) ft += MOTEUR * bn.moteur * Math.max(0, 1 - Math.max(0, vt) / (VMAX * bn.vmax));
         if (freine) ft += vt > 25 ? -FREIN : -MOTEUR * 0.6 * Math.max(0, 1 - Math.max(0, -vt) / (VMAX * 0.35));
         const limite = fn * 1.35;
         ft = Math.max(-limite, Math.min(limite, ft));
@@ -128,7 +132,8 @@
       if (v.contact && (gaz || clavier.gaz) && essence > 0 && Math.random() < dt * 22) poussiere(v.x - 56 * Math.cos(v.th), v.y + 30, 1);
 
       // essence : elle baisse avec le temps, et plus vite quand on accélère
-      essence = Math.max(0, essence - dt * (0.0215 + ((gaz || clavier.gaz) ? 0.011 : 0)));
+      essence = Math.max(0, essence - dt * (0.0215 + ((gaz || clavier.gaz) ? 0.011 : 0)) * bn.conso);
+      protege = Math.max(0, protege - dt);
       if (essence <= 0) {
         panne += dt;
         if (panne > 1.2 && Math.hypot(v.vx, v.vy) < 25 || panne > 7) { fin('PANNE SÈCHE !'); return; }
@@ -136,15 +141,24 @@
       // la tête de l'oiseau ne doit pas toucher le sol
       const c = Math.cos(v.th), s = Math.sin(v.th);
       const hx = v.x + -6 * c + 44 * s, hy = v.y + -6 * s - 44 * c;
-      if (hy + 9 > sol(hx)) { fin('TÊTE CASSÉE !'); return; }
+      if (hy + 9 > sol(hx) && protege <= 0) {
+        if (casques > 0) {                                  // le casque : une seconde chance, on est remis sur ses roues
+          casques--; protege = 1.6;
+          v.th = Math.atan(pente(v.x)); v.om = 0; v.y = Math.min(v.y, sol(v.x) - 70); v.vy = Math.min(v.vy, 0); v.vx = Math.max(v.vx, 80);
+          texts.push({ x: v.x, y: v.y - 70, s: 'CASQUE !', life: 1.3 });
+        } else { fin('TÊTE CASSÉE !'); return; }
+      }
 
       generer(v.x + api.W * 1.6);
       objets = objets.filter((o) => !o.pris && o.x > v.x - api.W);
       for (const o of objets) {
-        if (Math.hypot(o.x - v.x, o.y - (v.y - 12)) < 44) {
+        if (Math.hypot(o.x - v.x, o.y - (v.y - 12)) < 44 + bn.aimant) {
           o.pris = true;
-          if (o.type === 'piece') { pieces++; texts.push({ x: o.x, y: o.y, s: '+1', life: 0.6 }); } else {
-            essence = Math.min(1, essence + 0.55);
+          if (o.type === 'piece') {
+            const plus = 1 + (Math.random() < bn.tirelire ? 1 : 0);
+            pieces += plus; texts.push({ x: o.x, y: o.y, s: '+' + plus, life: 0.6 });
+          } else {
+            essence = Math.min(1, essence + bn.bidon);
             texts.push({ x: o.x, y: o.y, s: 'ESSENCE !', life: 1 });
           }
         }
@@ -336,6 +350,7 @@
         dessineBidon(g, bx - 22, by + 9 + 4);
         U.drawCoin(g, W / 2 - 28, 172, 12);
         U.label(g, String(pieces), W / 2 + 4, 172, 24, '#ffffff', 'left');
+        if (casques > 0) U.label(g, 'CASQUE ×' + casques, W / 2 + 54, 172, 16, protege > 0 ? '#ffe066' : '#9be7ff', 'left');
         // les deux pédales : on voit tout de suite quoi toucher
         const pedales = !aTouche || duree < 12;
         const hp = H - 68;
@@ -348,6 +363,7 @@
         }
       }
       U.endCard(g, W, H, overT, time, metres(), best, raison || 'PERDU !');
+      if (state === 'over' && window.Garage) window.Garage.finDePartie(g, W, H, overT, time, gagnees);
     }
 
     // ----- commandes : moitié droite = gaz, moitié gauche = frein -----
@@ -357,8 +373,11 @@
       gaz = droite;
       frein = !droite;
     }
-    function onDown(x) {
-      if (state === 'over') { if (overT > 0.8) reset(); return; }
+    function onDown(x, y) {
+      if (state === 'over') {
+        if (overT > 0.8) { if (window.Garage && window.Garage.toucheBouton(x, y, api.W, api.H)) window.FlappoOuvrir('garage', 'grimpe'); else reset(); }
+        return;
+      }
       tenu = true;
       aTouche = true;
       cote(x);

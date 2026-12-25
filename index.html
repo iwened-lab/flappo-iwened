@@ -34,7 +34,7 @@
   <!-- Politique de sécurité : la page ne charge que ses propres fichiers, et ne parle qu'à l'API du jeu -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://flappo-api.iwen-mahe-bzh.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/style.css?v=18">
   <link rel="stylesheet" href="css/admin.css?v=8">
   <link rel="stylesheet" href="css/codes.css?v=1">
   <link rel="stylesheet" href="css/intro.css?v=1">
@@ -147,6 +147,17 @@
       <div class="tabs" id="shopTabs"></div>
       <div class="chips" id="shopFiltres"></div>
       <div class="atelier-grid" id="shopGrid"></div>
+    </section>
+  </div>
+
+  <!-- Garage : les pièces de Bird Climb et Bird Boat servent à améliorer son véhicule -->
+  <div id="garage" class="screen hidden">
+    <section class="panel wide" role="dialog" aria-label="Garage">
+      <div class="head">
+        <h2>Garage</h2>
+        <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
+      </div>
+      <div id="garageBody"></div>
     </section>
   </div>
 
@@ -422,8 +433,8 @@
   <script src="js/attrape.js?v=1"></script>
   <script src="js/noel.js?v=2"></script>
   <script src="js/blast.js?v=4"></script>
-  <script src="js/grimpe.js?v=5"></script>
-  <script src="js/bateau.js?v=4"></script>
+  <script src="js/grimpe.js?v=7"></script>
+  <script src="js/bateau.js?v=6"></script>
   <script src="js/memo.js?v=1"></script>
   <script src="js/config.js"></script>
   <script src="js/compte.js?v=15"></script>
@@ -433,7 +444,8 @@
   <script src="js/nouvelan.js?v=2"></script>
   <script src="js/quetes.js?v=8"></script>
   <script src="js/stats.js?v=1"></script>
-  <script src="js/succes.js?v=1"></script>
+  <script src="js/succes.js?v=2"></script>
+  <script src="js/garage.js?v=1"></script>
   <script src="js/serie.js?v=1"></script>
   <script src="js/defi.js?v=2"></script>
   <script src="js/joueurs.js?v=9"></script>
@@ -441,6 +453,6 @@
   <script src="js/discussion.js?v=1"></script>
   <script src="js/admin.js?v=12"></script>
   <script src="js/tresor.js?v=8"></script>
-  <script src="js/app.js?v=22"></script>
+  <script src="js/app.js?v=23"></script>
 </body>
 </html>

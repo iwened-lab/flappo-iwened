@@ -105,6 +105,8 @@
 
     { id: 'acc1', cat: 'autres', ico: '🪪', nom: 'Membre', desc: 'Connecte-toi à un compte', fm: 100, test: enCompte },
     Object.assign({ id: 'cdk1', cat: 'autres', ico: '🎟️', nom: 'Code cadeau', desc: 'Utilise un code cadeau', fm: 50 }, nb('code', 1)),
+    Object.assign({ id: 'garage1', cat: 'autres', ico: '🔧', nom: 'Mécano', desc: 'Améliore ton véhicule au garage', fm: 50 }, nb('garage', 1)),
+    Object.assign({ id: 'garage10', cat: 'autres', ico: '🏎️', nom: 'Garage de pro', desc: 'Achète 10 améliorations au garage', fm: 200 }, nb('garage', 10)),
     { id: 'abuse', cat: 'autres', ico: '⚡', nom: 'Abuseur', desc: 'Joue pendant un Admin Abuse', fm: 80, cache: true, test: () => false },
     { id: 'nuit', cat: 'autres', ico: '🌙', nom: 'Oiseau de nuit', desc: 'Joue une partie entre 1 h et 5 h du matin', fm: 60, cache: true, test: () => false },
     { id: 'noel', cat: 'autres', ico: '🎄', nom: 'Joyeux Noël', desc: 'Joue un 24, 25 ou 26 décembre', fm: 100, cache: true, test: () => false },
