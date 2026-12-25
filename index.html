@@ -34,7 +34,7 @@
   <!-- Politique de sécurité : la page ne charge que ses propres fichiers, et ne parle qu'à l'API du jeu -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://flappo-api.iwen-mahe-bzh.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <link rel="stylesheet" href="css/style.css?v=18">
+  <link rel="stylesheet" href="css/style.css?v=19">
   <link rel="stylesheet" href="css/admin.css?v=8">
   <link rel="stylesheet" href="css/codes.css?v=1">
   <link rel="stylesheet" href="css/intro.css?v=1">
@@ -93,6 +93,7 @@
         <summary>À propos de Flappo Iwened</summary>
         <p class="muted">Flappo Iwened est un Flappy Bird en dessin animé créé par <a href="https://www.youtube.com/@IWENED" target="_blank" rel="noopener">IWENED</a>, avec des petits jeux (Tour parfaite, Bulles, Trancher, Snake, Casse-briques, Morpion, Attrape-oiseaux, Bird Blast, Bird Climb, Bird Boat, Mémo) et une calculatrice secrète. Il se joue directement dans le navigateur, sans installation.</p>
         <label class="check stats-ligne"><input type="checkbox" id="statsOn"> Compter ma visite, sans nom ni adresse (pour savoir si le jeu plaît)</label>
+        <div id="sauvegardeZone" class="sauv-zone"></div>
       </details>
       <div class="foot">
         <label class="check"><input type="checkbox" id="lowPower"> Mode léger</label>
@@ -446,6 +447,7 @@
   <script src="js/stats.js?v=1"></script>
   <script src="js/succes.js?v=2"></script>
   <script src="js/garage.js?v=1"></script>
+  <script src="js/sauvegarde.js?v=2"></script>
   <script src="js/serie.js?v=1"></script>
   <script src="js/defi.js?v=2"></script>
   <script src="js/joueurs.js?v=9"></script>

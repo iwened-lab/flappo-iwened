@@ -1368,3 +1368,12 @@ html.calm .succes-bandeau.entre { transform: translate(-50%, 0); opacity: 1; }
 .gar-max { flex: 0 0 auto; min-width: 74px; text-align: center; font-weight: 900; color: #15803d; }
 .gar-jouer { display: block; width: 100%; padding: 14px; font: 900 18px var(--font); color: #ffffff; background: #ff9f1c; border: 4px solid var(--ink); border-radius: 18px; cursor: pointer; }
 html.calm .gar-jouer { transition: none; }
+
+/* Code de sauvegarde (sans compte) */
+.sauv-zone { margin-top: 12px; padding: 10px 12px; text-align: left; background: #ffffff; border: 2px solid var(--line); border-radius: 14px; }
+.sauv-titre { display: block; font-size: 14px; font-weight: 900; }
+.sauv-aide, .sauv-msg { margin: 4px 0 8px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.sauv-msg:empty { display: none; }
+.sauv-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.sauv-code { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 8px; padding: 8px; font: 700 12px ui-monospace, Consolas, monospace; color: var(--ink); background: #fdfaf0; border: 2px solid var(--line); border-radius: 10px; resize: vertical; }
+.sauv-import { margin-top: 4px; }
