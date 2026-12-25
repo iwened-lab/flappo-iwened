@@ -1,5 +1,5 @@
-/* Casier : tout ce que tu as débloqué (oiseaux, accessoires, tuyaux, décors), à équiper.
- * La Boutique montre le reste, et contient la fusion de deux oiseaux (fusionView, exporté).
+/* Dessins partagés par la Collection, la Roue, les Joueurs et les classements :
+ * aperçu d'un cosmétique (preview), petit oiseau seul (birdIcon) et la fusion de deux oiseaux (fusionView, dans la Collection).
  * Chaque carte porte la couleur de sa rareté. Les oiseaux et accessoires épique et plus s'animent
  * dans la carte (sauf en mode léger).
  */
@@ -8,18 +8,8 @@
 
   const A = window.ARCADE, U = A.util, INK = A.INK;
 
-  const TABS = [
-    { id: 'bird', label: 'Oiseaux', icon: 'bird', list: A.BIRDS },
-    { id: 'acc', label: 'Accessoires', icon: 'hat', list: A.ACCESSORIES },
-    { id: 'pipe', label: 'Tuyaux', icon: 'pipe', list: A.PIPES },
-    { id: 'bg', label: 'Décor', icon: 'sunset', list: A.BACKGROUNDS }
-  ];
-
   // Raretés dont l'aperçu s'anime
   const LIVE = ['epique', 'atypique', 'superrare', 'ultra', 'intergalactique', 'impossible', 'ultramega'];
-
-  let host = null;
-  let tab = 'bird';
 
   const fmt = (n) => n.toLocaleString('fr-FR');
 
@@ -115,71 +105,8 @@
     return c;
   }
 
-  // ---------- Casier ----------
-  function render() {
-    if (!host) return;
-    U.live.length = 0;
-    const cur = host.get();
-    const spec = TABS.find((t) => t.id === tab);
-
-    host.tabs.innerHTML = '';
-    for (const t of TABS) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'tab' + (t.id === tab ? ' on' : '');
-      b.innerHTML = U.icon(t.icon) + ' ' + t.label;
-      b.addEventListener('click', () => { tab = t.id; render(); });
-      host.tabs.appendChild(b);
-    }
-
-    host.moneyEl.innerHTML = '';
-    host.moneyEl.append(U.coin(26), ' ' + host.money());
-    host.bestEl.textContent = 'Meilleur score : ' + host.best();
-
-    host.grid.innerHTML = '';
-    host.grid.classList.remove('fusion');
-    const selected = { bird: cur.bird.id, acc: cur.acc.id, pipe: cur.pipe.id, bg: cur.bg.id }[tab];
-    const list = tab === 'bird' ? host.birds() : spec.list;
-    let shown = 0;
-    for (const item of list) {
-      if (!host.unlocked(item, tab)) continue;      // le casier ne montre que ce que tu as
-      shown++;
-      const isSel = item.id === selected;
-      const rar = U.rarityOf(item);
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'card ' + rar.id + (isSel ? ' sel' : '');
-      card.style.borderColor = rar.color;
-      card.appendChild(preview(tab, item, cur));
-
-      const tag = document.createElement('i');
-      tag.className = 'rar';
-      tag.style.color = rar.color;
-      tag.textContent = rar.name;
-      const name = document.createElement('b');
-      name.textContent = item.name;
-      const state = document.createElement('small');
-      state.innerHTML = isSel ? U.icon('check') + ' Équipé' : 'Toucher pour équiper';
-      card.append(tag, name, state);
-
-      card.addEventListener('click', () => {
-        if (isSel) { host.toast('Déjà équipé'); return; }
-        host.pick(tab, item.id);
-        host.toast('Équipé : ' + item.name);
-        render();
-      });
-      host.grid.appendChild(card);
-    }
-    if (!shown) {
-      const p = document.createElement('p');
-      p.className = 'muted casier-empty';
-      p.textContent = 'Rien ici pour l’instant. Va voir la Boutique pour compléter ton casier.';
-      host.grid.appendChild(p);
-    }
-  }
-
-  // ---------- Fusion (affichée dans la Boutique) ----------
-  // h : la Boutique (grid, birds, unlocked, fuse, cost, toast, get). redraw : redessine la Boutique.
+  // ---------- Fusion (affichée dans la Collection) ----------
+  // h : la Collection (grid, birds, unlocked, fuse, cost, toast, get). redraw : redessine la Boutique.
   // Les deux oiseaux choisis : fusA et fusB. Toucher un oiseau : premier emplacement, puis second,
   // puis on le retire en le touchant à nouveau.
   let fusA = null, fusB = null, justMade = null;
@@ -260,12 +187,12 @@
     const note = document.createElement('p');
     note.className = 'fusion-note';
     if (enCours) note.textContent = 'L’IA dessine ton nouvel oiseau… quelques secondes.';
-    else if (!a || !b) note.textContent = 'Touche deux oiseaux de ton casier ci-dessous : une IA les dessine en un seul oiseau.';
+    else if (!a || !b) note.textContent = 'Touche deux oiseaux de ta collection ci-dessous : une IA les dessine en un seul oiseau.';
     else if (redessin) note.textContent = 'Tu as déjà cette fusion en version simple : l’IA peut la redessiner, gratuitement.';
-    else if (deja) note.textContent = 'Cette fusion est dans ton casier.';
+    else if (deja) note.textContent = 'Cette fusion est dans ta collection.';
     else {
       note.textContent = (ia ? 'Une IA va dessiner le mélange des deux. ' : 'Mélange simple. ') +
-        'Fusionner coûte ' + fmt(h.cost) + ' Flappo Money. Les deux oiseaux restent dans ton casier.';
+        'Fusionner coûte ' + fmt(h.cost) + ' Flappo Money. Les deux oiseaux restent dans ta collection.';
     }
     const gemmes = a && b && !deja && !enCours && window.Tresor ? window.Tresor.manque(h.cost) : 0;
     if (gemmes) note.textContent += ' Il te manque de l’argent : tu peux compléter avec ' + gemmes + ' gemme' + (gemmes > 1 ? 's' : '') + '.';
@@ -320,9 +247,8 @@
   }
 
   window.Atelier = {
-    init: function (opts) { host = opts; },
-    render: render,
-    preview: preview,          // aussi utilisé par la Boutique et la Roue
+    preview: preview,          // aussi utilisé par la Collection, la Roue et les Joueurs
+    birdIcon: birdIcon,        // l'oiseau seul, en petit (classements)
     fusionView: fusionView     // la fusion, dans la Boutique
   };
 })();

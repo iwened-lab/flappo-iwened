@@ -12,7 +12,7 @@
   const TYPES = { invitation: 'Invitation', argent: 'Argent', cosmetique: 'Skin ou objet', trophees: 'Trophées', gemmes: 'Gemmes', boites: 'Boîtes à ouvrir', boites_admin: 'Boîtes Admin', x2_argent: 'Argent × 2', x2_trophees: 'Trophées × 2' };
   const GROUPES = [['bird', 'Oiseaux', A.BIRDS], ['acc', 'Accessoires', A.ACCESSORIES], ['pipe', 'Tuyaux', A.PIPES], ['bg', 'Décors', A.BACKGROUNDS]];
   const ONGLETS = {
-    admin: [['accueil', '🏠', 'Accueil'], ['joueurs', '👥', 'Joueurs'], ['evenement', '⚡', 'Événement'], ['codes', '🎟️', 'Codes'], ['securite', '🛡️', 'Sécurité'], ['journal', '📜', 'Journal'], ['pc', '💻', 'Ce PC']],
+    admin: [['accueil', '🏠', 'Accueil'], ['joueurs', '👥', 'Joueurs'], ['evenement', '⚡', 'Événement'], ['stats', '📈', 'Visites'], ['codes', '🎟️', 'Codes'], ['securite', '🛡️', 'Sécurité'], ['journal', '📜', 'Journal'], ['pc', '💻', 'Ce PC']],
     modo: [['joueurs', '👥', 'Joueurs'], ['journal', '📜', 'Journal']]
   };
 
@@ -1595,7 +1595,82 @@
     appel('GET', '/api/moderation/reglages').then((d) => { if (d && d.reglages) marquerSamedi(d.reglages.samedi); });
   }
 
-  const VUES = { accueil: vueAccueil, joueurs: vueJoueurs, codes: vueCodes, securite: vueSecurite, evenement: vueEvenement, journal: vueJournal };
+  // ---------- Visites : est-ce que les joueurs reviennent ? (statistiques anonymes, sans pseudo ni adresse) ----------
+  const NOMS_JEUX = { flappo: 'Flappo', defi: 'Défi du jour', morpion: 'Morpion', snake: 'Snake', breakout: 'Casse-briques', bulles: 'Bulles', tour: 'Tour parfaite', trancher: 'Trancher', attrape: 'Attrape-oiseaux', tournee: 'Père Noël', neige: 'Boules de neige', memo: 'Mémo', paires: 'Paires', blast: 'Bird Blast', grimpe: 'Bird Climb', bateau: 'Bird Boat' };
+  const pct = (a, b) => (b > 0 ? Math.round((100 * a) / b) + ' %' : '—');
+  function barre(part, couleur) {
+    const b = el('div', 'st-barre');
+    const i = el('i');
+    i.style.width = Math.max(part > 0 ? 3 : 0, Math.min(100, Math.round(part * 100))) + '%';
+    if (couleur) i.style.background = couleur;
+    b.appendChild(i);
+    return b;
+  }
+  async function vueStats(vue) {
+    vue.appendChild(el('p', 'muted', 'Chargement…'));
+    const d = await appel('GET', '/api/moderation/stats');
+    vue.textContent = '';
+    if (!d) return;
+
+    const haut = carte('📈 Les joueurs reviennent-ils ?', 'adm-wide');
+    haut.appendChild(el('p', 'muted', d.total
+      ? nombre(d.total) + ' visiteur' + (d.total > 1 ? 's' : '') + ' compté' + (d.total > 1 ? 's' : '') + ' depuis le ' + d.depuis + '. Chaque navigateur a un numéro tiré au hasard : aucun pseudo, aucune adresse.'
+      : 'Pas encore de visite comptée : les chiffres arrivent dès que des joueurs ouvrent la nouvelle version.'));
+    const r = d.retention;
+    const grille = el('div', 'st-grille');
+    [['Reviennent le lendemain', r.j1, 'Parmi ceux venus hier ou avant'], ['Reviennent après 7 jours', r.j7, 'Parmi ceux venus il y a 7 jours ou plus'], ['Sont déjà revenus un autre jour', r.revenus, 'Sur les 14 derniers jours']].forEach(([titre, x, aide]) => {
+      const c = el('div', 'st-case');
+      c.appendChild(el('b', 'st-gros', pct(x.ok, x.n)));
+      c.appendChild(el('span', 'st-titre', titre));
+      c.appendChild(el('small', '', nombre(x.ok) + ' sur ' + nombre(x.n) + ' · ' + aide));
+      grille.appendChild(c);
+    });
+    haut.appendChild(grille);
+    haut.appendChild(el('p', 'muted', 'Repère : pour un petit jeu, environ 30 % reviennent le lendemain, 10 % après 7 jours.'));
+    vue.appendChild(haut);
+
+    const chemin = carte('🧭 Le chemin d’un nouveau joueur', 'adm-wide');
+    const c = d.chemin;
+    [['A ouvert le jeu', c.visiteurs, '#4cc9f0'], ['A fait au moins 1 partie', c.jouent, '#6ddc8a'], ['A fait au moins 3 parties', c.trois, '#ffd43b'], ['Est revenu un autre jour', c.revenus, '#ff9f1c'], ['A un compte', c.comptes, '#b388ff'], ['Ouvre depuis l’écran d’accueil', c.ecran, '#ff8fd0']].forEach(([nom, n, couleur]) => {
+      const l = el('div', 'st-ligne');
+      l.appendChild(el('span', 'st-nom', nom));
+      l.appendChild(barre(c.visiteurs ? n / c.visiteurs : 0, couleur));
+      l.appendChild(el('b', 'st-val', nombre(n) + ' · ' + pct(n, c.visiteurs)));
+      chemin.appendChild(l);
+    });
+    vue.appendChild(chemin);
+
+    const jours = carte('📅 Visiteurs par jour (14 derniers jours)', 'adm-wide');
+    const max = Math.max(1, ...d.jours.map((j) => j.visiteurs));
+    const colonnes = el('div', 'st-jours');
+    d.jours.forEach((j) => {
+      const col = el('div', 'st-col');
+      const b = el('div', 'st-bar');
+      b.style.height = Math.max(4, Math.round((100 * j.visiteurs) / max)) + '%';
+      b.title = j.date + ' : ' + j.visiteurs + ' visiteur(s), dont ' + j.nouveaux + ' nouveau(x), ' + j.parties + ' parties';
+      col.appendChild(el('small', '', String(j.visiteurs)));
+      col.appendChild(b);
+      col.appendChild(el('small', 'st-date', j.date.slice(8) + '/' + j.date.slice(5, 7)));
+      colonnes.appendChild(col);
+    });
+    if (!d.jours.length) colonnes.appendChild(el('p', 'muted', 'Rien pour l’instant.'));
+    jours.appendChild(colonnes);
+    vue.appendChild(jours);
+
+    const jeux = carte('🎮 Jeux les plus joués (14 jours)', 'adm-wide');
+    const top = d.jeux.length ? d.jeux[0].n : 1;
+    d.jeux.forEach((x) => {
+      const l = el('div', 'st-ligne');
+      l.appendChild(el('span', 'st-nom', NOMS_JEUX[x.jeu] || x.jeu));
+      l.appendChild(barre(x.n / top));
+      l.appendChild(el('b', 'st-val', nombre(x.n)));
+      jeux.appendChild(l);
+    });
+    if (!d.jeux.length) jeux.appendChild(el('p', 'muted', 'Rien pour l’instant.'));
+    vue.appendChild(jeux);
+  }
+
+  const VUES = { accueil: vueAccueil, joueurs: vueJoueurs, codes: vueCodes, securite: vueSecurite, evenement: vueEvenement, stats: vueStats, journal: vueJournal };
 
   window.FlappoAdmin = { ouvrir: ouvrir };
 })();

@@ -1,4 +1,5 @@
-/* Calculatrice. Codes secrets (voir SECRET, SECRET2, SECRET3 ci-dessous) : ils finissent par « × 1 = ». */
+/* Calculatrice. Trois vrais codes (SECRET, SECRET2, SECRET3 ci-dessous : ils finissent par « × 1 = »)
+ * et des petits secrets (OEUFS : 1 + 1, 0,1 + 0,2, 42, 3,14…) qui donnent un message et un succès. */
 (function () {
   'use strict';
 
@@ -10,6 +11,23 @@
     '0', '.'
   ];
   const OPS = ['+', '−', '×', '÷'];
+  // Les petits secrets : un calcul (a op b = r) ou un nombre tapé, et le message qui s'affiche.
+  // Le nombre de secrets doit rester celui de Succes.nbOeufs (succes.js).
+  const proche = (x, y) => Math.abs(x - y) < 1e-9;
+  const OEUFS = [
+    { id: 'un_plus_un', test: (c) => c.op === '+' && c.a === 1 && c.b === 1, msg: '1 + 1 = 2 : tu as trouvé ton premier secret !' },
+    { id: 'flottants', test: (c) => c.op === '+' && c.a !== null && proche(c.a, 0.1) && proche(c.b, 0.2), msg: 'Pour un ordinateur, 0,1 + 0,2 = 0,30000000000000004 !' },
+    { id: 'reponse', test: (c) => c.r === 42, msg: '42 : la réponse à la grande question sur la vie, l’univers et le reste.' },
+    { id: 'pi', test: (c) => proche(c.r, 3.14), msg: '3,14… presque π !' },
+    { id: 'leet', test: (c) => c.r === 1337, msg: '1337 : 133t, comme les vrais hackers.' },
+    { id: 'introuvable', test: (c) => c.r === 404, msg: 'Erreur 404 : secret introuvable… ah non, le voilà !' },
+    { id: 'noel', test: (c) => c.r === 1225, msg: '1225 : le 25 décembre ! Joyeux Noël !' },
+    { id: 'neuf_uns', test: (c) => c.op === '×' && c.a === 12345679 && c.b === 9, msg: '12345679 × 9 = 111111111 : joli, non ?' }
+  ];
+  function trouver(id, msg) {
+    expr = msg;
+    if (onOeuf) onOeuf(id, msg);
+  }
   // Codes : nombre × 1 (ils étaient en × 0 avant). SECRET ouvre la Boutique, SECRET2 le casier secret, SECRET3 l'admin.
   const SECRET = ['1', '2', '6', '4', '×', '1', '='];
   const SECRET2 = ['3', '1', '0', '1', '1', '3', '×', '1', '='];
@@ -19,6 +37,7 @@
   let onSecret = null;
   let onSecret2 = null;
   let onSecret3 = null;
+  let onOeuf = null;
   let acc = null;      // premier nombre
   let op = null;       // opération en attente
   let cur = '0';       // nombre affiché (avec un point)
@@ -91,7 +110,7 @@
     if (OPS.includes(k)) {
       if (op && !fresh) {
         acc = calc(acc, op, num());
-        if (!isFinite(acc)) { fail('Division par zéro'); return; }
+        if (!isFinite(acc)) { fail('Division par zéro'); if (onOeuf) onOeuf('zero', 'Tu as cassé la calculatrice !'); return; }
       } else if (acc === null) {
         acc = num();
       }
@@ -103,12 +122,22 @@
     }
 
     if (k === '=') {
-      if (!op) { fresh = true; return; }
+      if (!op) {
+        // un nombre tapé tout seul peut aussi cacher un secret (404, 1337…)
+        const n = num();
+        fresh = true;
+        if (log.length >= 2 && isFinite(n)) {
+          const o = OEUFS.find((x) => x.test({ a: null, op: null, b: n, r: n }));
+          if (o) trouver(o.id, o.msg);
+        }
+        return;
+      }
       const a = acc, b = num();
       const r = calc(a, op, b);
       expr = disp(fmt(a)) + ' ' + op + ' ' + disp(fmt(b)) + ' =';
-      if (!isFinite(r)) { fail(expr + ' … division par zéro'); return; }
+      if (!isFinite(r)) { fail(expr + ' … division par zéro'); if (onOeuf) onOeuf('zero', 'Tu as cassé la calculatrice !'); return; }
       cur = fmt(r);
+      const op0 = op;
       acc = null;
       op = null;
       fresh = true;
@@ -125,6 +154,8 @@
         log = [];
         if (onSecret3) onSecret3();
       }
+      const o = OEUFS.find((x) => x.test({ a: a, op: op0, b: b, r: r }));
+      if (o) trouver(o.id, o.msg);
     }
   }
 
@@ -174,6 +205,7 @@
     onSecret = opts.onSecret;
     onSecret2 = opts.onSecret2;
     onSecret3 = opts.onSecret3;
+    onOeuf = opts.onOeuf;
     buildKeys();
     render();
   }

@@ -289,7 +289,12 @@
     ouvrir: ouvrir,
     envoyer: envoyer,
     rafraichir: chargerEtat,
-    partie: (jeu, plus) => evenement(Object.assign({ t: 'partie', jeu: jeu }, plus || {})),
+    partie: (jeu, plus) => {
+      // statistiques anonymes et succès comptent aussi les joueurs sans compte
+      if (window.Stats) window.Stats.partie(jeu);
+      if (window.Succes) window.Succes.partie(jeu);
+      evenement(Object.assign({ t: 'partie', jeu: jeu }, plus || {}));
+    },
     victoire: (jeu) => evenement({ t: 'victoire', jeu: jeu }),
     compteur: (c, n) => evenement({ t: 'compteur', c: c, n: n })
   };

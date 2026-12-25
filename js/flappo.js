@@ -43,7 +43,25 @@
     1000: { duree: 6, texte: '1000 !!!', dessous: 'LÉGENDE ABSOLUE !', teintes: ['#ff5d5d', '#ff9f1c', '#ffd43b', '#6ddc8a', '#4cc9f0', '#b388ff'], feux: 0.14, son: 6 }
   };
 
-  function create(api) {
+  // Un générateur « au hasard » qui redonne toujours la même suite pour la même graine (défi du jour)
+  function graineRng(s) {
+    let a = s >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  // Les médailles de fin de partie
+  const MEDAILLES = [[100, '💎 Médaille de platine'], [50, '🥇 Médaille d’or'], [25, '🥈 Médaille d’argent'], [10, '🥉 Médaille de bronze']];
+
+  // defi : le défi du jour (mêmes tuyaux pour tous, toujours en Dur, son propre score)
+  function create(api, opts) {
+    const defi = !!(opts && opts.defi);
+    let rng = Math.random;
+    let gagne = 0, objectif = '';                         // pièces gagnées pendant la partie, et le prochain achat (fin de partie)
     let state, bird, pipes, score, best, dist, particles, shake, pop, deadT, t, sparkT, newRecord;
     let palier = null;                                    // { p, t, feu, bouts } pendant la célébration
     let scrollC, scrollH, scrollG;
@@ -55,7 +73,11 @@
 
     let debutPartie = Date.now();
     function reset() {
-      cfg = LEVELS[api.difficulty()] || LEVELS[2];
+      cfg = defi ? LEVELS[2] : (LEVELS[api.difficulty()] || LEVELS[2]);
+      rng = defi ? graineRng((window.Defi.graine() * 2654435761) >>> 0) : Math.random;
+      gagne = 0;
+      objectif = '';
+      if (defi) window.Defi.effacer();
       state = READY;
       bird = { y: api.H * 0.42, vy: 0 };
       pipes = [];
@@ -72,7 +94,7 @@
       scrollC = 0;
       scrollH = 0;
       scrollG = 0;
-      best = api.getBest('flappo');
+      best = defi ? window.Defi.meilleur() : api.getBest('flappo');
       style = api.anim();
       effets.vider();
     }
@@ -101,7 +123,7 @@
 
     function spawn() {
       const minTop = 100, maxTop = groundY() - cfg.gap - 100;
-      pipes.push({ x: api.W + 40, gy: minTop + Math.random() * (maxTop - minTop), passed: false });
+      pipes.push({ x: api.W + 40, gy: minTop + rng() * (maxTop - minTop), passed: false });
     }
 
     function burst(x, y, n, color) {
@@ -133,8 +155,13 @@
     function die() {
       if (state === DEAD) return;
       // le score et la durée partent avec la partie : le serveur s'en sert pour le concours de l'Admin Abuse
-      window.Quetes.partie('flappo', { score: score, duree: Math.round((Date.now() - debutPartie) / 1000) });
-      if (window.Evenement && window.Evenement.score) window.Evenement.score(score);
+      const dureeS = Math.round((Date.now() - debutPartie) / 1000);
+      if (defi) {
+        window.Quetes.partie('defi');
+      } else {
+        window.Quetes.partie('flappo', { score: score, duree: dureeS });
+        if (window.Evenement && window.Evenement.score) window.Evenement.score(score);
+      }
       window.Quetes.compteur('tuyaux', score);
       state = DEAD;
       deadT = 0;
@@ -142,9 +169,11 @@
       bird.vy = -230;
       if (score > best) {
         best = score;
-        api.setBest('flappo', best);
+        if (!defi) api.setBest('flappo', best);
         newRecord = score > 0;
       }
+      if (defi) window.Defi.fin(score, dureeS);
+      objectif = api.objectif ? api.objectif() : '';
       burst(birdX(), bird.y, api.lowPower() ? 6 : 20, api.choice().bird.body);
       if (!api.lowPower()) effets.chute(birdX(), bird.y, style.chute);
     }
@@ -262,8 +291,9 @@
             p.passed = true;
             score++;
             pop = 1;
-            api.earn(1);          // 1 point = 1 Flappo Money
+            gagne += api.earn(1);          // 1 point = 1 Flappo Money
             if (PALIERS[score]) celebrer(PALIERS[score]);
+            if (window.Succes && (score === 10 || score === 25 || score === 50 || score === 100 || score === 200)) window.Succes.score(score);
           }
         }
         while (pipes.length && pipes[0].x + PIPE_W + CAP_E < -4) pipes.shift();
@@ -411,16 +441,34 @@
         const slide = (1 - a) * 40;
         const cy = H * 0.42 + 10 + slide;
         g.globalAlpha = a;
-        U.card(g, W / 2, cy, 320, 320);
-        U.label(g, 'PERDU !', W / 2, cy - 100, 46, '#ff5d5d');
-        U.text(g, 'SCORE', W / 2, cy - 52, 20, INK);
-        U.label(g, String(score), W / 2, cy - 6, 56, '#ffffff');
-        U.text(g, 'Meilleur : ' + best, W / 2, cy + 44, 22, INK);
-        if (newRecord) U.label(g, 'NOUVEAU RECORD !', W / 2, cy + 74, 20, '#ff9f1c');
+        U.card(g, W / 2, cy, 330, 392);
+        const res = defi ? window.Defi.dernier() : null;
+        if (defi) U.label(g, 'DÉFI DU JOUR', W / 2, cy - 142, 34, '#ff9f1c');
+        else U.label(g, 'PERDU !', W / 2, cy - 142, 46, '#ff5d5d');
+        U.text(g, 'SCORE', W / 2, cy - 98, 20, INK);
+        U.label(g, String(score), W / 2, cy - 52, 56, '#ffffff');
+        U.text(g, (defi ? 'Meilleur du jour : ' : 'Meilleur : ') + best, W / 2, cy - 4, 22, INK);
+        // ce que cette partie a donné : le record, la médaille, les pièces, et le prochain achat
+        let ligne = cy + 28;
+        if (newRecord) { U.label(g, 'NOUVEAU RECORD !', W / 2, ligne, 20, '#ff9f1c'); ligne += 28; }
+        if (defi && res) {
+          if (!res.connecte) U.text(g, 'Connecte-toi pour le classement', W / 2, ligne, 15, INK);
+          else if (res.attente) U.text(g, 'Envoi du score…', W / 2, ligne, 16, INK);
+          else if (res.erreur) U.text(g, res.erreur, W / 2, ligne, 14, INK);
+          else if (res.rang) U.label(g, 'Classement : n° ' + res.rang, W / 2, ligne, 20, '#ffffff');
+          else U.text(g, 'Score envoyé', W / 2, ligne, 16, INK);
+          ligne += 28;
+          if (res.prime) { U.label(g, '+' + res.prime + ' Flappo Money de prime', W / 2, ligne, 17, '#ffd43b'); ligne += 26; }
+        } else {
+          const med = MEDAILLES.find((m) => score >= m[0]);
+          if (med) { U.text(g, med[1], W / 2, ligne, 17, INK); ligne += 26; }
+        }
+        if (gagne > 0) { U.label(g, '+' + gagne + ' Flappo Money', W / 2, ligne, 18, '#ffd43b'); ligne += 26; }
+        if (objectif) U.text(g, objectif, W / 2, ligne, 14, INK);
         if (deadT > 0.8) {
           const pulse = 1 + Math.sin(time * 5) * 0.03;
           g.save();
-          g.translate(W / 2, cy + 122);
+          g.translate(W / 2, cy + 158);
           g.scale(pulse, pulse);
           U.button(g, 0, 0, 200, 52, 'REJOUER');
           g.restore();
@@ -448,6 +496,15 @@
     icon: 'bird',
     desc: 'Le jeu principal',
     hasBest: true,
-    create: create
+    create: (api) => create(api)
+  });
+  // Le défi du jour : lancé depuis sa carte de l'accueil (pas dans la liste des jeux)
+  A.register({
+    id: 'defi',
+    name: 'Défi du jour',
+    icon: 'trophy',
+    desc: 'Les mêmes tuyaux pour tout le monde, une fois par jour',
+    hasBest: false,
+    create: (api) => create(api, { defi: true })
   });
 })();

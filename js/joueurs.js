@@ -191,6 +191,8 @@
     const titre = document.createElement('i');
     titre.className = 'role-tag';
     titre.textContent = ROLES[j.role] || '';
+    // les succès épinglés sur son profil
+    const badges = window.Succes ? window.Succes.pastilles(p.badges, true) : null;
     const chiffres = document.createElement('small');
     chiffres.textContent = (p.nbCosmetiques || 0) + ' skin(s) · record ' + (p.meilleurScore || 0) + ' · ' + (j.trophees || 0) + ' 🏆';
     // en ligne, ou la dernière fois qu'il a été vu
@@ -199,6 +201,7 @@
     presence.textContent = j.enLigne ? '● En ligne' : 'Hors ligne' + (j.vuLe ? ' · vu ' + depuis(j.vuLe) : '');
     card.append(tag, nom);
     if (titre.textContent) card.appendChild(titre);
+    if (badges && badges.childNodes.length) card.appendChild(badges);
     card.append(chiffres, presence);
     card.addEventListener('click', () => ouvrirCasier(j));
     return card;
@@ -300,10 +303,10 @@
   async function ouvrirCasier(j) {
     const corps = $('joueursBody');
     U.live.length = 0;
-    corps.textContent = 'Chargement du casier…';
+    corps.textContent = 'Chargement de la collection…';
     const r = await window.FlappoCompte.api('GET', '/api/profil/' + encodeURIComponent(j.pseudo));
     if (r.status !== 200) {
-      corps.textContent = r.data.erreur || 'Casier introuvable.';
+      corps.textContent = r.data.erreur || 'Collection introuvable.';
       return;
     }
     etat.joueur = j;
@@ -337,7 +340,7 @@
     const j = etat.joueur, p = etat.profil, cur = etat.cur;
     const titre = document.createElement('span');
     titre.className = 'joueur-titre';
-    titre.append('Casier de', U.pseudo(j.pseudo, j.role));
+    titre.append('Collection de', U.pseudo(j.pseudo, j.role));
     $('joueursTitre').replaceChildren(titre);
     const corps = $('joueursBody');
     U.live.length = 0;
@@ -370,6 +373,11 @@
     ligne('Meilleur score : ' + (etat.record || 0));
     ligne('Trophées : ' + (p.trophees || 0) + ' 🏆');
     ligne('Skins débloqués : ' + etat.casier.length);
+    if (window.Succes && (p.succes || (p.badges || []).length)) {
+      const q = document.createElement('p');
+      q.append('Succès : ' + (p.succes || 0) + '  ', window.Succes.pastilles(p.badges));
+      stats.appendChild(q);
+    }
     if (j.inscrit) ligne('Inscrit le ' + new Date(j.inscrit).toLocaleDateString('fr-FR'));
     haut.appendChild(stats);
     corps.appendChild(haut);

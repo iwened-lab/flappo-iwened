@@ -245,6 +245,11 @@
       cosmetiqueRar: cosm ? cosm.it.r : '',
       plusRare: cosm ? entree(cosm) : null,
       equipe: { bird: choix.bird || '', acc: choix.acc || '', pipe: choix.pipe || '', bg: choix.bg || '' },
+      // les succès : combien, lesquels, et les 3 épinglés sur le profil
+      succes: window.Succes ? window.Succes.nombre() : 0,
+      succesIds: window.Succes ? window.Succes.ids() : [],
+      badges: window.Succes ? window.Succes.badges() : [],
+      serie: Math.max(0, Number((lire('flappo.serie', {}) || {}).n) || 0),
       casier: trouves.map(entree)
     };
   }
@@ -522,6 +527,12 @@
     boite.appendChild(el('p', 'acc-line', 'Objet le plus rare : ' +
       (p.cosmetique ? p.cosmetique + ' (' + p.rarete + ', ' + p.obtention + ')' : 'aucun pour l\'instant')));
     boite.appendChild(el('p', 'acc-line', p.nbCosmetiques + ' cosmétique(s) débloqué(s)'));
+    if (window.Succes) {
+      const l = el('p', 'acc-line');
+      l.append('Succès : ' + window.Succes.nombre() + ' sur ' + window.Succes.total + '  ', window.Succes.pastilles(window.Succes.badges()));
+      boite.appendChild(l);
+      boite.appendChild(bouton('Mes succès (choisis 3 badges à afficher)', () => window.FlappoOuvrir && window.FlappoOuvrir('succes'), 'wide'));
+    }
     boite.appendChild(boiteMotDePasse());
     boite.appendChild(bouton('Se déconnecter', deconnecter, 'wide danger'));
     grille.appendChild(boite);
@@ -570,6 +581,11 @@
     zone.appendChild(el('p', 'acc-line', 'Objet le plus rare : ' +
       (pr.cosmetique ? pr.cosmetique + ' (' + pr.rarete + ', ' + pr.obtention + ')' : 'aucun')));
     zone.appendChild(el('p', 'acc-line', 'Cosmétiques débloqués : ' + (pr.nbCosmetiques || 0)));
+    if (window.Succes && (pr.succes || (pr.badges || []).length)) {
+      const l = el('p', 'acc-line');
+      l.append('Succès : ' + (pr.succes || 0) + '  ', window.Succes.pastilles(pr.badges));
+      zone.appendChild(l);
+    }
     if (d.misAJour) zone.appendChild(el('p', 'acc-line muted', 'Dernière sauvegarde : ' + dateTexte(d.misAJour)));
   }
 

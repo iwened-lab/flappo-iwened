@@ -300,6 +300,7 @@
       rafraichir();
       return;
     }
+    if (window.Succes) window.Succes.compteur('boite', 1);
     montrerOuverture(r.data, admin);
   }
 

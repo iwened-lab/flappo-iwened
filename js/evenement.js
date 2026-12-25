@@ -107,6 +107,22 @@
   }
   const majuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
+  // Le bandeau : une ligne, et le détail qui s'ouvre quand on le touche
+  function ligne(el, court, detail) {
+    el.textContent = '';
+    const a = document.createElement('b');
+    a.className = 'evt-court';
+    a.textContent = court;
+    const b = document.createElement('span');
+    b.className = 'evt-detail';
+    b.textContent = detail;
+    el.append(a, b);
+    if (!el.dataset.pret) {
+      el.dataset.pret = '1';
+      el.addEventListener('click', () => el.classList.toggle('ouvert'));
+    }
+  }
+
   function afficher() {
     const el = document.getElementById('evenement');
     if (!el) return;
@@ -119,12 +135,14 @@
       const p = phase();
       const suivante = (info.phases || []).find((x) => x.debut > maintenant());
       const fin = restant() > 20 * 3600000 ? jourEtHeure(info.fin) : heure(info.fin);
-      el.textContent = nom + ' en cours' + lance + ' ! ' + majuscule(resume(p)) + (resume(p).indexOf('tout') === 0 ? ' (roue, boîtes, argent, trophées, gemmes)' : '') + ', jusqu’à ' + fin +
-        ' · encore ' + duree(restant()) + '.' + phraseConcours() + phraseMoment() + (suivante ? ' À ' + heure(suivante.debut) + ' : ' + resume(suivante) + ' !' : '');
+      // une ligne courte, et le détail au toucher
+      ligne(el, '⚡ ' + nom + ' : ' + resume(p) + ' · encore ' + duree(restant()) + (info.concours ? ' · 🏆 concours' : ''),
+        majuscule(resume(p)) + (resume(p).indexOf('tout') === 0 ? ' (roue, boîtes, argent, trophées, gemmes)' : '') + ', jusqu’à ' + fin + lance + '.' +
+        phraseConcours() + phraseMoment() + (suivante ? ' À ' + heure(suivante.debut) + ' : ' + resume(suivante) + ' !' : ''));
     } else {
       const p = (info.phases && info.phases[0]) || info;
-      el.textContent = 'Prochain Admin Abuse : ' + nom + ', ' + jourEtHeure(info.debut) + ' (heure de Paris), dans ' +
-        duree(info.debut - maintenant()) + '. ' + resume(p).charAt(0).toUpperCase() + resume(p).slice(1) + '.';
+      ligne(el, '⚡ Prochain Admin Abuse : ' + nom + ' · dans ' + duree(info.debut - maintenant()),
+        jourEtHeure(info.debut) + ' (heure de Paris). ' + resume(p).charAt(0).toUpperCase() + resume(p).slice(1) + '.');
     }
   }
 

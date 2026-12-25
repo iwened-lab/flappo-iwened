@@ -34,8 +34,8 @@
   <!-- Politique de sécurité : la page ne charge que ses propres fichiers, et ne parle qu'à l'API du jeu -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://flappo-api.iwen-mahe-bzh.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <link rel="stylesheet" href="css/style.css?v=15">
-  <link rel="stylesheet" href="css/admin.css?v=7">
+  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/admin.css?v=8">
   <link rel="stylesheet" href="css/codes.css?v=1">
   <link rel="stylesheet" href="css/intro.css?v=1">
   <link rel="stylesheet" href="css/tresor.css?v=4">
@@ -64,12 +64,14 @@
     <section class="panel" aria-label="Accueil">
       <img class="logo" src="assets/logo.svg" alt="Flappo Iwened">
       <button id="btnPlay" class="play" type="button"><span class="play-main">JOUER</span><small id="playSub">Touche l’écran pour faire voler l’oiseau</small></button>
+      <div id="serieCard" class="serie-zone hidden"></div>
+      <div id="defiCard" class="defi-zone"></div>
       <div id="bienvenue" class="bienvenue hidden" role="region" aria-label="Bienvenue">
-        <b class="bv-titre">Bienvenue ! Voici comment ça marche</b>
+        <b class="bv-titre">Bienvenue ! Comment ça marche</b>
         <ol class="bv-liste">
-          <li><span>1</span><div><b>Joue.</b> Appuie sur JOUER, puis touche l’écran pour battre des ailes.</div></li>
-          <li><span>2</span><div><b>Gagne des pièces.</b> Chaque partie te rapporte de la Flappo Money.</div></li>
-          <li><span>3</span><div><b>Débloque des oiseaux.</b> Boîtes, roue, boutique… et crée un compte pour tout garder.</div></li>
+          <li><span>1</span><div><b>Joue :</b> touche l’écran pour battre des ailes.</div></li>
+          <li><span>2</span><div><b>Gagne des pièces :</b> 1 tuyau passé = 1 pièce.</div></li>
+          <li><span>3</span><div><b>Change d’oiseau :</b> dans la Collection (et crée un compte pour tout garder).</div></li>
         </ol>
         <div class="bv-boutons">
           <button id="bvOk" class="bv-ok" type="button">Compris !</button>
@@ -79,6 +81,7 @@
       <p id="evenement" class="evt hidden" role="status"></p>
       <button id="feteBtn" class="fete-btn hidden" type="button"></button>
       <button id="feteChapeauBtn" class="fete-btn hidden" type="button"></button>
+      <div id="communauteCard" class="comm-zone hidden"></div>
       <button id="trophyCard" class="trophy-card" type="button" aria-label="Chemin des trophées"></button>
       <details class="diff">
         <summary class="diff-head"><span>Difficulté de Flappo</span><b id="diffName">Dur</b></summary>
@@ -89,6 +92,7 @@
       <details class="apropos">
         <summary>À propos de Flappo Iwened</summary>
         <p class="muted">Flappo Iwened est un Flappy Bird en dessin animé créé par <a href="https://www.youtube.com/@IWENED" target="_blank" rel="noopener">IWENED</a>, avec des petits jeux (Tour parfaite, Bulles, Trancher, Snake, Casse-briques, Morpion, Attrape-oiseaux, Bird Blast, Bird Climb, Bird Boat, Mémo) et une calculatrice secrète. Il se joue directement dans le navigateur, sans installation.</p>
+        <label class="check stats-ligne"><input type="checkbox" id="statsOn"> Compter ma visite, sans nom ni adresse (pour savoir si le jeu plaît)</label>
       </details>
       <div class="foot">
         <label class="check"><input type="checkbox" id="lowPower"> Mode léger</label>
@@ -131,30 +135,40 @@
     </section>
   </div>
 
-  <!-- Casier : tout ce que tu as débloqué, à équiper (depuis l'accueil) -->
-  <div id="atelier" class="screen hidden">
-    <section class="panel wide" role="dialog" aria-label="Casier">
-      <div class="head">
-        <h2>Casier</h2>
-        <span id="atelierBest" class="muted"></span>
-        <span id="atelierMoney" class="money"></span>
-        <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
-      </div>
-      <div class="tabs" id="atelierTabs"></div>
-      <div class="atelier-grid" id="atelierGrid"></div>
-    </section>
-  </div>
-
-  <!-- Boutique : ce qui n'est pas encore dans ton casier, et la fusion. S'ouvre avec le premier code de la calculatrice -->
+  <!-- Collection : tout en un seul endroit. Ce qu'on a (on le touche pour l'équiper), ce qu'on peut acheter, ce qui se gagne autrement, les potions et la fusion -->
   <div id="shop" class="screen hidden">
-    <section class="panel wide" role="dialog" aria-label="Boutique">
+    <section class="panel wide" role="dialog" aria-label="Collection">
       <div class="head">
-        <h2>Boutique</h2>
+        <h2>Collection</h2>
         <span id="shopMoney" class="money"></span>
         <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </div>
+      <div id="shopTete" class="coll-tete"></div>
       <div class="tabs" id="shopTabs"></div>
+      <div class="chips" id="shopFiltres"></div>
       <div class="atelier-grid" id="shopGrid"></div>
+    </section>
+  </div>
+
+  <!-- Succès : une cinquantaine de petits défis, 3 à afficher sur ton profil -->
+  <div id="succes" class="screen hidden">
+    <section class="panel wide" role="dialog" aria-label="Succès">
+      <div class="head">
+        <h2>Succès</h2>
+        <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
+      </div>
+      <div id="succesBody"></div>
+    </section>
+  </div>
+
+  <!-- Classements : le défi du jour, les records, les trophées, et les objectifs de la semaine de toute la communauté -->
+  <div id="classement" class="screen hidden">
+    <section class="panel wide" role="dialog" aria-label="Classements">
+      <div class="head">
+        <h2>Classements</h2>
+        <button class="close" type="button" data-close aria-label="Fermer"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
+      </div>
+      <div id="classementBody"></div>
     </section>
   </div>
 
@@ -389,16 +403,16 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="js/core.js?v=15"></script>
+  <script src="js/core.js?v=16"></script>
   <script src="js/skins.js?v=5"></script>
   <script src="js/fete.js?v=3"></script>
   <script src="js/sound.js"></script>
-  <script src="js/calculator.js"></script>
-  <script src="js/atelier.js?v=6"></script>
-  <script src="js/shop.js?v=9"></script>
+  <script src="js/calculator.js?v=2"></script>
+  <script src="js/atelier.js?v=7"></script>
+  <script src="js/shop.js?v=11"></script>
   <script src="js/roue.js?v=7"></script>
   <script src="js/effets.js?v=1"></script>
-  <script src="js/flappo.js?v=8"></script>
+  <script src="js/flappo.js?v=9"></script>
   <script src="js/tower.js?v=2"></script>
   <script src="js/bubbles.js?v=2"></script>
   <script src="js/slice.js?v=2"></script>
@@ -412,17 +426,21 @@
   <script src="js/bateau.js?v=4"></script>
   <script src="js/memo.js?v=1"></script>
   <script src="js/config.js"></script>
-  <script src="js/compte.js?v=14"></script>
+  <script src="js/compte.js?v=15"></script>
   <script src="js/fusionia.js?v=2"></script>
   <script src="js/cadeaux.js?v=9"></script>
-  <script src="js/evenement.js?v=11"></script>
+  <script src="js/evenement.js?v=12"></script>
   <script src="js/nouvelan.js?v=2"></script>
-  <script src="js/quetes.js?v=7"></script>
-  <script src="js/joueurs.js?v=8"></script>
+  <script src="js/quetes.js?v=8"></script>
+  <script src="js/stats.js?v=1"></script>
+  <script src="js/succes.js?v=1"></script>
+  <script src="js/serie.js?v=1"></script>
+  <script src="js/defi.js?v=2"></script>
+  <script src="js/joueurs.js?v=9"></script>
   <script src="js/codes.js?v=1"></script>
   <script src="js/discussion.js?v=1"></script>
-  <script src="js/admin.js?v=11"></script>
-  <script src="js/tresor.js?v=7"></script>
-  <script src="js/app.js?v=21"></script>
+  <script src="js/admin.js?v=12"></script>
+  <script src="js/tresor.js?v=8"></script>
+  <script src="js/app.js?v=22"></script>
 </body>
 </html>

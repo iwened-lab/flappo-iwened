@@ -1,4 +1,4 @@
-/* Flappo Iwened : accueil simple, jeux plein écran, calculatrice et Atelier */
+/* Flappo Iwened : accueil simple, jeux plein écran, calculatrice et Collection */
 (function () {
   'use strict';
 
@@ -16,7 +16,7 @@
   const canvas = $('game');
   const ctx = canvas.getContext('2d');
   const el = {
-    home: $('home'), calc: $('calc'), atelier: $('atelier'), shop: $('shop'), wheel: $('wheel'), admin: $('admin'), compte: $('compte'), joueurs: $('joueurs'), quetes: $('quetes'), codes: $('codes'), boites: $('boites'), style: $('style'), discussion: $('discussion'), toast: $('toast'),
+    home: $('home'), calc: $('calc'), shop: $('shop'), classement: $('classement'), succes: $('succes'), wheel: $('wheel'), admin: $('admin'), compte: $('compte'), joueurs: $('joueurs'), quetes: $('quetes'), codes: $('codes'), boites: $('boites'), style: $('style'), discussion: $('discussion'), toast: $('toast'),
     tiles: $('tiles'), play: $('btnPlay'), goHome: $('btnHome'), full: $('btnFull'),
     lowPower: $('lowPower'), calcExpr: $('calcExpr'), calcOut: $('calcOut'), calcKeys: $('calcKeys'),
     pill: $('moneyPill'), pillAmount: $('pillAmount'), pillBoost: $('pillBoost'), pillCoin: $('pillCoin'), sound: $('soundOn'),
@@ -27,6 +27,7 @@
   let joueursTile = null;
   let discussionTile = null;
   let quetesTile = null;
+  let succesTuile = null;
   // icône du bouton Admin : un terminal vert
   const ICON_ADMIN = '<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="4" width="19" height="16" rx="2.5" fill="#06180e" stroke="#2dff7a" stroke-width="1.6"/><path d="M6 9.2l3 2.6-3 2.6" fill="none" stroke="#2dff7a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.5 15.2h5.5" stroke="#2dff7a" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
@@ -192,6 +193,7 @@
   // Applique le résultat tiré : le message à afficher, et le cosmétique gagné (pour l'aperçu)
   function awardWheel(id) {
     if (window.Quetes) window.Quetes.compteur('roue', 1);
+    if (window.Succes) window.Succes.compteur('roue', 1);
     const cash = { fm10: 10, fm20: 20, fm50: 50 }[id];
     if (cash) {
       credit(cash);
@@ -274,6 +276,8 @@
     needRedraw = true;      // le solde affiché derrière la fenêtre se met à jour
     refreshPill(0);
     toast(item.name + ' acheté !');
+    if (window.Succes) window.Succes.compteur('achat', 1);
+    majSousTuiles();
     return true;
   }
 
@@ -327,6 +331,7 @@
     store.set('flappo.owned', prefs.owned);
     needRedraw = true;
     refreshPill(0);
+    if (window.Succes) window.Succes.compteur('fusion', 1);
     return { ok: true, bird: f, text: 'Nouvel oiseau : ' + f.name + ' (' + U.rarityOf(f).name + ') !' };
   }
 
@@ -435,7 +440,9 @@
     reward: reward,
     boostLeft: boostLeft,
     anim: equipeAnim,
-    niveau: (id) => (window.Tresor ? window.Tresor.niveau(id) : 1)
+    niveau: (id) => (window.Tresor ? window.Tresor.niveau(id) : 1),
+    // « Plus que 40 pour : Chapeau » : le prochain achat à viser, montré à la fin d'une partie
+    objectif: () => (window.Shop ? window.Shop.objectifTexte() : '')
   };
 
   // Les animations équipées (seulement celles qu'on possède) et les réglages
@@ -499,15 +506,15 @@
     }
   }
 
-  // ---------- Écrans : accueil, jeu, calculatrice, atelier ----------
+  // ---------- Écrans : accueil, jeu, calculatrice, collection… ----------
   const FLAPPO = A.games.find((g) => g.id === 'flappo');
-  let mode = 'home';                   // 'home' | 'game' | 'calc' | 'atelier'
+  let mode = 'home';                   // 'home' | 'game' | 'calc' | 'shop' (la Collection) | …
   let current = null;
   let last = 0, acc = 0, frames = 0;
   let needRedraw = true;
   let liveT = 0;
 
-  const ECRANS = { home: el.home, calc: el.calc, atelier: el.atelier, shop: el.shop, wheel: el.wheel, admin: el.admin, compte: el.compte, joueurs: el.joueurs, quetes: el.quetes, codes: el.codes, boites: el.boites, style: el.style, discussion: el.discussion };
+  const ECRANS = { home: el.home, calc: el.calc, shop: el.shop, classement: el.classement, succes: el.succes, wheel: el.wheel, admin: el.admin, compte: el.compte, joueurs: el.joueurs, quetes: el.quetes, codes: el.codes, boites: el.boites, style: el.style, discussion: el.discussion };
   function setMode(m) {
     const avant = mode;
     mode = m;
@@ -560,7 +567,8 @@
     blast: 'Glisse pour déplacer ton oiseau : il crache tout seul des petits oiseaux. Éclate les gros oiseaux avant qu’ils ne te touchent. Le nombre dessus, c’est le nombre de tirs qu’il faut.',
     grimpe: 'Tiens le côté droit de l’écran pour accélérer, le côté gauche pour freiner. Attention, tu décolles à chaque bosse : en l’air, GAZ lève le nez et FREIN le baisse. Au clavier : Z pour avancer, S pour freiner. Ramasse l’essence et les pièces, et ne te retourne pas !',
     bateau: 'Tiens le côté droit de l’écran pour avancer, le côté gauche pour freiner. Monte sur les vagues, saute les crêtes ! En l’air, GAZ lève le nez et FREIN le baisse. Au clavier : Z pour avancer, S pour freiner. Si ta tête touche l’eau, tu as chaviré.',
-    memo: 'Touche deux cartes pour les retourner. Retrouve toutes les paires avec le moins de coups possible.'
+    memo: 'Touche deux cartes pour les retourner. Retrouve toutes les paires avec le moins de coups possible.',
+    defi: 'Le défi du jour : tout le monde joue exactement les mêmes tuyaux, en difficulté Dur. Touche l’écran pour voler. Tu peux recommencer : ton meilleur score de la journée compte pour le classement.'
   };
   let aideOuverte = false, jeuAide = null, metaCourante = null;
   function ouvrirAide(meta) {
@@ -593,6 +601,9 @@
     setMode('home');
     if (venait) voile();
     majTuiles();
+    majSousTuiles();
+    if (window.Serie) window.Serie.reafficher();
+    if (window.Defi) window.Defi.rafraichir();
   }
 
   function startGame(meta) {
@@ -604,13 +615,17 @@
     qSomme = 0; qN = -60;
     if (!prefs.vus.includes(meta.id)) { prefs.vus.push(meta.id); store.set('flappo.vus', prefs.vus); }
     if (!prefs.bienvenue) finBienvenue();
+    // Flappo se comprend tout seul (« Touche pour voler ») : pas de fenêtre à fermer avant la toute première partie
+    if (meta.id === 'flappo' && !prefs.aide.includes('flappo')) { prefs.aide.push('flappo'); store.set('flappo.aide', prefs.aide); }
     if (!prefs.aide.includes(meta.id)) ouvrirAide(meta); else fermerAide();
   }
 
-  function openSheet(name) {
+  function openSheet(name, arg) {
+    if (name === 'atelier') name = 'shop';       // l'ancien Casier est dans la Collection
     U.live.length = 0;                 // les aperçus animés sont refaits par la fenêtre ouverte
-    if (name === 'atelier') window.Atelier.render();
     if (name === 'shop') window.Shop.render();
+    if (name === 'succes' && window.Succes) window.Succes.ouvrir();
+    if (name === 'classement' && window.Defi) window.Defi.ouvrir(arg);
     if (name === 'joueurs' && window.Joueurs) window.Joueurs.ouvrir();
     if (name === 'quetes' && window.Quetes) window.Quetes.ouvrir();
     if (name === 'discussion' && window.Discussion) { setMode(name); window.Discussion.ouvrir(); return; }
@@ -672,7 +687,7 @@
     tuileN = 0;
     const jeux = groupe('Jeux', 'Chaque partie rapporte des pièces', 'sec-jeux');
     for (const g of A.games) {
-      if (g.id === 'flappo') continue;
+      if (g.id === 'flappo' || g.id === 'defi') continue;      // Flappo : le bouton JOUER ; le défi : sa carte
       const t = tile(U.icon(g.icon), g.name, () => startGame(g));
       t.title = g.desc || g.name;
       const sub = document.createElement('span');
@@ -692,14 +707,24 @@
     gains.appendChild(tile(U.icon('wheel'), 'Roue', () => openSheet('wheel')));
     quetesTile = tile(U.icon('trophy'), 'Trophées', () => openSheet('quetes'));
     gains.appendChild(quetesTile);
+    succesTuile = tile(U.icon('medal'), 'Succès', () => openSheet('succes'));
+    const succesSub = document.createElement('span');
+    succesSub.className = 'sub';
+    succesSub.id = 'succesSub';
+    succesTuile.appendChild(succesSub);
+    gains.appendChild(succesTuile);
     gains.appendChild(tile(U.icon('gift'), 'Codes', () => openSheet('codes')));
-    // ton oiseau : le style, le casier (ce que tu as), la boutique (ouverte avec un compte ou le premier code)
+    // ton oiseau : un seul endroit pour tout voir, équiper et acheter
     const oiseau = groupe('Mon oiseau', 'Change son look', 'sec-oiseau');
-    oiseau.appendChild(tile(U.icon('sparkle'), 'Mon style', () => openSheet('style')));
-    oiseau.appendChild(tile(U.icon('drawer'), 'Casier', () => openSheet('atelier')));
-    shopTile = tile(U.icon('cart'), 'Boutique', () => openSheet('shop'));
+    shopTile = tile(U.icon('cart'), 'Collection', () => openSheet('shop'));
+    const collSub = document.createElement('span');
+    collSub.className = 'sub';
+    collSub.id = 'collSub';
+    shopTile.appendChild(collSub);
     oiseau.appendChild(shopTile);
-    const social = groupe('Communauté', 'Les autres joueurs et ton compte', 'sec-social');
+    oiseau.appendChild(tile(U.icon('sparkle'), 'Mon style', () => openSheet('style')));
+    const social = groupe('Communauté', 'Les classements, les autres joueurs et ton compte', 'sec-social');
+    social.appendChild(tile(U.icon('podium'), 'Classements', () => openSheet('classement', 'defi')));
     joueursTile = tile(U.icon('people'), 'Joueurs', () => openSheet('joueurs'));
     social.appendChild(joueursTile);
     discussionTile = tile(U.icon('chat'), 'Discussion', () => openSheet('discussion'));
@@ -714,13 +739,20 @@
     refreshAdminTile();
     refreshTuilesCompte();
     majTuiles();
+    majSousTuiles();
   }
+  // Sous « Collection » : combien d'objets on a ; sous « Succès » : combien on en a gagné
+  function majSousTuiles() {
+    const c = document.getElementById('collSub');
+    if (c && window.Shop) { const t = window.Shop.compte().tout; c.textContent = t.total ? t.poss + ' sur ' + t.total : ''; }
+    const s = document.getElementById('succesSub');
+    if (s && window.Succes) s.textContent = window.Succes.nombre() + ' sur ' + window.Succes.total;
+  }
+  document.addEventListener('flappo-succes', majSousTuiles);
 
-  // La Boutique : ouverte à tous les comptes connectés, et à ceux qui ont tapé le premier code (sans compte).
-  // Les Joueurs : seulement pour les comptes connectés.
+  // La Collection est ouverte à tout le monde. Les Joueurs et la Discussion : seulement pour les comptes connectés.
   function refreshTuilesCompte() {
     const estCompte = !!window.FlappoCompte && window.FlappoCompte.connecte();
-    if (shopTile) shopTile.classList.toggle('hidden', !(prefs.secret || estCompte));
     if (joueursTile) joueursTile.classList.toggle('hidden', !estCompte);
     if (discussionTile) discussionTile.classList.toggle('hidden', !estCompte);
     // toujours visible : l'écran des quêtes explique comment se connecter pour gagner des trophées
@@ -750,6 +782,7 @@
       apres: async () => {
         await window.FlappoCompte.recompenses();
         if (window.Quetes) await window.Quetes.rafraichir();
+        if (window.Succes) window.Succes.compteur('code', 1);
         if (Sound) Sound.coin(2);
       }
     });
@@ -774,28 +807,35 @@
   }
   window.addEventListener('flappo-session', refreshAdminTile);
 
-  // Le premier code de la calculatrice (1264 × 1) : ouvre la Boutique et débloque les cosmétiques secrets
+  // Le premier code de la calculatrice (1264 × 1) : le pigeon doré, les tuyaux dorés et le décor Or
   function unlockSecret() {
     const first = !prefs.secret;
     prefs.secret = true;
     store.set('flappo.secret', true);
-    shopTile.classList.remove('hidden');
     applyTheme();
     toast(first
-      ? 'Boutique ouverte ! Le pigeon doré, les tuyaux dorés et le décor Or sont débloqués.'
-      : 'Boutique ouverte', 4200);
+      ? 'Code secret ! Le pigeon doré, les tuyaux dorés et le décor Or sont débloqués.'
+      : 'Code secret : ta collection s’ouvre', 4200);
     openSheet('shop');
+    if (window.Succes) window.Succes.verifier();
   }
 
-  // Le second code (310113 × 1) : ouvre le casier avec les cosmétiques secrets
+  // Le second code (310113 × 1) : les cosmétiques secrets
   function unlockSecret2() {
     const first = !prefs.secret2;
     prefs.secret2 = true;
     store.set('flappo.secret2', true);
     toast(first
       ? 'Cosmétiques secrets débloqués : oiseaux, chapeau, coupe et 3 décors'
-      : 'Cosmétiques secrets : casier ouvert', 4800);
-    openSheet('atelier');
+      : 'Cosmétiques secrets : ta collection s’ouvre', 4800);
+    openSheet('shop');
+    if (window.Succes) window.Succes.verifier();
+  }
+
+  // Un petit secret de la calculatrice (1 + 1, 42…) : on le garde, et le succès tombe la première fois
+  function unOeuf(id) {
+    if (!window.Succes) return;
+    if (window.Succes.oeuf(id)) toast('🧮 Nouveau secret trouvé !', 3200);
   }
 
   // ---------- Boucle principale ----------
@@ -965,32 +1005,19 @@
     keys: el.calcKeys,
     onSecret: unlockSecret,
     onSecret2: unlockSecret2,
-    onSecret3: openAdmin
-  });
-  window.Atelier.init({
-    tabs: $('atelierTabs'),
-    grid: $('atelierGrid'),
-    bestEl: $('atelierBest'),
-    moneyEl: $('atelierMoney'),
-    get: currentChoice,
-    birds: allBirds,
-    unlocked: isUnlocked,
-    price: (kind, item) => window.Shop.priceOf(kind, item),
-    pick: pick,
-    fuse: fuseBirds,
-    fusionEnCours: () => fusionEnCours,
-    cost: FUSION_COST,
-    money: () => fmt(prefs.money),
-    toast: toast,
-    best: () => bestOf('flappo')
+    onSecret3: openAdmin,
+    onOeuf: (id) => unOeuf(id)
   });
 
   window.Shop.init({
     tabs: $('shopTabs'),
+    tete: $('shopTete'),
+    filtres: $('shopFiltres'),
     grid: $('shopGrid'),
     moneyEl: $('shopMoney'),
     get: currentChoice,
     money: () => fmt(prefs.money),
+    moneyValue: () => prefs.money,
     unlocked: isUnlocked,
     owned: isOwned,
     birds: allBirds,
@@ -1004,6 +1031,48 @@
     luckLeft: luckLeft,
     buyPotion: buyPotion
   });
+
+  // Le cadeau du jour (série de jours) et le défi du jour : les cartes de l'accueil
+  const donneTemps = (cle, min) => {
+    prefs[cle] = Math.max(Date.now(), prefs[cle]) + min * 60 * 1000;
+    store.set('flappo.' + cle, prefs[cle]);
+    needRedraw = true;
+    refreshPill(0);
+  };
+  if (window.Serie) {
+    window.Serie.init({
+      zone: $('serieCard'),
+      credit: (n) => credit(n),
+      chance: (min) => donneTemps('luckUntil', min),
+      boost: (min) => donneTemps('boostUntil', min),
+      objet: (rid) => {
+        const hit = pickNew(rid);
+        if (!hit) return null;
+        prefs.owned.push(hit.kind + ':' + hit.it.id);
+        store.set('flappo.owned', prefs.owned);
+        needRedraw = true;
+        return hit;
+      },
+      sonner: () => { if (Sound) Sound.coin(2); },
+      depenser: () => openSheet('shop')
+    });
+  }
+  if (window.Defi) {
+    window.Defi.init({
+      lancer: () => startGame(A.games.find((g) => g.id === 'defi')),
+      toast: (m) => toast(m, 4200),
+      credit: (n) => credit(n),
+      boost: (min) => donneTemps('boostUntil', min),
+      classement: (onglet) => openSheet('classement', onglet)
+    });
+  }
+
+  // Case des statistiques anonymes (à propos)
+  const statsBox = $('statsOn');
+  if (statsBox && window.Stats) {
+    statsBox.checked = window.Stats.actif();
+    statsBox.addEventListener('change', () => window.Stats.regler(statsBox.checked));
+  }
 
   window.Roue.init({
     canvas: $('wheelCanvas'),
@@ -1075,9 +1144,10 @@
       refreshPill(0);
       applyTheme();
       if (window.Fete) window.Fete.afficher();
-      if (mode === 'atelier' || mode === 'shop') {
+      majSousTuiles();
+      if (mode === 'shop') {
         U.live.length = 0;
-        if (mode === 'atelier') window.Atelier.render(); else window.Shop.render();
+        window.Shop.render();
       } else if (mode === 'wheel') window.Roue.render();
       else if (mode === 'admin' && !$('admLocal').classList.contains('hidden')) renderAdmin();
     }
