@@ -59,6 +59,11 @@
     for (const rec of recompenses) {
       // un message privé de l'admin : une grande bannière, visible même pendant une partie
       if (rec.type === 'message') { banniere(String(rec.valeur || '').slice(0, 120), 'message', 9000); continue; }
+      if (rec.type === 'succes') {
+        const i = window.Succes && window.Succes.infos(String(rec.valeur));
+        if (i) banniere('Badge reçu : ' + i.ico + ' ' + i.nom + ' (visible sur ton profil)', 'message', 8000);
+        continue;
+      }
       const ligne = lire(rec);
       if (!ligne) continue;
       // ce que l'admin s'envoie à lui-même : un simple message suffit

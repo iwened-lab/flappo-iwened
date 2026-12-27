@@ -58,6 +58,7 @@
     { id: 'f50', cat: 'flappo', ico: '🏆', nom: '50 Flappos', desc: 'Passe 50 tuyaux dans une partie', fm: 120, seuil: 50, test: () => record() >= 50, prog: () => [record(), 50] },
     { id: 'f100', cat: 'flappo', ico: '💯', nom: 'Centenaire', desc: 'Passe 100 tuyaux dans une partie', fm: 300, seuil: 100, test: () => record() >= 100, prog: () => [record(), 100] },
     { id: 'f200', cat: 'flappo', ico: '👑', nom: 'Légende', desc: 'Passe 200 tuyaux dans une partie', fm: 600, seuil: 200, test: () => record() >= 200, prog: () => [record(), 200] },
+    { id: 'f1000', cat: 'flappo', ico: '🐉', nom: 'Roi du Flappo', desc: 'Passe 1 000 tuyaux dans une partie (presque impossible !)', fm: 5000, seuil: 1000, test: () => record() >= 1000, prog: () => [record(), 1000] },
 
     Object.assign({ id: 'p1', cat: 'parties', ico: '🎮', nom: 'Premier vol', desc: 'Termine ta première partie', fm: 50 }, nb('parties', 1)),
     Object.assign({ id: 'p10', cat: 'parties', ico: '🔁', nom: 'Habitué', desc: 'Joue 10 parties', fm: 40 }, nb('parties', 10)),
@@ -183,9 +184,9 @@
     for (const d of classes) if (badges.length < 3 && !badges.includes(d.id)) badges.push(d.id);
     ecrire('flappo.badges', badges);
     if (liste.length > 3) {
-      file.push({ ico: '🏅', titre: liste.length + ' succès débloqués !', nom: classes.slice(0, 3).map((d) => d.nom).join(', '), fm: total });
+      file.push({ ico: '🏅', titre: liste.length + ' badges débloqués !', nom: classes.slice(0, 3).map((d) => d.nom).join(', '), fm: total });
     } else {
-      for (const d of classes.slice().reverse()) file.push({ ico: d.ico, titre: 'Succès débloqué', nom: d.nom, fm: d.fm });
+      for (const d of classes.slice().reverse()) file.push({ ico: d.ico, titre: 'Badge débloqué', nom: d.nom, fm: d.fm });
     }
     afficher();
     document.dispatchEvent(new CustomEvent('flappo-succes'));
@@ -243,7 +244,7 @@
       const b = document.createElement('span');
       b.className = 'badge';
       b.title = d.nom;
-      b.setAttribute('aria-label', 'Succès : ' + d.nom);
+      b.setAttribute('aria-label', 'Badge : ' + d.nom);
       b.textContent = d.ico;
       z.appendChild(b);
     }
@@ -269,7 +270,7 @@
     const gros = document.createElement('b');
     gros.textContent = pris + ' / ' + DEFS.length;
     const sous = document.createElement('span');
-    sous.textContent = 'succès gagnés';
+    sous.textContent = 'badges gagnés';
     const barre = document.createElement('div');
     barre.className = 'coll-barre';
     const plein = document.createElement('i');
@@ -282,7 +283,7 @@
     aide.className = 'succes-aide';
     aide.append('Sur ton profil : ');
     aide.appendChild(badges.length ? pastilles(badges) : document.createTextNode('rien pour l’instant'));
-    aide.append(' · touche un succès gagné pour l’afficher ou le retirer (3 au maximum).');
+    aide.append(' · touche un badge gagné pour l’afficher ou le retirer (3 au maximum).');
     corps.appendChild(aide);
 
     for (const [cat, titre] of CATS) {
@@ -310,7 +311,7 @@
     const txt = document.createElement('div');
     txt.className = 'succes-txt';
     const nom = document.createElement('b');
-    nom.textContent = fait || !d.cache ? d.nom : 'Succès secret';
+    nom.textContent = fait || !d.cache ? d.nom : 'Badge secret';
     const desc = document.createElement('small');
     desc.textContent = fait || !d.cache ? d.desc : 'À toi de le trouver…';
     txt.append(nom, desc);
@@ -332,17 +333,33 @@
     b.append(ico, txt, fin);
     b.addEventListener('click', () => {
       if (!fait) {
-        if (window.FlappoJeu && window.FlappoJeu.toast) window.FlappoJeu.toast(d.cache ? 'Succès secret : cherche bien !' : d.desc);
+        if (window.FlappoJeu && window.FlappoJeu.toast) window.FlappoJeu.toast(d.cache ? 'Badge secret : cherche bien !' : d.desc);
         return;
       }
       let l = [].concat(lire('flappo.badges', [])).filter((id) => PAR_ID[id] && gagnes()[id]);
       if (l.includes(d.id)) l = l.filter((id) => id !== d.id);
-      else if (l.length >= 3) { if (window.FlappoJeu && window.FlappoJeu.toast) window.FlappoJeu.toast('3 succès au maximum : retire-en un d’abord'); return; }
+      else if (l.length >= 3) { if (window.FlappoJeu && window.FlappoJeu.toast) window.FlappoJeu.toast('3 badges au maximum : retire-en un d’abord'); return; }
       else l.push(d.id);
       ecrire('flappo.badges', l);
       dessiner(corps);
     });
     return b;
+  }
+
+  // Un badge donné par l'admin : gagné sans argent, et épinglé sur le profil s'il reste une place
+  function donner(id) {
+    if (!PAR_ID[id]) return;
+    const g = gagnes();
+    if (!g[id]) { g[id] = Date.now(); ecrire('flappo.succes', g); }
+    const badges = [].concat(lire('flappo.badges', [])).filter((x) => PAR_ID[x]);
+    if (badges.length < 3 && !badges.includes(id)) { badges.push(id); ecrire('flappo.badges', badges); }
+    document.dispatchEvent(new CustomEvent('flappo-succes'));
+  }
+  function retirer(id) {
+    const g = gagnes();
+    if (g[id]) { delete g[id]; ecrire('flappo.succes', g); }
+    ecrire('flappo.badges', [].concat(lire('flappo.badges', [])).filter((x) => x !== id));
+    document.dispatchEvent(new CustomEvent('flappo-succes'));
   }
 
   // Connexion à un compte, retour sur le jeu : on repasse tout en revue
@@ -359,6 +376,10 @@
     pastilles: pastilles,
     infos: infos,
     ouvrir: ouvrir,
+    dessiner: (corps) => { verifier(); dessiner(corps); },
+    donner: donner,
+    retirer: retirer,
+    liste: () => DEFS.map((d) => ({ id: d.id, ico: d.ico, nom: d.nom, desc: d.desc })),
     // pour le profil envoyé au serveur et la pastille de l'accueil
     nombre: () => DEFS.filter((d) => gagnes()[d.id]).length,
     total: DEFS.length,

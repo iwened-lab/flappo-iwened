@@ -647,6 +647,18 @@
       cadeaux.corps.appendChild(ligne(
         bouton('Donner', (b) => agir('/api/moderation/cosmetique', { pseudo: u.pseudo, cle: objet.input.value, mode: 'donner' }, 'Objet donné à ' + u.pseudo + '.', b)),
         bouton('Retirer', () => agir('/api/moderation/cosmetique', { pseudo: u.pseudo, cle: objet.input.value, mode: 'retirer' }, 'Objet retiré à ' + u.pseudo + '.'), 'gris')));
+      const badge = champ('Badge (50 Flappos, 100, 1 000…)', {}, 'select');
+      (window.Succes && window.Succes.liste ? window.Succes.liste() : []).forEach((s) => {
+        const o = document.createElement('option');
+        o.value = s.id;
+        o.textContent = s.ico + ' ' + s.nom + ' · ' + s.desc;
+        badge.input.appendChild(o);
+      });
+      badge.input.value = 'f50';
+      cadeaux.corps.appendChild(badge.wrap);
+      cadeaux.corps.appendChild(ligne(
+        bouton('Donner le badge', (b) => agir('/api/moderation/succes', { pseudo: u.pseudo, id: badge.input.value, mode: 'donner' }, 'Badge donné à ' + u.pseudo + '. Il le verra sur son profil.', b)),
+        bouton('Retirer', () => agir('/api/moderation/succes', { pseudo: u.pseudo, id: badge.input.value, mode: 'retirer' }, 'Badge retiré à ' + u.pseudo + '.'), 'gris')));
       zone.appendChild(cadeaux.bloc);
     }
 
@@ -816,19 +828,28 @@
       zoneValeur.appendChild(valeur.wrap);
     };
     type.input.addEventListener('change', majValeur);
+    const qui = champ('Qui peut l’utiliser ?', {}, 'select');
+    [['premiers', 'Les premiers seulement (le premier qui l’entre gagne)'], ['tous', 'Tout le monde (une fois par compte)']].forEach(([v, t]) => {
+      const o = document.createElement('option');
+      o.value = v;
+      o.textContent = t;
+      qui.input.appendChild(o);
+    });
     const usages = champ('Utilisable combien de fois ? (1 à 100)', { type: 'text', inputmode: 'numeric', maxlength: '3', autocomplete: 'off' });
     usages.input.value = '1';
+    qui.input.addEventListener('change', () => usages.wrap.classList.toggle('hidden', qui.input.value === 'tous'));
     const nb = champ('Combien de codes ? (1 à 30)', { type: 'text', inputmode: 'numeric', maxlength: '2', autocomplete: 'off' });
     nb.input.value = '1';
     const sortie = el('div', 'adm-liste');
     creer.appendChild(type.wrap);
     creer.appendChild(zoneValeur);
+    creer.appendChild(qui.wrap);
     creer.appendChild(usages.wrap);
     creer.appendChild(nb.wrap);
     creer.appendChild(ligne(bouton('Créer', async (b) => {
       b.disabled = true;
       const d = await appel('POST', '/api/moderation/codes', {
-        type: type.input.value, valeur: valeur ? valeur.input.value : '', usages: Number(usages.input.value), nombre: Number(nb.input.value)
+        type: type.input.value, valeur: valeur ? valeur.input.value : '', usages: Number(usages.input.value), nombre: Number(nb.input.value), tous: qui.input.value === 'tous'
       });
       b.disabled = false;
       if (!d) return;
@@ -852,8 +873,14 @@
       const vus = codes.filter((c) => filtre === 'tous' || (filtre === 'libres' ? libres(c) : !libres(c)));
       if (!vus.length) zone.appendChild(el('p', 'muted', 'Aucun code ici.'));
       vus.forEach((c) => {
-        const l = ligneCode(c.code, TYPES[c.type] + ' · ' + detailValeur(c.type, c.valeur) + ' · ' + c.usages + '/' + c.usages_max + (c.par ? ' · ' + c.par : '') + (c.actif ? '' : ' · coupé'));
+        const pourTous = c.usages_max >= 1000000;
+        const l = ligneCode(c.code, TYPES[c.type] + ' · ' + detailValeur(c.type, c.valeur) + ' · ' + (pourTous ? 'tout le monde (' + c.usages + ' ont pris)' : c.usages + '/' + c.usages_max + (c.par ? ' · ' + c.par : '')) + (c.actif ? '' : ' · coupé'));
         if (!libres(c)) l.classList.add('pris');
+        if (!pourTous && c.type !== 'invitation') {
+          l.appendChild(bouton('Ouvrir à tous', async () => {
+            if (await appel('POST', '/api/moderation/codes/etat', { code: c.code, ouvrir: 'tous' })) { message('Code ouvert : chaque compte peut l’utiliser une fois.'); charger(); }
+          }, 'petit'));
+        }
         l.appendChild(bouton(c.actif ? 'Couper' : 'Réactiver', async () => {
           if (await appel('POST', '/api/moderation/codes/etat', { code: c.code, actif: !c.actif })) charger();
         }, 'petit gris'));

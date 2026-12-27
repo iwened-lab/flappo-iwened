@@ -14,6 +14,7 @@
     { id: 'acc', label: 'Accessoires', icon: 'hat', list: A.ACCESSORIES },
     { id: 'pipe', label: 'Tuyaux', icon: 'pipe', list: A.PIPES },
     { id: 'bg', label: 'Décor', icon: 'sunset', list: A.BACKGROUNDS },
+    { id: 'bad', label: 'Badges', icon: 'medal', list: null },
     { id: 'pot', label: 'Potions', icon: 'potion', list: null },
     { id: 'fus', label: 'Fusion', icon: 'dna', list: null }
   ];
@@ -191,7 +192,7 @@
   function renderFiltres() {
     const z = host.filtres;
     z.textContent = '';
-    if (tab === 'pot' || tab === 'fus') { z.classList.add('hidden'); return; }
+    if (tab === 'pot' || tab === 'fus' || tab === 'bad') { z.classList.add('hidden'); return; }
     z.classList.remove('hidden');
     for (const f of FILTRES) {
       const b = document.createElement('button');
@@ -262,6 +263,7 @@
 
     host.tabs.innerHTML = '';
     compter();
+    compte.bad = window.Succes ? { poss: window.Succes.nombre(), total: window.Succes.total } : null;
     for (const t of TABS) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -288,6 +290,12 @@
       return;
     }
     host.grid.classList.remove('fusion');
+    if (tab === 'bad') {
+      // les badges : tout ce qu'on gagne en jouant, et les 3 qu'on affiche sur son profil
+      host.grid.classList.add('fusion');
+      if (window.Succes) window.Succes.dessiner(host.grid);
+      return;
+    }
     if (tab === 'pot') {
       renderPotions();
       return;

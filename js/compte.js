@@ -531,7 +531,7 @@
       const l = el('p', 'acc-line');
       l.append('Succès : ' + window.Succes.nombre() + ' sur ' + window.Succes.total + '  ', window.Succes.pastilles(window.Succes.badges()));
       boite.appendChild(l);
-      boite.appendChild(bouton('Mes succès (choisis 3 badges à afficher)', () => window.FlappoOuvrir && window.FlappoOuvrir('succes'), 'wide'));
+      boite.appendChild(bouton('Mes badges (choisis les 3 à afficher)', () => window.FlappoOuvrir && window.FlappoOuvrir('succes'), 'wide'));
     }
     boite.appendChild(boiteMotDePasse());
     boite.appendChild(bouton('Se déconnecter', deconnecter, 'wide danger'));

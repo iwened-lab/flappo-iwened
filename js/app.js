@@ -698,23 +698,29 @@
       jeux.appendChild(t);
     }
     // les boîtes à ouvrir (avec leur nombre), la roue, les trophées et les codes
-    const gains = groupe('Récompenses', 'Boîtes, roue, trophées et codes', 'sec-gains');
+    const gains = groupe('Récompenses', 'Boîtes, roue, trophées, badges et codes', 'sec-gains');
     const boites = tile(U.icon('box'), 'Boîtes', () => openSheet('boites'));
     const badge = document.createElement('span');
     badge.id = 'boitesBadge';
     badge.className = 'tile-badge hidden';
     boites.appendChild(badge);
+    petit(boites, 'à ouvrir');
     gains.appendChild(boites);
-    gains.appendChild(tile(U.icon('wheel'), 'Roue', () => openSheet('wheel')));
+    const roueTuile = tile(U.icon('wheel'), 'Roue', () => openSheet('wheel'));
+    petit(roueTuile, 'tente ta chance');
+    gains.appendChild(roueTuile);
     quetesTile = tile(U.icon('trophy'), 'Trophées', () => openSheet('quetes'));
+    petit(quetesTile, 'quêtes du jour');
     gains.appendChild(quetesTile);
-    succesTuile = tile(U.icon('medal'), 'Succès', () => openSheet('succes'));
+    succesTuile = tile(U.icon('medal'), 'Badges', () => openSheet('succes'));
     const succesSub = document.createElement('span');
     succesSub.className = 'sub';
     succesSub.id = 'succesSub';
     succesTuile.appendChild(succesSub);
     gains.appendChild(succesTuile);
-    gains.appendChild(tile(U.icon('gift'), 'Codes', () => openSheet('codes')));
+    const codesTuile = tile(U.icon('gift'), 'Codes', () => openSheet('codes'));
+    petit(codesTuile, 'codes cadeaux');
+    gains.appendChild(codesTuile);
     // ton oiseau : un seul endroit pour tout voir, équiper et acheter
     const oiseau = groupe('Mon oiseau', 'Change son look', 'sec-oiseau');
     shopTile = tile(U.icon('cart'), 'Collection', () => openSheet('shop'));
@@ -731,13 +737,19 @@
     garageTuile.appendChild(garageSub);
     oiseau.appendChild(garageTuile);
     const social = groupe('Communauté', 'Les classements, les autres joueurs et ton compte', 'sec-social');
-    social.appendChild(tile(U.icon('podium'), 'Classements', () => openSheet('classement', 'defi')));
+    const classTuile = tile(U.icon('podium'), 'Classements', () => openSheet('classement', 'defi'));
+    petit(classTuile, 'les meilleurs');
+    social.appendChild(classTuile);
     joueursTile = tile(U.icon('people'), 'Joueurs', () => openSheet('joueurs'));
+    petit(joueursTile, 'leurs profils');
     social.appendChild(joueursTile);
     discussionTile = tile(U.icon('chat'), 'Discussion', () => openSheet('discussion'));
+    petit(discussionTile, 'le chat');
     social.appendChild(discussionTile);
     if (window.Discussion) window.Discussion.brancher(discussionTile);
-    social.appendChild(tile(U.icon('user'), 'Compte', () => openSheet('compte')));
+    const compteTuile = tile(U.icon('user'), 'Compte', () => openSheet('compte'));
+    petit(compteTuile, 'ta sauvegarde');
+    social.appendChild(compteTuile);
     const outils = groupe('Outils', '', 'sec-outils');
     outils.appendChild(tile(U.icon('calc'), 'Calculatrice', () => openSheet('calc')));
     // le bouton Admin n'apparaît que pour le compte admin
@@ -748,7 +760,14 @@
     majTuiles();
     majSousTuiles();
   }
-  // Sous « Collection » : combien d'objets on a ; sous « Succès » : combien on en a gagné
+  // Une petite phrase fixe sous une tuile
+  function petit(t, texte) {
+    const s = document.createElement('span');
+    s.className = 'sub';
+    s.textContent = texte;
+    t.appendChild(s);
+  }
+  // Sous « Collection » : combien d'objets on a ; sous « Badges » : combien on en a gagné
   function majSousTuiles() {
     const c = document.getElementById('collSub');
     if (c && window.Shop) { const t = window.Shop.compte().tout; c.textContent = t.total ? t.poss + ' sur ' + t.total : ''; }
@@ -1133,6 +1152,10 @@
         }
         if (d.cle === 'flappo.adminAll') prefs.adminAll = d.valeur === 'true';
         if (d.cle.indexOf('best.') === 0) bests[d.cle.slice(5)] = Math.max(0, Number(d.valeur) || 0);
+      } else if (rec.type === 'succes' || rec.type === 'succes_retirer') {
+        // un badge donné ou retiré par l'admin
+        if (window.Succes) (rec.type === 'succes' ? window.Succes.donner : window.Succes.retirer)(String(rec.valeur));
+        return;
       } else if (rec.type === 'boost') {
         // code « argent × 2 » : les minutes s'ajoutent à un boost déjà en cours
         const min = Math.min(1440, Math.max(0, Number(rec.valeur) || 0));

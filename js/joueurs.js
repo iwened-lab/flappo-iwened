@@ -375,7 +375,7 @@
     ligne('Skins débloqués : ' + etat.casier.length);
     if (window.Succes && (p.succes || (p.badges || []).length)) {
       const q = document.createElement('p');
-      q.append('Succès : ' + (p.succes || 0) + '  ', window.Succes.pastilles(p.badges));
+      q.append('Badges : ' + (p.succes || 0) + '  ', window.Succes.pastilles(p.badges));
       stats.appendChild(q);
     }
     if (j.inscrit) ligne('Inscrit le ' + new Date(j.inscrit).toLocaleDateString('fr-FR'));
