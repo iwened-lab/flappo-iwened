@@ -1418,3 +1418,14 @@ html.calm .gar-jouer { transition: none; }
 .gar-pastille { width: 30px; height: 30px; padding: 0; border: 3px solid var(--line); border-radius: 50%; cursor: pointer; }
 .gar-pastille.on { border-color: var(--ink); box-shadow: 0 0 0 3px #ffd43b; }
 .gar-pastille.defaut { width: auto; height: auto; padding: 5px 10px; font: 800 12px var(--font); color: var(--ink); background: #f1ead6; border-radius: 999px; }
+
+/* Fenêtres (Collection, Garage, Badges…) : le titre et la croix restent en haut quand on descend,
+   on n'a plus besoin de remonter pour fermer. (Le panneau Admin et le Compte ont déjà le leur.) */
+.panel:not(.adm) > .head {
+  position: sticky;
+  top: -22px;
+  z-index: 8;
+  margin: -22px -22px 12px;
+  padding: 22px 22px 10px;
+  background-color: var(--paper);
+}

@@ -1260,9 +1260,11 @@
       ' · Boost ×2 : ' + (bl > 0 ? 'oui (' + Math.ceil(bl / 60000) + ' min)' : 'non') +
       ' · Chance à la roue : ' + (ll > 0 ? 'oui (' + Math.ceil(ll / 60000) + ' min)' : 'non') +
       ' · Fusions : ' + prefs.fusions.length + ' · Tout débloqué : ' + (prefs.adminAll ? 'oui' : 'non') +
-      ' · Gemmes : ' + fmt(window.Tresor.gemmes());
+      ' · Gemmes : ' + fmt(window.Tresor.gemmes()) +
+      (window.Garage ? ' · Pièces de garage : ' + fmt(window.Garage.pieces()) : '');
     $('admMoney').value = String(prefs.money);
     $('admGemsSet').value = String(window.Tresor.gemmes());
+    if (window.Garage) $('admGarageSet').value = String(window.Garage.pieces());
 
     // la liste des cosmétiques, avec ✓ pour ceux déjà possédés
     const sel = $('admItem'), keep = sel.value;
@@ -1351,6 +1353,29 @@
   });
   document.querySelectorAll('[data-gmul]').forEach((b) => {
     b.addEventListener('click', () => mesGemmes(Math.min(MAX_MONEY, window.Tresor.gemmes() * Number(b.dataset.gmul)), 'fixer'));
+  });
+
+  // Les pièces de garage restent sur cet appareil (comme la Flappo Money) : pas besoin du serveur
+  const MAX_PIECES = 100000000;
+  function mesPiecesGarage(n, mode) {
+    if (!window.Garage) return;
+    const avant = window.Garage.pieces();
+    window.Garage.crediter(mode === 'fixer' ? n - avant : n);
+    toast('Tu as maintenant ' + fmt(window.Garage.pieces()) + ' pièces de garage');
+    renderAdmin();
+  }
+  document.querySelectorAll('[data-garage]').forEach((b) => {
+    b.addEventListener('click', () => mesPiecesGarage(Number(b.dataset.garage), 'ajouter'));
+  });
+  $('admGarageAddBtn').addEventListener('click', () => {
+    const n = parseWhole($('admGarageAdd').value, MAX_PIECES);
+    if (n === null || n < 1) { badNumber(); return; }
+    mesPiecesGarage(n, 'ajouter');
+  });
+  $('admGarageSetBtn').addEventListener('click', () => {
+    const n = parseWhole($('admGarageSet').value, MAX_PIECES);
+    if (n === null) { badNumber(); return; }
+    mesPiecesGarage(n, 'fixer');
   });
 
   // Les boîtes Admin : seul un admin s'en donne (à lui-même ou à un joueur depuis sa fiche)
