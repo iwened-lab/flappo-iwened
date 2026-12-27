@@ -1,5 +1,5 @@
 /* Mémo : retrouve les paires de cartes. Un seul jeu pour toute l'année : les images suivent la fête du moment
- * (Noël, Nouvel An, Halloween), sinon ce sont des animaux et des fruits. Les cartes se retournent en s'animant.
+ * (Nouvel An, Halloween), sinon ce sont des animaux et des fruits. Plus de thème Noël : c'est fini. Les cartes se retournent en s'animant.
  * La difficulté change la taille de la grille : facile 3×3, moyen 4×4, dur 5×5, extrême 6×6.
  * Quand la grille a un nombre impair de cartes (3×3, 5×5), la case du milieu est une étoile « joker » déjà retournée. */
 (function () {
@@ -9,8 +9,8 @@
   const TAU = Math.PI * 2;
 
   const THEMES = {
-    noel: { symboles: ['🎄', '🎅', '🧝', '⛄', '🎁', '🔔', '⭐', '🦌'], dos: '#e63946', motif: '❄' },
-    nouvelan: { symboles: ['🎉', '🎊', '🥂', '🎆', '🎈', '🎩', '🕛', '🎇', '⭐', '🍾'], dos: '#7c3aed', motif: '★' },
+    // pas d'étoile ⭐ dans les images : c'est la carte « joker » du milieu des grilles impaires
+    nouvelan: { symboles: ['🎉', '🎊', '🥂', '🎆', '🎈', '🎩', '🕛', '🎇', '🍾', '🥳'], dos: '#7c3aed', motif: '★' },
     halloween: { symboles: ['🎃', '👻', '🦇', '🕷️', '🍬', '🧙', '💀', '🕸️', '🌙', '🧛'], dos: '#f97316', motif: '☽' },
     normal: { symboles: ['🐶', '🐱', '🐼', '🦊', '🐸', '🐙', '🦄', '🐢', '🍎', '🍓', '🍌', '🍉', '🍇', '🍒', '🌻', '🌈', '🐝', '🍕'], dos: '#3b82f6', motif: '?' }
   };

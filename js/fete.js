@@ -13,11 +13,11 @@
   let choix = '';
   try { choix = localStorage.getItem('fete.choix') || ''; } catch (e) { /* stockage bloqué */ }
 
-  // Au calendrier : Noël du 1er décembre au 6 janvier (sauf le 31 et le 1er : Nouvel An), Halloween du 29 octobre au 2 novembre
+  // Au calendrier : Noël du 1er au 26 décembre, Nouvel An le 31 décembre et le 1er janvier, Halloween du 29 octobre au 2 novembre
   function duCalendrier(d) {
     const m = d.getMonth() + 1, j = d.getDate();
     if ((m === 12 && j === 31) || (m === 1 && j === 1)) return 'nouvelan';
-    if (m === 12 || (m === 1 && j <= 6)) return 'noel';
+    if (m === 12 && j <= 26) return 'noel';
     if ((m === 10 && j >= 29) || (m === 11 && j <= 2)) return 'halloween';
     return '';
   }
