@@ -208,6 +208,7 @@
 
     function dessineBateau(g, time, ch) {
       const v = bateau;
+      const stB = window.Garage ? window.Garage.style('bateau') : null;        // les couleurs choisies au garage
       g.save();
       g.translate(v.x - camX, v.y - camY);
       g.rotate(v.th);
@@ -240,13 +241,13 @@
       g.lineTo(-42, 22);
       g.quadraticCurveTo(-58, 14, -60, -10);
       g.closePath();
-      g.fillStyle = ch.bird.body || '#ff5d5d';
+      g.fillStyle = (stB && stB.couleur) || ch.bird.body || '#ff5d5d';
       g.fill();
       g.stroke();
       g.beginPath();                                         // la bande blanche
       g.moveTo(-58, -2);
       g.lineTo(63, -9);
-      g.strokeStyle = 'rgba(255,255,255,0.85)';
+      g.strokeStyle = (stB && stB.bande) || 'rgba(255,255,255,0.85)';
       g.lineWidth = 5;
       g.stroke();
       g.strokeStyle = INK;

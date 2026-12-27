@@ -476,6 +476,23 @@
     ov(g, r * 1.07, -r * 0.07, r * 0.06, r * 0.06, '#ffffff', false);
   };
 
+  // Le hérisson : des piquants sur tout le dos, un petit museau pointu et un nez noir
+  U.looks.herisson = function (g, b, r, flap, lw, o) {
+    const n = 10;
+    for (let i = 0; i < n; i++) {
+      const a = -0.5 - i * (3.3 / (n - 1)), long = i % 2 ? 1.36 : 1.5;
+      forme(g, r, [[Math.cos(a - 0.2) * 0.92, Math.sin(a - 0.2) * 0.9], [Math.cos(a) * long, Math.sin(a) * long], [Math.cos(a + 0.2) * 0.92, Math.sin(a + 0.2) * 0.9]], i % 3 === 1 ? '#6b4a2e' : '#4a3523');
+    }
+    queue(g, r, b.tail);
+    corps(g, r, b.body);
+    ventre(g, r, b.belly);
+    aile(g, r, flap, b.wing);
+    forme(g, r, [[0.62, -0.2], [1.5, 0.14], [0.66, 0.4]], b.belly);
+    ov(g, r * 1.48, r * 0.14, r * 0.11, r * 0.09, INK, false);
+    oeil(g, r, o, INK, '#ffffff', 0.34, -0.24, 0.3);
+    joue(g, r);
+  };
+
   U.looks.neige = function (g, b, r, flap, lw, o) {
     // bras en brindille
     trait(g, r, [[-0.8, 0.1], [-1.46, -0.36 - flap * 0.3]], '#6b4220', r * 0.11);
@@ -768,6 +785,7 @@
     { id: 'fantome', name: 'Fantôme', r: 'epique', need: 'none', price: 1600, look: 'fantome', body: '#f4f6ff', belly: '#ffffff', wing: '#e3e8ff', tail: '#c7cfee' },
     { id: 'pingouin', name: 'Pingouin', r: 'rare', need: 'none', price: 650, look: 'pingouin', body: '#232a3b', belly: '#ffffff', wing: '#151a28', tail: '#151a28' },
     { id: 'renne', name: 'Renne', r: 'epique', need: 'none', price: 1700, look: 'renne', body: '#a0673a', belly: '#e8c99f', wing: '#8a5530', tail: '#6d4024' },
+    { id: 'herisson', name: 'Hérisson', r: 'epique', need: 'none', price: 1500, look: 'herisson', body: '#a9825a', belly: '#f3dcc0', wing: '#8a6a45', tail: '#5b4330' },
     { id: 'neigehomme', name: 'Bonhomme de neige', r: 'atypique', need: 'none', price: 2400, look: 'neige', body: '#ffffff', belly: '#eef4ff', wing: '#e1ebfa', tail: '#c5d4ee' },
     { id: 'ninja', name: 'Ninja', r: 'atypique', need: 'none', price: 3200, look: 'ninja', body: '#2a2740', belly: '#3c3860', wing: '#1c1a2e', tail: '#17152a' },
     { id: 'alien', name: 'Alien', r: 'superrare', need: 'none', price: 5500, look: 'alien', body: '#86efac', belly: '#d9ffe6', wing: '#4ade80', tail: '#22a35a' },

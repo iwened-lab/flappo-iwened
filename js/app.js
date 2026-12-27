@@ -431,6 +431,12 @@
     get H() { return size.H; },
     lowPower: () => prefs.lowPower,
     difficulty: () => prefs.difficulty,
+    // un jeu (le Mémo) peut changer la difficulté : la jauge de l'accueil suit
+    setDifficulty: (n) => {
+      prefs.difficulty = Math.min(3, Math.max(0, Math.floor(Number(n)) || 0));
+      store.set('flappo.difficulty', prefs.difficulty);
+      showDiff();
+    },
     choice: currentChoice,
     getBest: bestOf,
     setBest: setBest,
@@ -567,6 +573,7 @@
     blast: 'Glisse pour déplacer ton oiseau : il crache tout seul des petits oiseaux. Éclate les gros oiseaux avant qu’ils ne te touchent. Le nombre dessus, c’est le nombre de tirs qu’il faut.',
     grimpe: 'Tiens le côté droit de l’écran pour accélérer, le côté gauche pour freiner. Attention, tu décolles à chaque bosse : en l’air, GAZ lève le nez et FREIN le baisse. Au clavier : Z pour avancer, S pour freiner. Ramasse l’essence et les pièces, et ne te retourne pas ! Les pièces sont gardées au Garage pour améliorer ta voiture.',
     bateau: 'Tiens le côté droit de l’écran pour avancer, le côté gauche pour freiner. Monte sur les vagues, saute les crêtes ! En l’air, GAZ lève le nez et FREIN le baisse. Au clavier : Z pour avancer, S pour freiner. Si ta tête touche l’eau, tu as chaviré. Les pièces sont gardées au Garage pour améliorer ton bateau.',
+    dash: 'Ton oiseau court tout seul, dans son cube. Touche l’écran (ou la barre espace) pour sauter par-dessus les piques et les trous. Tu peux atterrir sur les blocs, et les plateformes jaunes te font sauter très haut. Atteins la ligne d’arrivée : le score, c’est le pourcentage du niveau !',
     memo: 'Touche deux cartes pour les retourner. Retrouve toutes les paires avec le moins de coups possible.',
     defi: 'Le défi du jour : tout le monde joue exactement les mêmes tuyaux, en difficulté Dur. Touche l’écran pour voler. Tu peux recommencer : ton meilleur score de la journée compte pour le classement.'
   };
@@ -652,9 +659,9 @@
   }
 
   // L'accueil est rangé en rubriques : ce qui sert à jouer, à gagner, à changer d'oiseau, à parler aux autres
-  const NOUVEAUX = ['blast', 'grimpe', 'bateau'];
+  const NOUVEAUX = ['blast', 'grimpe', 'bateau', 'dash'];
   let tuilesJeux = [];
-  function groupe(titre, legende, classe) {
+  function groupe(titre, legende, classe, parent) {
     const sec = document.createElement('section');
     sec.className = 'sec ' + classe;
     const tete = document.createElement('div');
@@ -668,7 +675,7 @@
     grille.className = 'tiles';
     sec.appendChild(tete);
     sec.appendChild(grille);
-    el.tiles.appendChild(sec);
+    (parent || el.tiles).appendChild(sec);
     return grille;
   }
   // Sous le nom d'un jeu : ton record, ou « À essayer » s'il est encore neuf
@@ -679,14 +686,33 @@
       x.t.classList.toggle('nouveau', NOUVEAUX.includes(x.g.id) && !vu);
     }
     const ps = $('playSub'), rec = bestOf('flappo');
-    if (ps) ps.textContent = rec > 0 ? 'Ton record : ' + fmt(rec) : 'Touche l’écran pour faire voler l’oiseau';
+    if (ps) ps.textContent = rec > 0 ? 'Flappo · record ' + fmt(rec) : 'Flappo · touche pour voler';
+    majAlerteJour();
   }
+  // Une ligne sous le logo quand le cadeau du jour attend : un tap y amène (la carte est plus bas, sous les jeux)
+  function majAlerteJour() {
+    const b = $('alerteJour');
+    if (!b) return;
+    const dispo = !!(window.Serie && window.Serie.etat && window.Serie.etat().dispo);
+    b.classList.toggle('hidden', !dispo);
+  }
+  $('alerteJour').addEventListener('click', () => {
+    const c = $('serieCard');
+    if (c && c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  setInterval(majAlerteJour, 20000);
+  window.addEventListener('flappo-session', () => setTimeout(majAlerteJour, 800));
 
   function buildTiles() {
     el.tiles.innerHTML = '';
+    const zoneJeux = $('jeuxZone');
+    zoneJeux.innerHTML = '';
     tuilesJeux = [];
     tuileN = 0;
-    const jeux = groupe('Jeux', 'Chaque partie rapporte des pièces', 'sec-jeux');
+    // les jeux sont tout en haut, dès l'arrivée : Flappo prend la place de deux cases
+    const nbJeux = A.games.filter((g) => g.id !== 'defi').length;
+    const jeux = groupe('Choisis ton jeu', nbJeux + ' jeux au choix', 'sec-jeux', zoneJeux);
+    jeux.appendChild(el.play);
     for (const g of A.games) {
       if (g.id === 'flappo' || g.id === 'defi') continue;      // Flappo : le bouton JOUER ; le défi : sa carte
       const t = tile(U.icon(g.icon), g.name, () => startGame(g));
@@ -819,7 +845,7 @@
   // lancer un jeu par son identifiant (le garage a un bouton JOUER)
   window.FlappoJouer = (id) => { const m = A.games.find((g) => g.id === id); if (m) startGame(m); };
   if (window.Garage) {
-    window.Garage.init({ jouer: window.FlappoJouer, toast: (t) => toast(t, 3500) });
+    window.Garage.init({ jouer: window.FlappoJouer, toast: (t) => toast(t, 3500), choix: currentChoice });
     document.addEventListener('flappo-garage', majSousTuiles);
   }
 
@@ -1152,6 +1178,10 @@
         }
         if (d.cle === 'flappo.adminAll') prefs.adminAll = d.valeur === 'true';
         if (d.cle.indexOf('best.') === 0) bests[d.cle.slice(5)] = Math.max(0, Number(d.valeur) || 0);
+      } else if (rec.type === 'pieces_garage') {
+        // des pièces de garage de l'admin (positives ou négatives)
+        if (window.Garage) window.Garage.crediter(Number(rec.valeur) || 0);
+        return;
       } else if (rec.type === 'succes' || rec.type === 'succes_retirer') {
         // un badge donné ou retiré par l'admin
         if (window.Succes) (rec.type === 'succes' ? window.Succes.donner : window.Succes.retirer)(String(rec.valeur));

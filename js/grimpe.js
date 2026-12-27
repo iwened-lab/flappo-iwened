@@ -210,6 +210,7 @@
       g.strokeStyle = INK;
       g.lineJoin = 'round';
       const c = Math.cos(v.th), s = Math.sin(v.th);
+      const st = window.Garage ? window.Garage.style('grimpe') : null;       // l'allure choisie au garage
       // les roues, posées sur le sol, avec leur ressort (dessinées après la caisse, donc devant elle)
       const dessineRoues = () => { for (let i = 0; i < 2; i++) {
         const lx = i === 0 ? -DEMI : DEMI;
@@ -231,7 +232,7 @@
         g.stroke();
         g.beginPath();
         g.arc(0, 0, RAYON * 0.5, 0, TAU);
-        g.fillStyle = '#cbd5e1';
+        g.fillStyle = (st && st.jantes) || '#cbd5e1';
         g.fill();
         g.beginPath();
         g.moveTo(-RAYON * 0.5, 0); g.lineTo(RAYON * 0.5, 0);
@@ -245,28 +246,10 @@
       g.translate(v.x - camX, v.y - camY);
       g.rotate(v.th);
       g.translate(0, -10);                                   // la caisse est un peu relevée : on voit bien les roues dessous
-      U.drawBird(g, { enJeu: true, x: -6, y: -30, r: 20, bird: ch.bird, acc: ch.acc.id, flap: Math.sin(time * 8), t: time, vy: 0 });
+      U.drawBird(g, { enJeu: true, x: -6, y: -30 + (window.Garage ? window.Garage.dyChassis(st) : 0), r: 20, bird: ch.bird, acc: ch.acc.id, flap: Math.sin(time * 8), t: time, vy: 0 });
       g.lineWidth = LW;
       g.strokeStyle = INK;
-      U.rr(g, -58, -12, 116, 30, 9);
-      g.fillStyle = ch.bird.body || '#ff9f1c';
-      g.fill();
-      g.stroke();
-      g.beginPath();                                         // le pare-brise
-      g.moveTo(14, -12); g.lineTo(26, -30); g.lineTo(32, -30); g.lineTo(28, -12);
-      g.fillStyle = 'rgba(186, 230, 253, 0.75)';
-      g.fill();
-      g.stroke();
-      g.beginPath();                                         // le phare
-      g.arc(54, -2, 5, 0, TAU);
-      g.fillStyle = '#fde047';
-      g.fill();
-      g.stroke();
-      g.beginPath();                                         // la bande de côté
-      g.moveTo(-50, 4); g.lineTo(46, 4);
-      g.strokeStyle = 'rgba(255,255,255,0.7)';
-      g.lineWidth = 4;
-      g.stroke();
+      if (window.Garage) window.Garage.dessinerCaisse(g, st, ch.bird.body || '#ff9f1c');     // la caisse : couleur, châssis, aileron au choix
       g.restore();
       dessineRoues();
     }

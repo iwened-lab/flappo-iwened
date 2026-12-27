@@ -29,6 +29,11 @@
       if (!n) return null;
       return n > 0 ? { kind: 'argent', texte: '+' + nombre(n) + ' Flappo Money' } : { kind: 'argent', texte: '−' + nombre(-n) + ' Flappo Money' };
     }
+    if (rec.type === 'pieces_garage') {
+      const n = Number(v) || 0;
+      if (!n) return null;
+      return { kind: 'garage', texte: (n > 0 ? '+' : '−') + nombre(Math.abs(n)) + ' pièce' + (Math.abs(n) > 1 ? 's' : '') + ' de garage' };
+    }
     if (rec.type === 'solde') return { kind: 'argent', texte: 'Ton solde : ' + nombre(v) + ' Flappo Money' };
     if (rec.type === 'trophees') return { kind: 'trophees', texte: '+' + nombre(v) + ' trophée' + (Number(v) > 1 ? 's' : '') };
     if (rec.type === 'gemmes') return { kind: 'gemmes', texte: '+' + nombre(v) + ' gemme' + (Number(v) > 1 ? 's' : '') };
@@ -154,7 +159,7 @@
       g.font = '80px system-ui, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(ligne.kind === 'trophees' ? '🏆' : '⚡', 72, 68);
+      g.fillText(ligne.kind === 'trophees' ? '🏆' : ligne.kind === 'garage' ? '🔧' : '⚡', 72, 68);
     }
     return cv;
   }

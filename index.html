@@ -34,7 +34,7 @@
   <!-- Politique de sécurité : la page ne charge que ses propres fichiers, et ne parle qu'à l'API du jeu -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://flappo-api.iwen-mahe-bzh.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <link rel="stylesheet" href="css/style.css?v=19">
+  <link rel="stylesheet" href="css/style.css?v=21">
   <link rel="stylesheet" href="css/admin.css?v=8">
   <link rel="stylesheet" href="css/codes.css?v=1">
   <link rel="stylesheet" href="css/intro.css?v=1">
@@ -63,31 +63,35 @@
   <div id="home" class="screen">
     <section class="panel" aria-label="Accueil">
       <img class="logo" src="assets/logo.svg" alt="Flappo Iwened">
-      <button id="btnPlay" class="play" type="button"><span class="play-main">JOUER</span><small id="playSub">Touche l’écran pour faire voler l’oiseau</small></button>
-      <div id="serieCard" class="serie-zone hidden"></div>
-      <div id="defiCard" class="defi-zone"></div>
       <div id="bienvenue" class="bienvenue hidden" role="region" aria-label="Bienvenue">
         <b class="bv-titre">Bienvenue ! Comment ça marche</b>
         <ol class="bv-liste">
           <li><span>1</span><div><b>Joue :</b> touche l’écran pour battre des ailes.</div></li>
           <li><span>2</span><div><b>Gagne des pièces :</b> 1 tuyau passé = 1 pièce.</div></li>
-          <li><span>3</span><div><b>Change d’oiseau :</b> dans la Collection (et crée un compte pour tout garder).</div></li>
+          <li><span>3</span><div><b>Essaie les autres jeux :</b> ils sont juste en dessous de ce message !</div></li>
+          <li><span>4</span><div><b>Change d’oiseau :</b> dans la Collection (et crée un compte pour tout garder).</div></li>
         </ol>
         <div class="bv-boutons">
           <button id="bvOk" class="bv-ok" type="button">Compris !</button>
           <button id="bvCompte" class="bv-compte" type="button">Créer un compte</button>
         </div>
       </div>
+      <button id="alerteJour" class="alerte-jour hidden" type="button">🎁 Ton cadeau du jour t’attend ↓</button>
+      <button id="btnPlay" class="play" type="button"><span class="play-main">JOUER</span><small id="playSub">Touche l’écran pour faire voler l’oiseau</small></button>
+      <div id="jeuxZone" class="tiles-wrap jeux-zone"></div>
+      <details class="diff">
+        <summary class="diff-head"><span>Difficulté (Flappo et Mémo)</span><b id="diffName">Dur</b></summary>
+        <input id="diffRange" type="range" min="0" max="3" step="1" value="2" aria-label="Difficulté de Flappo et du Mémo">
+        <div class="diff-marks"><span>Facile</span><span>Moyen</span><span>Dur</span><span>Extrême</span></div>
+      </details>
+      <div class="sec-tete sec-jour"><b>Aujourd’hui</b><span>cadeau, défi et objectifs</span></div>
+      <div id="serieCard" class="serie-zone hidden"></div>
+      <div id="defiCard" class="defi-zone"></div>
       <p id="evenement" class="evt hidden" role="status"></p>
       <button id="feteBtn" class="fete-btn hidden" type="button"></button>
       <button id="feteChapeauBtn" class="fete-btn hidden" type="button"></button>
       <div id="communauteCard" class="comm-zone hidden"></div>
       <button id="trophyCard" class="trophy-card" type="button" aria-label="Chemin des trophées"></button>
-      <details class="diff">
-        <summary class="diff-head"><span>Difficulté de Flappo</span><b id="diffName">Dur</b></summary>
-        <input id="diffRange" type="range" min="0" max="3" step="1" value="2" aria-label="Difficulté de Flappo">
-        <div class="diff-marks"><span>Facile</span><span>Moyen</span><span>Dur</span><span>Extrême</span></div>
-      </details>
       <div id="tiles" class="tiles-wrap"></div>
       <details class="apropos">
         <summary>À propos de Flappo Iwened</summary>
@@ -415,8 +419,8 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="js/core.js?v=16"></script>
-  <script src="js/skins.js?v=5"></script>
+  <script src="js/core.js?v=17"></script>
+  <script src="js/skins.js?v=6"></script>
   <script src="js/fete.js?v=3"></script>
   <script src="js/sound.js"></script>
   <script src="js/calculator.js?v=2"></script>
@@ -432,29 +436,30 @@
   <script src="js/breakout.js?v=2"></script>
   <script src="js/morpion.js?v=2"></script>
   <script src="js/attrape.js?v=1"></script>
-  <script src="js/noel.js?v=2"></script>
+  <script src="js/noel.js?v=3"></script>
   <script src="js/blast.js?v=4"></script>
-  <script src="js/grimpe.js?v=7"></script>
-  <script src="js/bateau.js?v=6"></script>
-  <script src="js/memo.js?v=1"></script>
+  <script src="js/grimpe.js?v=8"></script>
+  <script src="js/bateau.js?v=7"></script>
+  <script src="js/dash.js?v=1"></script>
+  <script src="js/memo.js?v=2"></script>
   <script src="js/config.js"></script>
   <script src="js/compte.js?v=16"></script>
   <script src="js/fusionia.js?v=2"></script>
-  <script src="js/cadeaux.js?v=10"></script>
+  <script src="js/cadeaux.js?v=11"></script>
   <script src="js/evenement.js?v=12"></script>
   <script src="js/nouvelan.js?v=2"></script>
   <script src="js/quetes.js?v=8"></script>
   <script src="js/stats.js?v=1"></script>
-  <script src="js/succes.js?v=4"></script>
-  <script src="js/garage.js?v=1"></script>
+  <script src="js/succes.js?v=5"></script>
+  <script src="js/garage.js?v=3"></script>
   <script src="js/sauvegarde.js?v=2"></script>
   <script src="js/serie.js?v=1"></script>
   <script src="js/defi.js?v=2"></script>
   <script src="js/joueurs.js?v=10"></script>
   <script src="js/codes.js?v=1"></script>
   <script src="js/discussion.js?v=1"></script>
-  <script src="js/admin.js?v=14"></script>
+  <script src="js/admin.js?v=15"></script>
   <script src="js/tresor.js?v=8"></script>
-  <script src="js/app.js?v=25"></script>
+  <script src="js/app.js?v=30"></script>
 </body>
 </html>

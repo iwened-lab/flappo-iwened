@@ -647,6 +647,15 @@
       cadeaux.corps.appendChild(ligne(
         bouton('Donner', (b) => agir('/api/moderation/cosmetique', { pseudo: u.pseudo, cle: objet.input.value, mode: 'donner' }, 'Objet donné à ' + u.pseudo + '.', b)),
         bouton('Retirer', () => agir('/api/moderation/cosmetique', { pseudo: u.pseudo, cle: objet.input.value, mode: 'retirer' }, 'Objet retiré à ' + u.pseudo + '.'), 'gris')));
+      const garage = champ('Pièces de garage (Bird Climb et Bird Boat)', { type: 'text', inputmode: 'numeric', maxlength: '7', autocomplete: 'off' });
+      garage.input.value = '500';
+      cadeaux.corps.appendChild(garage.wrap);
+      const pieces = (signe) => {
+        const n = Number(garage.input.value.trim());
+        if (!Number.isInteger(n) || n < 1 || n > 1000000) { message('Écris un nombre de pièces entre 1 et 1 000 000.', true); return; }
+        agir('/api/moderation/pieces', { pseudo: u.pseudo, montant: signe * n }, (signe > 0 ? n + ' pièces de garage données à ' : n + ' pièces de garage retirées à ') + u.pseudo + '.');
+      };
+      cadeaux.corps.appendChild(ligne(bouton('Donner ces pièces', () => pieces(1)), bouton('Retirer', () => pieces(-1), 'gris')));
       const badge = champ('Badge (50 Flappos, 100, 1 000…)', {}, 'select');
       (window.Succes && window.Succes.liste ? window.Succes.liste() : []).forEach((s) => {
         const o = document.createElement('option');

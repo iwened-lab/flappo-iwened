@@ -1,5 +1,7 @@
 /* Mémo : retrouve les paires de cartes. Un seul jeu pour toute l'année : les images suivent la fête du moment
- * (Noël, Nouvel An, Halloween), sinon ce sont des animaux et des fruits. Les cartes se retournent en s'animant. */
+ * (Noël, Nouvel An, Halloween), sinon ce sont des animaux et des fruits. Les cartes se retournent en s'animant.
+ * La difficulté change la taille de la grille : facile 3×3, moyen 4×4, dur 5×5, extrême 6×6.
+ * Quand la grille a un nombre impair de cartes (3×3, 5×5), la case du milieu est une étoile « joker » déjà retournée. */
 (function () {
   'use strict';
 
@@ -10,11 +12,18 @@
     noel: { symboles: ['🎄', '🎅', '🧝', '⛄', '🎁', '🔔', '⭐', '🦌'], dos: '#e63946', motif: '❄' },
     nouvelan: { symboles: ['🎉', '🎊', '🥂', '🎆', '🎈', '🎩', '🕛', '🎇', '⭐', '🍾'], dos: '#7c3aed', motif: '★' },
     halloween: { symboles: ['🎃', '👻', '🦇', '🕷️', '🍬', '🧙', '💀', '🕸️', '🌙', '🧛'], dos: '#f97316', motif: '☽' },
-    normal: { symboles: ['🐶', '🐱', '🐼', '🦊', '🐸', '🐙', '🦄', '🐢', '🍎', '🍓', '🍌', '🍉', '🍇', '🍒', '🌻', '🌈'], dos: '#3b82f6', motif: '?' }
+    normal: { symboles: ['🐶', '🐱', '🐼', '🦊', '🐸', '🐙', '🦄', '🐢', '🍎', '🍓', '🍌', '🍉', '🍇', '🍒', '🌻', '🌈', '🐝', '🍕'], dos: '#3b82f6', motif: '?' }
   };
+  // taille de la grille et bonus de score (une petite grille se gagne plus facilement)
+  const NIVEAUX = [
+    { n: 3, nom: 'Facile', mult: 0.4 },
+    { n: 4, nom: 'Moyen', mult: 0.7 },
+    { n: 5, nom: 'Dur', mult: 1 },
+    { n: 6, nom: 'Extrême', mult: 1.4 }
+  ];
 
   function memo(api) {
-    let cartes, ouvertes, coups, score, best, attente, etat, overT, theme, duree;
+    let cartes, ouvertes, coups, score, best, attente, etat, overT, theme, duree, niveau, paires;
 
     function melanger(l) {
       for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
@@ -23,20 +32,35 @@
     function reset() {
       const fete = window.Fete && window.Fete.active ? window.Fete.active() : '';
       theme = THEMES[fete] || THEMES.normal;
-      const huit = melanger(theme.symboles.slice()).slice(0, 8);
-      cartes = melanger(huit.concat(huit)).map((s) => ({ s: s, ouverte: false, trouvee: false, f: 0, pop: 0, vib: 0 }));
+      niveau = NIVEAUX[Math.min(NIVEAUX.length - 1, Math.max(0, api.difficulty()))];
+      paires = Math.floor((niveau.n * niveau.n) / 2);
+      // les images de la fête, complétées par les animaux et les fruits si la grille est grande
+      const reserve = melanger(THEMES.normal.symboles.filter((s) => theme.symboles.indexOf(s) < 0));
+      const choisis = melanger(theme.symboles.slice()).concat(reserve).slice(0, paires);
+      cartes = melanger(choisis.concat(choisis)).map((s) => ({ s: s, ouverte: false, trouvee: false, f: 0, pop: 0, vib: 0 }));
+      if (niveau.n % 2) cartes.splice((niveau.n * niveau.n - 1) / 2, 0, { s: '⭐', joker: true, ouverte: true, trouvee: true, f: 1, pop: 0, vib: 0 });
       ouvertes = []; coups = 0; score = 0; attente = 0; overT = 0; duree = 0; etat = 'play';
       best = api.getBest('memo');
     }
     function grille() {
-      const W = api.W, H = api.H, cote = Math.min(100, (W - 56) / 4), pas = cote + 10;
-      return { cote: cote, pas: pas, x0: W / 2 - pas * 1.5, y0: Math.max(230, H * 0.3) };
+      const W = api.W, H = api.H, n = niveau.n, ecart = n >= 5 ? 6 : 10;
+      const y0 = n >= 6 ? 196 : Math.max(214, H * 0.3);
+      // la grille tient dans le téléphone : la largeur et la hauteur limitent la taille des cartes
+      const cote = Math.max(36, Math.min(100, (W - 36 - (n - 1) * ecart) / n, (H - y0 - 90 - (n - 1) * ecart) / n));
+      const pas = cote + ecart;
+      return { cote: cote, pas: pas, x0: W / 2 - (pas * n - ecart) / 2, y0: y0, n: n };
     }
-    const place = (G, i) => ({ x: G.x0 + (i % 4) * G.pas - G.cote / 2, y: G.y0 + Math.floor(i / 4) * G.pas });
+    const place = (G, i) => ({ x: G.x0 + (i % G.n) * G.pas, y: G.y0 + Math.floor(i / G.n) * G.pas });
+    // les 4 boutons de difficulté, en bas : visibles avant de jouer
+    function boutonsNiveau() {
+      const W = api.W, H = api.H, w = Math.min(104, (W - 40 - 24) / 4);
+      return NIVEAUX.map((v, i) => ({ i: i, v: v, x: W / 2 + (i - 1.5) * (w + 8), y: H - 52, w: w, h: 38 }));
+    }
 
     function fin() {
       etat = 'over'; overT = 0;
-      score = Math.max(10, 100 - Math.max(0, coups - 8) * 6);     // 8 coups = parfait
+      // parfait = une paire par coup ; chaque coup de trop retire des points ; les grandes grilles valent plus
+      score = Math.round(Math.max(10, 100 - Math.max(0, coups - paires) * (48 / paires)) * niveau.mult);
       if (score > best) { best = score; api.setBest('memo', best); }
       api.reward(Math.floor(score / 5));
       window.Quetes.partie('memo');
@@ -79,7 +103,7 @@
         g.scale(sx * bond, bond);
         U.rr(g, -G.cote / 2, -G.cote / 2, G.cote, G.cote, 14);
         if (c.f > 0.5) {
-          g.fillStyle = c.trouvee ? '#d7f5dd' : '#ffffff'; g.fill(); g.stroke();
+          g.fillStyle = c.joker ? '#ffe9a8' : c.trouvee ? '#d7f5dd' : '#ffffff'; g.fill(); g.stroke();
           g.font = Math.floor(G.cote * 0.6) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK;
           g.fillText(c.s, 0, 3);
         } else {
@@ -91,17 +115,35 @@
         g.restore();
       });
       if (etat !== 'over') {
-        const paires = cartes.filter((c) => c.trouvee).length / 2;
+        const trouvees = cartes.filter((c) => c.trouvee && !c.joker).length / 2;
         U.label(g, String(coups), W / 2, 84, 72, '#ffffff');
         U.label(g, coups === 1 ? 'coup' : 'coups', W / 2, 136, 26, '#ffffff');
-        U.label(g, paires + ' / 8 paires', W / 2, 176, 20, '#ffffff');
-        if (coups === 0 && duree < 7) U.label(g, 'Touche deux cartes : trouve les paires', W / 2, 208, 18, '#ffffff');
+        U.label(g, trouvees + ' / ' + paires + ' paires · ' + niveau.nom + ' ' + niveau.n + '×' + niveau.n, W / 2, 176, 20, '#ffffff');
+        if (coups === 0 && duree < 7 && niveau.n < 6) U.label(g, 'Touche deux cartes : trouve les paires', W / 2, 204, 18, '#ffffff');
+        // avant le premier coup, on peut changer la taille de la grille
+        if (coups === 0 && attente <= 0) {
+          for (const b of boutonsNiveau()) {
+            const on = b.i === NIVEAUX.indexOf(niveau);
+            g.lineWidth = 3.5; g.strokeStyle = INK;
+            U.rr(g, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, b.h / 2);
+            g.fillStyle = on ? '#ff9f1c' : 'rgba(255,255,255,0.92)'; g.fill(); g.stroke();
+            U.label(g, b.v.n + '×' + b.v.n, b.x, b.y + 1, 17, on ? '#ffffff' : INK);
+          }
+        }
       }
       U.endCard(g, W, H, overT, time, score, best, 'BRAVO !');
     }
     function onDown(px, py) {
       if (etat === 'over') { if (overT > 0.8) reset(); return; }
       if (attente > 0) return;
+      if (coups === 0) {
+        for (const b of boutonsNiveau()) {
+          if (Math.abs(px - b.x) <= b.w / 2 && Math.abs(py - b.y) <= b.h / 2) {
+            if (b.i !== NIVEAUX.indexOf(niveau)) { api.setDifficulty(b.i); reset(); }
+            return;
+          }
+        }
+      }
       const G = grille();
       for (let i = 0; i < cartes.length; i++) {
         const c = cartes[i], p = place(G, i);
@@ -115,5 +157,5 @@
     return { reset: reset, update: update, draw: draw, onDown: onDown };
   }
 
-  A.register({ id: 'memo', name: 'Mémo', icon: 'cartes', desc: 'Retrouve les paires de cartes', hasBest: true, create: memo });
+  A.register({ id: 'memo', name: 'Mémo', icon: 'cartes', desc: 'Retrouve les paires de cartes : la grille grandit avec la difficulté', hasBest: true, create: memo });
 })();

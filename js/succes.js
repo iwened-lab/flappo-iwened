@@ -106,6 +106,8 @@
 
     { id: 'acc1', cat: 'autres', ico: '🪪', nom: 'Membre', desc: 'Connecte-toi à un compte', fm: 100, test: enCompte },
     Object.assign({ id: 'cdk1', cat: 'autres', ico: '🎟️', nom: 'Code cadeau', desc: 'Utilise un code cadeau', fm: 50 }, nb('code', 1)),
+    Object.assign({ id: 'dash50', cat: 'parties', ico: '🔷', nom: 'Mi-parcours', desc: 'Atteins la moitié du niveau de Bird Dash', fm: 80 }, nb('dash50', 1)),
+    Object.assign({ id: 'dashwin', cat: 'parties', ico: '🏁', nom: 'Dasher', desc: 'Termine le niveau de Bird Dash', fm: 400 }, nb('dashwin', 1)),
     Object.assign({ id: 'garage1', cat: 'autres', ico: '🔧', nom: 'Mécano', desc: 'Améliore ton véhicule au garage', fm: 50 }, nb('garage', 1)),
     Object.assign({ id: 'garage10', cat: 'autres', ico: '🏎️', nom: 'Garage de pro', desc: 'Achète 10 améliorations au garage', fm: 200 }, nb('garage', 10)),
     { id: 'abuse', cat: 'autres', ico: '⚡', nom: 'Abuseur', desc: 'Joue pendant un Admin Abuse', fm: 80, cache: true, test: () => false },

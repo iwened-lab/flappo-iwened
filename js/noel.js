@@ -251,6 +251,13 @@
     return { reset: reset, update: update, draw: draw, onDown: onDown };
   }
 
-  A.register({ id: 'tournee', name: 'Père Noël', icon: 'sapin', desc: 'Lâche les cadeaux dans les cheminées', hasBest: true, create: tournee });
-  A.register({ id: 'neige', name: 'Boules de neige', icon: 'flocon', desc: 'Touche les bonhommes, pas les lutins', hasBest: true, create: neige });
+  // Les jeux de Noël n'existent que du 1er au 26 décembre : le reste de l'année ils disparaissent (le décor de fête, lui, suit l'admin)
+  const saisonDeNoel = () => {
+    const d = new Date();
+    return d.getMonth() === 11 && d.getDate() <= 26;
+  };
+  if (saisonDeNoel()) {
+    A.register({ id: 'tournee', name: 'Père Noël', icon: 'sapin', desc: 'Lâche les cadeaux dans les cheminées', hasBest: true, create: tournee });
+    A.register({ id: 'neige', name: 'Boules de neige', icon: 'flocon', desc: 'Touche les bonhommes, pas les lutins', hasBest: true, create: neige });
+  }
 })();
